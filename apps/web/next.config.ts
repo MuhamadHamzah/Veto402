@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/**': ['../../ml/artifacts/**/*'],
   },
+  outputFileTracingExcludes: {
+    '/api/**': [
+      '**/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so',
+      '**/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_tensorrt.so',
+      '**/onnxruntime-node/bin/napi-v6/linux/arm64/**',
+      '**/onnxruntime-node/bin/napi-v6/win32/**',
+      '**/onnxruntime-node/bin/napi-v6/darwin/**',
+    ],
+  },
   reactStrictMode: true,
 };
 
