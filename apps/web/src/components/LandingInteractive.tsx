@@ -170,20 +170,16 @@ export function CountUpTicker({
   );
 }
 
-const TERMINAL_LINES = [
-  { text: '[veto402] Starting zero-secret local mode...', tone: 'muted' as const },
-  { text: '✓ VetoGuard-ONNX INT8 loaded (5.77 MB · 0 API keys)', tone: 'ok' as const },
-  { text: '✓ ML-DSA-44/65 signer ready (33B CAP-87 commitment)', tone: 'pq' as const },
-  { text: '✓ MCP tools mounted: get_policy · check_risk · pay_x402', tone: 'info' as const },
-  { text: '→ Control Plane live at http://127.0.0.1:3000', tone: 'white' as const },
-];
+const TERMINAL_COMMANDS = [
+  'npm install @veto402/sdk',
+  'npx veto402-mcp',
+] as const;
 
 export function LiveSdkTerminal() {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
-  const [typedLen, setTypedLen] = useState(0);
-  const [lineCount, setLineCount] = useState(0);
-  const cmd = 'pnpm install && pnpm start';
+  const [lineIdx, setLineIdx] = useState(0);
+  const [charIdx, setCharIdx] = useState(0);
 
   useEffect(() => {
     const el = ref.current;
@@ -193,8 +189,8 @@ export function LiveSdkTerminal() {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
-      setTypedLen(cmd.length);
-      setLineCount(TERMINAL_LINES.length);
+      setLineIdx(TERMINAL_COMMANDS.length);
+      setCharIdx(0);
       return;
     }
 
@@ -205,8 +201,8 @@ export function LiveSdkTerminal() {
             setActive(true);
           } else if (entry.boundingClientRect.top > 0) {
             setActive(false);
-            setTypedLen(0);
-            setLineCount(0);
+            setLineIdx(0);
+            setCharIdx(0);
           }
         });
       },
@@ -214,34 +210,22 @@ export function LiveSdkTerminal() {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [cmd.length]);
+  }, []);
 
   useEffect(() => {
-    if (!active) return;
-    if (typedLen < cmd.length) {
-      const t = window.setTimeout(() => setTypedLen((n) => n + 1), 36);
+    if (!active || lineIdx >= TERMINAL_COMMANDS.length) return;
+    const current = TERMINAL_COMMANDS[lineIdx];
+    if (!current) return;
+    if (charIdx < current.length) {
+      const t = window.setTimeout(() => setCharIdx((n) => n + 1), 42);
       return () => window.clearTimeout(t);
     }
-    if (lineCount < TERMINAL_LINES.length) {
-      const t = window.setTimeout(() => setLineCount((n) => n + 1), 260);
-      return () => window.clearTimeout(t);
-    }
-  }, [active, typedLen, lineCount, cmd.length]);
-
-  const toneClass = (tone: (typeof TERMINAL_LINES)[number]['tone']) => {
-    switch (tone) {
-      case 'ok':
-        return 'text-[#30d158]';
-      case 'pq':
-        return 'text-[#c4b5fd]';
-      case 'info':
-        return 'text-[#38bdf8]';
-      case 'white':
-        return 'text-white font-semibold';
-      default:
-        return 'text-[rgba(235,235,245,0.6)]';
-    }
-  };
+    const t = window.setTimeout(() => {
+      setLineIdx((n) => n + 1);
+      setCharIdx(0);
+    }, 360);
+    return () => window.clearTimeout(t);
+  }, [active, lineIdx, charIdx]);
 
   return (
     <div
@@ -255,25 +239,30 @@ export function LiveSdkTerminal() {
           <span className="h-2 w-2 rounded-full bg-[#27c93f]/80" />
         </div>
         <span className="font-mono text-[10px] text-[rgba(235,235,245,0.42)]">
-          veto402-mcp — zsh
+          veto402 — zsh
         </span>
       </div>
-      <div className="min-h-[146px] space-y-1.5 p-3.5 font-mono text-[11px] leading-relaxed">
-        <div className="text-white">
-          <span className="mr-2 text-[#30d158]">$</span>
-          <span>{cmd.slice(0, typedLen)}</span>
-          {typedLen < cmd.length && (
-            <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-[#30d158] align-middle" />
-          )}
-        </div>
-        {TERMINAL_LINES.slice(0, lineCount).map((line, idx) => (
-          <div
-            key={idx}
-            className={`${toneClass(line.tone)} transition-all duration-300`}
-          >
-            {line.text}
+      <div className="min-h-[96px] space-y-2.5 p-4 font-mono text-[13px] leading-relaxed">
+        {TERMINAL_COMMANDS.map((command, idx) => {
+          if (idx > lineIdx) return null;
+          const isCurrent = idx === lineIdx;
+          const text = isCurrent ? command.slice(0, charIdx) : command;
+          return (
+            <div key={command} className="text-white">
+              <span className="mr-2.5 text-[#30d158]">$</span>
+              <span>{text}</span>
+              {isCurrent && (
+                <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-[#30d158] align-middle" />
+              )}
+            </div>
+          );
+        })}
+        {lineIdx >= TERMINAL_COMMANDS.length && (
+          <div className="text-white">
+            <span className="mr-2.5 text-[#30d158]">$</span>
+            <span className="inline-block h-4 w-1.5 animate-pulse bg-[#30d158] align-middle" />
           </div>
-        ))}
+        )}
       </div>
     </div>
   );
