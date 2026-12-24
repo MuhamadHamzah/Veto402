@@ -1,0 +1,38 @@
+{
+  "name": "@veto402/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Veto402 Enterprise Control Plane UI and built-in x402/MPP endpoints",
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start -H 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@veto402/sdk": "workspace:*",
+    "lucide-react": "^1.95.0",
+    "next": "^16.5.3",
+    "onnxruntime-node": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-isokit": "^0.6.0",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

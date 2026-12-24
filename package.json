@@ -1,0 +1,26 @@
+{
+  "name": "veto402",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Veto402 — Agentic payment firewall and quantum-safe vault on Stellar Protocol 28 & 30",
+  "packageManager": "pnpm@10.29.2",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build:contracts": "stellar contract build",
+    "test:contracts": "cargo test --workspace",
+    "dev": "pnpm --filter @veto402/web dev",
+    "start": "node scripts/start-local.mjs",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "test:e2e": "node tests/e2e/run-e2e.mjs",
+    "ml:train": "py -3.12 ml/train.py"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "onnxruntime-node",
+      "esbuild"
+    ]
+  }
+}

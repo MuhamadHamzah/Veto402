@@ -1,0 +1,31 @@
+{
+  "name": "@veto402/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Veto402 TypeScript SDK for Stellar Protocol 28/30 ML-DSA, CAP-84/85 policy helpers, VetoGuard-ONNX, and x402/MPP",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "^0.8.1",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "onnxruntime-node": "^1.31.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,126 @@
+export type ControlPlaneTab =
+  | 'overview'
+  | 'x402'
+  | 'escalations'
+  | 'subbudgets'
+  | 'fleet'
+  | 'audit';
+
+export type AuditStatus =
+  | 'SETTLED'
+  | 'BLOCKED'
+  | 'REJECTED'
+  | 'APPROVED'
+  | 'LOCKDOWN'
+  | 'CREATED'
+  | 'UPGRADED'
+  | 'DEPOSITED'
+  | 'SPENT'
+  | 'PROPOSED';
+
+export interface AuditEntry {
+  id: string;
+  timestamp: string;
+  flow: string;
+  title: string;
+  status: AuditStatus;
+  detail: string;
+  xdr: string;
+  signature: string;
+  riskSummary: string;
+  txHash: string;
+  explorerUrl?: string;
+}
+
+export interface EscalationItem {
+  id: string;
+  txId: string;
+  merchant: string;
+  amount: string;
+  asset: string;
+  reason: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  txHash?: string;
+  passkeyVerified?: boolean;
+  xdr?: string;
+  signature?: string;
+}
+
+export interface SubBudgetItem {
+  subId: string;
+  muxedAddress: string;
+  cap: string;
+  balance: string;
+  spent: string;
+  lastTxHash?: string;
+}
+
+export interface VaultPolicyView {
+  perTxCap: string;
+  dailyCap: string;
+  minLedgerCooldown: number;
+  minSecCooldown: number;
+  allowlist: string[];
+  requireRiskCosig: boolean;
+}
+
+export interface VaultSummary {
+  vaultId: string;
+  contractId: string;
+  label: string;
+  fleetVersion: 'v1' | 'v2';
+  quantumLockdown: boolean;
+}
+
+export interface VaultState {
+  vaultId: string;
+  contractId: string;
+  label: string;
+  network: string;
+  factoryId: string;
+  verifierId: string;
+  pqKeyCommitment: string;
+  riskKeyCommitment: string;
+  aiAgentAddress: string;
+  passkeyStatus: string;
+  passkeyCredentialId?: string;
+  friendbotStatus: string;
+  perTxCap: string;
+  dailyCap: string;
+  cooldownLedgers: number;
+  minLedgerCooldown: number;
+  minSecCooldown: number;
+  allowlist: string[];
+  requireRiskCosig: boolean;
+  quantumLockdown: boolean;
+  lockdown: boolean;
+  killSwitchSweepTo?: string;
+  killSwitchTxHash?: string;
+  fleetTag: string;
+  fleetVersion: 'v1' | 'v2';
+  fleetWasmHash: string;
+  fleetDeployTxHash?: string;
+  fleetUpgradeTxHash?: string;
+  policy: VaultPolicyView;
+  subBudgets: Record<string, SubBudgetItem>;
+  escalations: EscalationItem[];
+  auditLog: AuditEntry[];
+  vaults: VaultSummary[];
+}
+
+export interface GuardCheckResponse {
+  label: string;
+  verdict: string;
+  allowed: boolean;
+  safe: boolean;
+  confidence: number;
+  riskScore: number;
+  probabilities: Record<string, number>;
+  latencyMs: number;
+  inferenceMs: number;
+  provider: string;
+  fallbackUsed: boolean;
+  coSignature?: string;
+  sigDataHex?: string;
+}

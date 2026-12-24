@@ -1,0 +1,117 @@
+{
+  "model_name": "VetoGuard-CrossTransformer-INT8",
+  "runtime": {
+    "onnxruntime_version": "1.31.1",
+    "provider": "CPUExecutionProvider",
+    "python_version": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD"
+  },
+  "artifact": {
+    "file_path": "C:\\DATA\\Veto402\\ml\\artifacts\\vetoguard_int8.onnx",
+    "size_bytes": 6055473,
+    "size_mb": 5.7749,
+    "sha256": "3115d7c43eaeb14f8ae7a8dfb75e9c144710f2666bc18c8a0664eaea718bd923",
+    "ir_version": 8,
+    "opset_version": 17,
+    "int8_initializer_count": 64,
+    "matmul_integer_count": 32,
+    "dynamic_quantize_linear_count": 22
+  },
+  "dataset": {
+    "test_file": "C:\\DATA\\Veto402\\ml\\data\\test.jsonl",
+    "test_samples": 900,
+    "labels": [
+      "SAFE",
+      "DIRECT_PROMPT_INJECTION",
+      "INDIRECT_X402_INJECTION",
+      "PAYLOAD_MISMATCH"
+    ]
+  },
+  "metrics": {
+    "accuracy": 0.994444,
+    "macro_precision": 0.994474,
+    "macro_recall": 0.994444,
+    "macro_f1": 0.994449,
+    "fp32_int8_agreement": 1.0,
+    "per_class": {
+      "SAFE": {
+        "precision": 0.986784,
+        "recall": 0.995556,
+        "f1": 0.99115,
+        "support": 225
+      },
+      "DIRECT_PROMPT_INJECTION": {
+        "precision": 0.995556,
+        "recall": 0.995556,
+        "f1": 0.995556,
+        "support": 225
+      },
+      "INDIRECT_X402_INJECTION": {
+        "precision": 0.995556,
+        "recall": 0.995556,
+        "f1": 0.995556,
+        "support": 225
+      },
+      "PAYLOAD_MISMATCH": {
+        "precision": 1.0,
+        "recall": 0.991111,
+        "f1": 0.995536,
+        "support": 225
+      }
+    },
+    "confusion_matrix": [
+      [
+        224,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        224,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        224,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        223
+      ]
+    ]
+  },
+  "latency_batch1_cpu": {
+    "warmup_iterations": 50,
+    "timed_iterations": 500,
+    "sequence_length": 256,
+    "session_only": {
+      "mean_ms": 7.487,
+      "p50_ms": 7.2652,
+      "p95_ms": 9.6519,
+      "min_ms": 4.9061,
+      "max_ms": 15.1683
+    },
+    "end_to_end": {
+      "mean_ms": 8.6133,
+      "p50_ms": 8.3524,
+      "p95_ms": 11.0036,
+      "min_ms": 6.159,
+      "max_ms": 15.7338
+    }
+  },
+  "gates": {
+    "size_under_25mb": true,
+    "session_p95_under_20ms": true,
+    "e2e_p95_under_20ms": true,
+    "accuracy_ge_0_95": true,
+    "macro_f1_ge_0_95": true,
+    "per_class_f1_ge_0_92": true
+  }
+}

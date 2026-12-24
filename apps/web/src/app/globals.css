@@ -1,0 +1,252 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #000000;
+  --bg-elevated: #0b0b0c;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+  --separator: rgba(84, 84, 88, 0.55);
+  --separator-hairline: rgba(255, 255, 255, 0.09);
+  --label: #ffffff;
+  --label-secondary: rgba(235, 235, 245, 0.62);
+  --label-tertiary: rgba(235, 235, 245, 0.34);
+  --accent-signal: #ff1b71;
+  --accent-ok: #30d158;
+  --accent-err: #ff453a;
+  --accent-warn: #ff9f0a;
+  --accent-info: #0a84ff;
+  --accent-pq: #a78bfa;
+}
+
+@theme {
+  --color-canvas: #000000;
+  --color-surface: #1c1c1e;
+  --color-elevated: #0b0b0c;
+  --color-border: rgba(84, 84, 88, 0.55);
+  --color-border-hover: rgba(255, 255, 255, 0.2);
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--label);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.veto-dot-matrix {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@keyframes vt-turn { to { transform: rotate(240deg); } }
+
+@keyframes veto-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes veto-scan {
+  0% { transform: translateX(-18px); opacity: 0.2; }
+  50% { opacity: 0.95; }
+  100% { transform: translateX(68px); opacity: 0.2; }
+}
+
+@keyframes veto-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes veto-dash-flow {
+  from { stroke-dashoffset: 160; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes veto-pulse-soft {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.veto-machine-float {
+  animation: veto-float 6s ease-in-out infinite;
+}
+
+.veto-scan-line {
+  animation: veto-scan 1.6s ease-in-out infinite;
+}
+
+.veto-ring-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: veto-spin-slow 12s linear infinite;
+}
+
+.veto-circuit-dash {
+  stroke-dasharray: 8 12;
+  animation: veto-dash-flow 3.2s linear infinite;
+}
+
+.veto-pulse-soft {
+  animation: veto-pulse-soft 2.2s ease-in-out infinite;
+}
+
+/* --- Modern Text, Scroll & Borderless Transition Animations --- */
+@keyframes veto-aurora {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes veto-shiny {
+  0% { background-position: -180% 0; }
+  100% { background-position: 220% 0; }
+}
+
+@keyframes veto-spotlight {
+  0%, 100% { opacity: 0.65; transform: translate(-50%, -50%) scale(0.95); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+}
+
+@keyframes veto-hero-enter {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0);
+  }
+}
+
+.veto-aurora-text {
+  background-image: linear-gradient(
+    120deg,
+    #f8fafc 0%,
+    #30d158 28%,
+    #38bdf8 55%,
+    #c4b5fd 78%,
+    #f8fafc 100%
+  );
+  background-size: 260% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: veto-aurora 9s ease-in-out infinite;
+}
+
+.veto-shiny-text {
+  background-image: linear-gradient(
+    110deg,
+    rgba(235, 235, 245, 0.72) 20%,
+    #ffffff 48%,
+    #7dd3fc 56%,
+    rgba(235, 235, 245, 0.72) 80%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: veto-shiny 4.2s linear infinite;
+}
+
+.veto-spotlight-drift {
+  animation: veto-spotlight 8s ease-in-out infinite;
+}
+
+.veto-hero-enter {
+  animation: veto-hero-enter 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.veto-reveal {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(20px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform, filter;
+}
+
+.veto-reveal-visible {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translateY(0px);
+}
+
+.veto-dot-masked {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+  background-size: 20px 20px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000 18%, transparent 74%);
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000 18%, transparent 74%);
+}
+
+@keyframes veto-marquee-left {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes veto-marquee-right {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0%); }
+}
+
+.veto-marquee-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+}
+
+.veto-marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: veto-marquee-left 34s linear infinite;
+}
+
+.veto-marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: veto-marquee-right 38s linear infinite;
+}
+
+.veto-marquee-mask:hover .veto-marquee-track-left,
+.veto-marquee-mask:hover .veto-marquee-track-right {
+  animation-play-state: paused;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-machine-float,
+  .veto-scan-line,
+  .veto-ring-spin,
+  .veto-circuit-dash,
+  .veto-pulse-soft,
+  .veto-aurora-text,
+  .veto-shiny-text,
+  .veto-spotlight-drift,
+  .veto-hero-enter,
+  .veto-marquee-track-left,
+  .veto-marquee-track-right {
+    animation: none !important;
+  }
+  .veto-reveal {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

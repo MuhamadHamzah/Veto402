@@ -1,0 +1,130 @@
+# AGENTS.md — Contributor & AI-Agent Guide for Veto402
+
+Veto402 is a 3-tier agentic payment firewall and quantum-safe smart vault on **Stellar Protocol 28 & 30** (`soroban-sdk 30.1.0`, `CAP-84`, `CAP-85`, `CAP-87`, `CAP-88`). All local workflows, the sovereign `VetoGuard-ONNX` guardrail, built-in `x402` v2 / `MPP` merchant endpoints, and the Next.js control plane run with **zero secrets / no API keys required**.
+
+---
+
+## 1. Repository Structure
+
+```text
+.
+├── contracts/                  # Soroban Protocol 28/30 Rust smart contracts
+│   ├── veto-types/             # Shared types, VetoError (4001..=4205), OZ v0.8.0 ABI, framing
+│   ├── veto-mldsa-verifier/    # 33B Hash-Committed CAP-87 ML-DSA-44/65/87 external verifier
+│   ├── veto-vault/             # 3-Tier smart vault (v1) + CAP-84 W... muxed sub-budgets
+│   ├── veto-vault-v2/          # CAP-85 ExternalRef upgrade target (version() == 2)
+│   └── veto-fleet-factory/     # CAP-85 ExternalRef factory (init, deploy_vault, upgrade_fleet)
+├── ml/                         # Sovereign VetoGuard-ONNX dataset, training, INT8 export & eval
+│   ├── .venv/                  # Python 3.12 virtualenv (gitignored)
+│   └── artifacts/              # vetoguard_int8.onnx (<25 MB), vocab/tokenizer, BENCHMARKS.md
+├── packages/
+│   ├── sdk/                    # @veto402/sdk TypeScript SDK
+│   └── mcp/                    # veto402-mcp stdio MCP server (@modelcontextprotocol/sdk)
+├── apps/web/                   # Next.js App Router enterprise control plane + x402/MPP API routes
+├── tests/e2e/                  # Vitest & Playwright E2E suite (Tiers 1–4 + frozen TEST_IDS)
+└── scripts/                    # 1-command startup (start-local.mjs) & Testnet deployment
+```
+
+---
+
+## 2. 1-Command Zero-Secret Local Startup
+
+Start the Next.js control plane and built-in `x402` / `MPP` / `VetoGuard-ONNX` endpoints with **zero secrets** and **zero external API keys**:
+
+```bash
+pnpm install
+pnpm start
+# or directly:
+node scripts/start-local.mjs
+```
+
+- **Environment variables (optional)**:
+  - `PORT` or `VETO_PORT` (default `3000`, integer `1..65535`)
+  - `HOSTNAME` (default `127.0.0.1`)
+  - Optional BYOK LLM adapters (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL`) — leave unset for zero-secret operation; any missing or failing BYOK provider falls back automatically to local `VetoGuard-ONNX` INT8 inference.
+- `scripts/start-local.mjs` automatically builds `apps/web` if `.next` build artifacts are absent, fails fast on port collisions, and forwards `SIGTERM`/`SIGINT` cleanly.
+
+---
+
+## 3. Build, Lint & Test Commands
+
+### 3.1 Soroban Contracts (WSL Ubuntu Toolchain Rule)
+
+> **Windows Note (`os error 4551`)**: Native Windows Rust builds can trigger Windows Application Control (`os error 4551`) when running proc-macros or host tests. Always build, lint, and test `contracts/` inside **WSL Ubuntu** (`stellar >= 30.0.1`, `soroban-sdk 30.1.0`, `rustc >= 1.94.0`).
+
+```bash
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+stellar contract build
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+- `stellar contract build` writes Protocol `v30` Wasm binaries to `target/wasm32v1-none/release/`:
+  - `veto_mldsa_verifier.wasm`
+  - `veto_vault.wasm`
+  - `veto_vault_v2.wasm`
+  - `veto_fleet_factory.wasm`
+- Run `stellar contract build` **before** `cargo test --workspace` so `test_cap85_real_wasm_v1_to_v2_fleet_upgrade` exercises the freshly compiled `.wasm` binaries.
+
+### 3.2 Sovereign AI Guardrail (`ml/.venv`, Python 3.12)
+
+```bash
+# Activate ml/.venv first (Windows: ml\.venv\Scripts\activate, POSIX: source ml/.venv/bin/activate)
+python ml/generate_dataset.py
+python ml/train.py
+python ml/eval_benchmarks.py
+pytest ml/tests/test_vetoguard.py
+```
+
+### 3.3 TypeScript Workspace (`packages/` & `apps/web/`)
+
+```bash
+pnpm install
+pnpm build                 # runs pnpm -r build (@veto402/sdk, veto402-mcp, @veto402/web)
+pnpm test                  # runs pnpm -r test (Vitest suites)
+pnpm --filter @veto402/sdk typecheck
+pnpm --filter veto402-mcp typecheck
+pnpm --filter @veto402/web typecheck
+```
+
+### 3.4 End-to-End Verification (`tests/e2e/`)
+
+```bash
+pnpm --dir tests/e2e typecheck
+pnpm --dir tests/e2e test:smoke
+node tests/e2e/run-e2e.mjs --list
+node tests/e2e/run-e2e.mjs --tier=1
+node tests/e2e/run-e2e.mjs --tier=all --start-server --live-testnet
+```
+
+---
+
+## 4. SDK & MCP Server Usage
+
+### `@veto402/sdk` (`packages/sdk`)
+Core exports:
+- `MldsaSigner` — FIPS 204 ML-DSA-44/65/87 keygen, 33-byte hash commitment (`1B alg_id || 32B sha256(pk)`), and CAP-87 domain-context `SigData` framing (`veto402:risk-ok:v1`, `veto402:policy-update:v1`, `veto402:killswitch:v1`).
+- `VetoPolicyClient` — Soroban transaction & OZ `AuthPayload` / `AuthDigestPreimage` builders, CAP-84 `W...` muxed address helpers (`encodeMuxedAddress`, `decodeMuxedAddress`), and CAP-85 fleet factory invocations (`deploy_vault`, `upgrade_fleet`).
+- `VetoGuardClient` — Local `VetoGuard-ONNX` INT8 inference (`ml/artifacts/vetoguard_int8.onnx`) with optional BYOK fallback, classifying `SAFE`, `DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION`, and `PAYLOAD_MISMATCH`.
+- `VetoX402Client` — Spec-compliant HTTP `402` client supporting `PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE` (`x402` v2) and `WWW-Authenticate` / `Authorization` / `Payment-Receipt` (`MPP`).
+
+### `veto402-mcp` (`packages/mcp`)
+Stdio MCP server built with `@modelcontextprotocol/sdk`:
+
+```bash
+node packages/mcp/dist/index.js
+```
+
+Registered MCP tools:
+- `veto402_get_policy` (`{ vaultAddress }`) — inspects vault Tier 0–2 policy rules and caps.
+- `veto402_check_risk` (`{ payload, prompt?, intent? }`) — runs `VetoGuard-ONNX` prompt-injection & payload-mismatch verification.
+- `veto402_pay_x402` (`{ url, vaultAddress?, intent?, prompt? }`) — executes guarded HTTP `402` checkout with ML-DSA-44 risk co-signing on `SAFE` verdicts and fail-closed rejection on injection/mismatch.
+
+---
+
+## 5. Security & Integrity Invariants for Agents
+
+1. **Zero Secrets in Git**: Never commit or embed Stellar secret seeds (`S...`), BYOK API keys, or `.stellar/` key files into tracked source, tests, `.env.example`, `README.md`, or `AGENTS.md`.
+2. **Preserve Frozen Contracts & Selectors**: Keep `VetoError` codes strictly within `4001..=4205`, preserve CAP-85 `v1`/`v2` `DataKey` storage compatibility, and never alter frozen `TEST_IDS` in `tests/e2e/fixtures/selectors.ts`.
+3. **Fail-Closed Guardrails**: Never bypass Tier 0 allowlists, per-tx/daily caps, CAP-88 dual-window cooldowns (`ledger_delta` AND `sec_delta`), CAP-84 `ReservedSubBudget` isolation, or CAP-87 domain-context checks.
+4. **Honest Scope**: Veto402 targets Stellar Testnet (Protocol 28 & 30) and local zero-secret demonstration; it has not undergone a third-party mainnet security audit.

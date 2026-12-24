@@ -1,0 +1,20 @@
+[package]
+name = "veto-mldsa-verifier"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Reusable OpenZeppelin stellar-accounts Verifier contract for 33-byte Hash-Committed FIPS 204 ML-DSA-44/65/87 keys via Soroban Protocol 30 CAP-87"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+veto-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ml-dsa = { workspace = true }
+proptest = { workspace = true }

@@ -1,0 +1,10 @@
+{
+  "labels": [
+    "SAFE",
+    "DIRECT_PROMPT_INJECTION",
+    "INDIRECT_X402_INJECTION",
+    "PAYLOAD_MISMATCH"
+  ],
+  "safe_index": 0,
+  "safe_confidence_threshold": 0.8
+}

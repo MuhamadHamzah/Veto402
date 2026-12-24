@@ -1,0 +1,40 @@
+# Rust / Soroban
+/target/
+**/target/
+test_snapshots/
+*.rs.bk
+
+# Node / pnpm / Next.js
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+
+# Python / ML
+ml/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Stellar CLI & generated Testnet secrets / deployment keys
+.stellar/
+.secrets/
+*.secret
+*.key
+*-secret.json
+testnet-secrets.json
+testnet-keys.json
+deployments.local.json
+
+# Logs, OS & Test Reports
+*.log
+.DS_Store
+Thumbs.db
+playwright-report/
+test-results/
+blob-report/

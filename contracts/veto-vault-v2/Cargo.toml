@@ -1,0 +1,18 @@
+[package]
+name = "veto-vault-v2"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Veto402 Vault v2 Wasm artifact (VAULT_VERSION = 2) for CAP-85 ExternalRef 1-tx fleet upgrades"
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+veto-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

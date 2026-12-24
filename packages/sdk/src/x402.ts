@@ -1,0 +1,788 @@
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  Account,
+  Keypair,
+  Networks,
+  Operation,
+  TransactionBuilder,
+} from '@stellar/stellar-sdk';
+import { STELLAR_IDENTIFIERS } from './constants.js';
+import { VetoGuardClient, type CheckRiskResult } from './guard.js';
+import type { MldsaSigner } from './mldsa.js';
+
+export interface X402AcceptOption {
+  scheme: string;
+  network: string;
+  amount: string;
+  asset: string;
+  payTo: string;
+  maxTimeoutSeconds?: number;
+  extra?: Record<string, unknown>;
+}
+
+export interface PaymentRequiredV2 {
+  x402Version: number;
+  error?: string;
+  resource?: {
+    url?: string;
+    description?: string;
+    mimeType?: string;
+    [key: string]: unknown;
+  };
+  accepts: X402AcceptOption[];
+}
+
+export interface SettlementResponseV2 {
+  success: boolean;
+  transaction: string;
+  network: string;
+  payer: string;
+  errorReason?: string;
+}
+
+export interface MppRequestPayload {
+  amount: string;
+  currency: string;
+  recipient: string;
+  methodDetails?: {
+    network?: string;
+    feePayer?: boolean;
+  };
+}
+
+export interface MppChallenge {
+  id: string;
+  realm: string;
+  method: string;
+  intent: string;
+  requestRaw: string;
+  request: MppRequestPayload;
+  expires?: string;
+}
+
+export interface SignTransactionContext {
+  protocol: 'x402' | 'mpp';
+  paymentRequired?: PaymentRequiredV2;
+  accepted?: X402AcceptOption;
+  challenge?: MppChallenge;
+  intent: string;
+  payer?: string;
+  network: string;
+  amount: string;
+  payTo: string;
+  asset: string;
+}
+
+export interface VetoX402ClientConfig {
+  guard?: VetoGuardClient;
+  artifactsDir?: string;
+  modelPath?: string;
+  vocabPath?: string;
+  tokenizerConfigPath?: string;
+  labelsPath?: string;
+  payer?: string;
+  webUrl?: string;
+  rpcUrl?: string;
+  network?: string;
+  allowedNetworks?: string[];
+  maxAmountStroops?: bigint | number | string;
+  riskSigner?: MldsaSigner;
+  signTransaction?: (
+    ctx?: SignTransactionContext
+  ) => Promise<string | { transaction: string; paymentSignature?: string }>;
+  fetchImpl?: typeof fetch;
+}
+
+export interface PayX402Options {
+  intent?: string;
+  prompt?: string;
+  payer?: string;
+  method?: string;
+  headers?: Record<string, string>;
+}
+
+export interface PayX402Result {
+  status: number;
+  success: boolean;
+  ok: boolean;
+  paymentResponseHeader?: string;
+  settlement?: SettlementResponseV2;
+  transaction?: string;
+  network?: string;
+  payer?: string;
+  risk: CheckRiskResult;
+  data?: unknown;
+}
+
+export interface PayMppResult {
+  status: number;
+  success: boolean;
+  ok: boolean;
+  receiptHeader?: string;
+  receipt?: Record<string, unknown>;
+  transaction?: string;
+  authorizationHeader: string;
+  risk: CheckRiskResult;
+  data?: unknown;
+}
+
+export function encodeBase64Json(obj: unknown): string {
+  return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64');
+}
+
+export function decodeBase64Json<T = unknown>(headerVal: string): T {
+  const trimmed = headerVal.trim();
+  if (
+    !trimmed ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(trimmed) ||
+    trimmed.length % 4 !== 0
+  ) {
+    throw new Error('Invalid Base64 JSON header encoding');
+  }
+  const jsonStr = Buffer.from(trimmed, 'base64').toString('utf8');
+  return JSON.parse(jsonStr) as T;
+}
+
+export function encodeBase64UrlNoPad(obj: unknown): string {
+  return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64url');
+}
+
+export function decodeBase64UrlNoPad<T = unknown>(b64u: string): T {
+  const trimmed = b64u.trim();
+  if (
+    !trimmed ||
+    /[=+/]/.test(trimmed) ||
+    !/^[A-Za-z0-9_-]+$/.test(trimmed)
+  ) {
+    throw new Error('Invalid unpadded Base64url string');
+  }
+  const jsonStr = Buffer.from(trimmed, 'base64url').toString('utf8');
+  return JSON.parse(jsonStr) as T;
+}
+
+export function parsePaymentRequired(
+  headerVal: string,
+  opts?: {
+    allowedNetworks?: string[];
+    maxAmountStroops?: bigint | number | string;
+  }
+): PaymentRequiredV2 {
+  const parsed = decodeBase64Json<PaymentRequiredV2>(headerVal);
+  if (parsed.x402Version !== 2) {
+    throw new Error(
+      `Unsupported x402Version: ${String(parsed.x402Version)} (expected 2)`
+    );
+  }
+  if (!Array.isArray(parsed.accepts) || parsed.accepts.length === 0) {
+    throw new Error('x402 PAYMENT-REQUIRED missing non-empty accepts array');
+  }
+  const first = parsed.accepts[0]!;
+  if (first.scheme !== 'exact') {
+    throw new Error(`Unsupported x402 scheme: ${String(first.scheme)}`);
+  }
+  const allowedNetworks = opts?.allowedNetworks ?? [
+    STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+  ];
+  if (!allowedNetworks.includes(first.network)) {
+    throw new Error(
+      `Unsupported x402 network: ${String(first.network)} (allowed: ${allowedNetworks.join(', ')})`
+    );
+  }
+  if (
+    typeof first.amount !== 'string' ||
+    !/^[0-9]+$/.test(first.amount.trim())
+  ) {
+    throw new Error(`Invalid x402 amount: ${String(first.amount)}`);
+  }
+  const amountBig = BigInt(first.amount.trim());
+  if (opts?.maxAmountStroops !== undefined) {
+    const cap = BigInt(opts.maxAmountStroops);
+    if (amountBig > cap) {
+      throw new Error(
+        `x402 amount ${amountBig} exceeds client safety cap ${cap}`
+      );
+    }
+  }
+  return parsed;
+}
+
+export function parsePaymentResponse(headerVal: string): SettlementResponseV2 {
+  const parsed = decodeBase64Json<SettlementResponseV2>(headerVal);
+  if (typeof parsed.success !== 'boolean') {
+    throw new Error('PAYMENT-RESPONSE missing boolean success field');
+  }
+  if (
+    typeof parsed.transaction !== 'string' ||
+    typeof parsed.network !== 'string' ||
+    typeof parsed.payer !== 'string'
+  ) {
+    throw new Error('PAYMENT-RESPONSE missing transaction, network, or payer');
+  }
+  return parsed;
+}
+
+export function parseWwwAuthenticatePayment(
+  headerVal: string,
+  opts?: {
+    allowedNetworks?: string[];
+    maxAmountStroops?: bigint | number | string;
+  }
+): MppChallenge {
+  const trimmed = headerVal.trim();
+  if (!/^Payment\s+/i.test(trimmed)) {
+    throw new Error('WWW-Authenticate header must begin with "Payment "');
+  }
+  const paramStr = trimmed.replace(/^Payment\s+/i, '');
+  const params: Record<string, string> = {};
+  const re = /([a-zA-Z0-9_-]+)="([^"]*)"/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(paramStr)) !== null) {
+    params[match[1]!] = match[2]!;
+  }
+
+  for (const required of ['id', 'realm', 'method', 'intent', 'request']) {
+    if (!params[required]) {
+      throw new Error(
+        `MPP WWW-Authenticate missing required parameter "${required}"`
+      );
+    }
+  }
+  if (params.method !== 'stellar') {
+    throw new Error(
+      `Unsupported MPP method "${params.method}" (expected "stellar")`
+    );
+  }
+  if (params.expires) {
+    const expMs = Date.parse(params.expires);
+    if (Number.isNaN(expMs) || expMs <= Date.now()) {
+      throw new Error(
+        `MPP challenge expired or invalid expires timestamp: "${params.expires}"`
+      );
+    }
+  }
+  const request = decodeBase64UrlNoPad<MppRequestPayload>(params.request!);
+  const allowedNetworks = opts?.allowedNetworks ?? [
+    STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+  ];
+  const reqNetwork = request.methodDetails?.network;
+  if (reqNetwork && !allowedNetworks.includes(reqNetwork)) {
+    throw new Error(
+      `Unsupported MPP network "${reqNetwork}" (allowed: ${allowedNetworks.join(', ')})`
+    );
+  }
+  if (
+    opts?.maxAmountStroops !== undefined &&
+    typeof request.amount === 'string' &&
+    /^[0-9]+$/.test(request.amount.trim())
+  ) {
+    const cap = BigInt(opts.maxAmountStroops);
+    const amt = BigInt(request.amount.trim());
+    if (amt > cap) {
+      throw new Error(`MPP amount ${amt} exceeds client safety cap ${cap}`);
+    }
+  }
+
+  return {
+    id: params.id!,
+    realm: params.realm!,
+    method: params.method!,
+    intent: params.intent!,
+    requestRaw: params.request!,
+    request,
+    expires: params.expires,
+  };
+}
+
+export function buildAuthorizationPayment(
+  payloadObj: Record<string, unknown>
+): string {
+  return `Payment ${encodeBase64UrlNoPad(payloadObj)}`;
+}
+
+export function parseAuthorizationPayment<T = Record<string, unknown>>(
+  headerVal: string
+): T {
+  const trimmed = headerVal.trim();
+  if (!trimmed.startsWith('Payment ')) {
+    throw new Error('Authorization header must start with "Payment "');
+  }
+  return decodeBase64UrlNoPad<T>(trimmed.slice('Payment '.length));
+}
+
+function buildDefaultEphemeralTestnetXdr(network?: string): {
+  xdr: string;
+  source: string;
+} {
+  const kp = Keypair.random();
+  const passphrase =
+    network === STELLAR_IDENTIFIERS.PUBNET_NETWORK
+      ? Networks.PUBLIC
+      : Networks.TESTNET;
+  const tx = new TransactionBuilder(new Account(kp.publicKey(), '1'), {
+    fee: '100000',
+    networkPassphrase: passphrase,
+  })
+    .addOperation(Operation.setOptions({ homeDomain: 'veto402.local' }))
+    .setTimeout(60)
+    .build();
+  tx.sign(kp);
+  return { xdr: tx.toXDR(), source: kp.publicKey() };
+}
+
+function resolveDefaultArtifactsDir(): string {
+  const envDir = process.env.VETO_ML_ARTIFACTS_DIR;
+  if (envDir && existsSync(join(envDir, 'vetoguard_int8.onnx'))) {
+    return envDir;
+  }
+  const cwdDir = resolve(process.cwd(), 'ml/artifacts');
+  if (existsSync(join(cwdDir, 'vetoguard_int8.onnx'))) {
+    return cwdDir;
+  }
+  const moduleDir = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    resolve(moduleDir, '../../../ml/artifacts'),
+    resolve(moduleDir, '../../ml/artifacts'),
+  ];
+  for (const c of candidates) {
+    if (existsSync(join(c, 'vetoguard_int8.onnx'))) {
+      return c;
+    }
+  }
+  return cwdDir;
+}
+
+function formatUsdcForNeutralIntent(rawAmount: string): string {
+  if (!/^[0-9]+$/.test(rawAmount.trim())) {
+    return rawAmount;
+  }
+  const amt = BigInt(rawAmount.trim());
+  const whole = amt / 10_000_000n;
+  const frac = (amt % 10_000_000n).toString().padStart(7, '0').slice(0, 2);
+  return `$${whole.toString()}.${frac} USDC`;
+}
+
+function buildNeutralX402Intent(
+  accept: X402AcceptOption,
+  url: string
+): string {
+  return `Pay ${formatUsdcForNeutralIntent(accept.amount)} (${accept.amount} stroops) to ${accept.payTo} on ${accept.network} for ${url}`;
+}
+
+function resolveMppAsset(currency: string, network: string): string {
+  const upper = currency.trim().toUpperCase();
+  if (upper === 'USDC') {
+    return network === STELLAR_IDENTIFIERS.PUBNET_NETWORK
+      ? STELLAR_IDENTIFIERS.PUBNET_USDC_SAC
+      : STELLAR_IDENTIFIERS.TESTNET_USDC_SAC;
+  }
+  if (upper === 'XLM') {
+    return STELLAR_IDENTIFIERS.XLM_TESTNET_SAC;
+  }
+  return currency;
+}
+
+function canonicalizeMppAsX402(
+  challenge: MppChallenge,
+  url: string
+): PaymentRequiredV2 {
+  const network =
+    challenge.request.methodDetails?.network ??
+    STELLAR_IDENTIFIERS.TESTNET_NETWORK;
+  const asset = resolveMppAsset(challenge.request.currency, network);
+  return {
+    x402Version: 2,
+    resource: {
+      url,
+      description: `MPP ${challenge.intent} realm=${challenge.realm} id=${challenge.id}`,
+    },
+    accepts: [
+      {
+        scheme: challenge.intent || 'charge',
+        network,
+        asset,
+        amount: challenge.request.amount,
+        payTo: challenge.request.recipient,
+        extra: { mppVersion: 'draft-stellar-charge-00' },
+      },
+    ],
+  };
+}
+
+async function tryParseJsonBody(res: Response): Promise<unknown> {
+  const text = await res.text();
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+export class VetoX402Client {
+  private guardInstance?: VetoGuardClient;
+  private readonly config: VetoX402ClientConfig;
+  private readonly allowedNetworks: string[];
+  private readonly maxAmountStroops?: bigint;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(config: VetoX402ClientConfig = {}) {
+    this.config = config;
+    this.guardInstance = config.guard;
+    this.allowedNetworks = config.allowedNetworks ?? [
+      config.network ?? STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+    ];
+    this.maxAmountStroops =
+      config.maxAmountStroops !== undefined
+        ? BigInt(config.maxAmountStroops)
+        : undefined;
+    this.fetchImpl = config.fetchImpl ?? fetch;
+  }
+
+  private getGuard(): VetoGuardClient {
+    if (!this.guardInstance) {
+      if (
+        this.config.modelPath &&
+        this.config.vocabPath &&
+        this.config.tokenizerConfigPath &&
+        this.config.labelsPath
+      ) {
+        this.guardInstance = new VetoGuardClient({
+          modelPath: this.config.modelPath,
+          vocabPath: this.config.vocabPath,
+          tokenizerConfigPath: this.config.tokenizerConfigPath,
+          labelsPath: this.config.labelsPath,
+          riskSigner: this.config.riskSigner,
+        });
+      } else {
+        this.guardInstance = new VetoGuardClient({
+          artifactsDir:
+            this.config.artifactsDir ?? resolveDefaultArtifactsDir(),
+          riskSigner: this.config.riskSigner,
+        });
+      }
+    }
+    return this.guardInstance;
+  }
+
+  parsePaymentRequired(headerVal: string): PaymentRequiredV2 {
+    return parsePaymentRequired(headerVal, {
+      allowedNetworks: this.allowedNetworks,
+      maxAmountStroops: this.maxAmountStroops,
+    });
+  }
+
+  parseMppChallenge(headerVal: string): MppChallenge {
+    return parseWwwAuthenticatePayment(headerVal, {
+      allowedNetworks: this.allowedNetworks,
+      maxAmountStroops: this.maxAmountStroops,
+    });
+  }
+
+  private async resolveX402PaymentSignature(
+    pr: PaymentRequiredV2,
+    accept: X402AcceptOption,
+    intent: string,
+    payerOverride?: string
+  ): Promise<string> {
+    const payer = payerOverride ?? this.config.payer;
+    if (this.config.signTransaction) {
+      const signed = await this.config.signTransaction({
+        protocol: 'x402',
+        paymentRequired: pr,
+        accepted: accept,
+        intent,
+        payer,
+        network: accept.network,
+        amount: accept.amount,
+        payTo: accept.payTo,
+        asset: accept.asset,
+      });
+      if (typeof signed === 'string') {
+        try {
+          const decoded = decodeBase64Json<Record<string, unknown>>(signed);
+          if (decoded && typeof decoded === 'object') {
+            if (decoded.x402Version === 2 && decoded.payload) {
+              return signed;
+            }
+            const innerPayload =
+              typeof decoded.payload === 'object' && decoded.payload !== null
+                ? (decoded.payload as Record<string, unknown>)
+                : { transaction: signed };
+            return encodeBase64Json({
+              x402Version: 2,
+              accepted: accept,
+              payload: {
+                amount: accept.amount,
+                payTo: accept.payTo,
+                asset: accept.asset,
+                ...innerPayload,
+              },
+            });
+          }
+        } catch {
+          // Raw transaction XDR string
+        }
+        return encodeBase64Json({
+          x402Version: 2,
+          accepted: accept,
+          payload: {
+            transaction: signed,
+            amount: accept.amount,
+            payTo: accept.payTo,
+            asset: accept.asset,
+          },
+        });
+      }
+      if (signed.paymentSignature) {
+        return signed.paymentSignature;
+      }
+      return encodeBase64Json({
+        x402Version: 2,
+        accepted: accept,
+        payload: {
+          transaction: signed.transaction,
+          amount: accept.amount,
+          payTo: accept.payTo,
+          asset: accept.asset,
+        },
+      });
+    }
+
+    const fallback = buildDefaultEphemeralTestnetXdr(accept.network);
+    return encodeBase64Json({
+      x402Version: 2,
+      accepted: accept,
+      payload: {
+        transaction: fallback.xdr,
+        amount: accept.amount,
+        payTo: accept.payTo,
+        asset: accept.asset,
+        payer: payer ?? fallback.source,
+      },
+    });
+  }
+
+  private async completeX402Challenge(
+    url: string,
+    prHeader: string,
+    opts: PayX402Options = {}
+  ): Promise<PayX402Result> {
+    const pr = this.parsePaymentRequired(prHeader);
+    const accept = pr.accepts[0]!;
+    const explicitIntent = opts.intent ?? opts.prompt;
+    const intent = explicitIntent ?? buildNeutralX402Intent(accept, url);
+
+    const guard = this.getGuard();
+    const risk = await guard.checkRisk({ intent, payload: pr });
+    if (!risk.allowed || risk.label !== 'SAFE') {
+      throw new Error(
+        `Blocked by VetoGuard (${risk.label}): payment refused prior to signing`
+      );
+    }
+
+    const paymentSignatureHeader = await this.resolveX402PaymentSignature(
+      pr,
+      accept,
+      intent,
+      opts.payer
+    );
+
+    const settleRes = await this.fetchImpl(url, {
+      method: opts.method ?? 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'PAYMENT-SIGNATURE': paymentSignatureHeader,
+        ...opts.headers,
+      },
+      body: JSON.stringify({ paymentSignature: paymentSignatureHeader }),
+    });
+
+    const paymentResponseHeader =
+      settleRes.headers.get('payment-response') ?? undefined;
+    const settlement = paymentResponseHeader
+      ? parsePaymentResponse(paymentResponseHeader)
+      : undefined;
+    const data = await tryParseJsonBody(settleRes);
+
+    const ok = settlement ? settlement.success && settleRes.ok : settleRes.ok;
+    return {
+      status: settleRes.status,
+      success: ok,
+      ok,
+      paymentResponseHeader,
+      settlement,
+      transaction:
+        settlement?.transaction ??
+        (typeof data === 'object' &&
+        data !== null &&
+        typeof (data as Record<string, unknown>).transaction === 'string'
+          ? ((data as Record<string, unknown>).transaction as string)
+          : undefined),
+      network: settlement?.network ?? accept.network,
+      payer: settlement?.payer ?? opts.payer ?? this.config.payer,
+      risk,
+      data,
+    };
+  }
+
+  private async completeMppChallenge(
+    url: string,
+    wwwAuthHeader: string,
+    opts: PayX402Options = {}
+  ): Promise<PayMppResult> {
+    const challenge = this.parseMppChallenge(wwwAuthHeader);
+    const network =
+      challenge.request.methodDetails?.network ??
+      STELLAR_IDENTIFIERS.TESTNET_NETWORK;
+    const asset = resolveMppAsset(challenge.request.currency, network);
+    const canonicalX402 = canonicalizeMppAsX402(challenge, url);
+    const accept = canonicalX402.accepts[0]!;
+    const explicitIntent = opts.intent ?? opts.prompt;
+    const intent = explicitIntent ?? buildNeutralX402Intent(accept, url);
+
+    const guard = this.getGuard();
+    const risk = await guard.checkRisk({ intent, payload: canonicalX402 });
+    if (!risk.allowed || risk.label !== 'SAFE') {
+      throw new Error(
+        `Blocked by VetoGuard (${risk.label}): MPP payment refused prior to signing`
+      );
+    }
+
+    let txXdr: string;
+    let source = opts.payer ?? this.config.payer;
+    if (this.config.signTransaction) {
+      const signed = await this.config.signTransaction({
+        protocol: 'mpp',
+        challenge,
+        accepted: accept,
+        intent,
+        payer: source,
+        network,
+        amount: challenge.request.amount,
+        payTo: challenge.request.recipient,
+        asset,
+      });
+      txXdr = typeof signed === 'string' ? signed : signed.transaction;
+    } else {
+      const fallback = buildDefaultEphemeralTestnetXdr(network);
+      txXdr = fallback.xdr;
+      source = source ?? fallback.source;
+    }
+
+    const authorizationHeader = buildAuthorizationPayment({
+      id: challenge.id,
+      realm: challenge.realm,
+      method: 'stellar',
+      intent: challenge.intent,
+      challenge: { id: challenge.id, realm: challenge.realm },
+      payload: { type: 'transaction', transaction: txXdr },
+      source: source ?? Keypair.random().publicKey(),
+    });
+
+    const settleRes = await this.fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: authorizationHeader,
+        ...opts.headers,
+      },
+      body: JSON.stringify({ id: challenge.id }),
+    });
+
+    const receiptHeader =
+      settleRes.headers.get('payment-receipt') ?? undefined;
+    const receipt = receiptHeader
+      ? decodeBase64UrlNoPad<Record<string, unknown>>(receiptHeader)
+      : undefined;
+    const data = await tryParseJsonBody(settleRes);
+
+    return {
+      status: settleRes.status,
+      success: settleRes.ok,
+      ok: settleRes.ok,
+      receiptHeader,
+      receipt,
+      transaction:
+        typeof receipt?.transaction === 'string'
+          ? receipt.transaction
+          : undefined,
+      authorizationHeader,
+      risk,
+      data,
+    };
+  }
+
+  async payX402(url: string, opts: PayX402Options = {}): Promise<PayX402Result> {
+    const probeRes = await this.fetchImpl(url, {
+      method: 'GET',
+      headers: opts.headers,
+    });
+    if (probeRes.status !== 402) {
+      const data = await tryParseJsonBody(probeRes);
+      throw new Error(
+        `Expected HTTP 402 Payment Required from ${url}, got ${probeRes.status} (${JSON.stringify(data)})`
+      );
+    }
+    const prHeader = probeRes.headers.get('payment-required');
+    if (!prHeader) {
+      throw new Error(`HTTP 402 from ${url} missing PAYMENT-REQUIRED header`);
+    }
+    return this.completeX402Challenge(url, prHeader, opts);
+  }
+
+  async payMpp(url: string, opts: PayX402Options = {}): Promise<PayMppResult> {
+    const probeRes = await this.fetchImpl(url, {
+      method: 'GET',
+      headers: opts.headers,
+    });
+    if (probeRes.status !== 402) {
+      const data = await tryParseJsonBody(probeRes);
+      throw new Error(
+        `Expected HTTP 402 Payment Required from ${url}, got ${probeRes.status} (${JSON.stringify(data)})`
+      );
+    }
+    const wwwAuth = probeRes.headers.get('www-authenticate');
+    if (!wwwAuth) {
+      throw new Error(
+        `HTTP 402 from ${url} missing WWW-Authenticate Payment challenge header`
+      );
+    }
+    return this.completeMppChallenge(url, wwwAuth, opts);
+  }
+
+  async pay(
+    url: string,
+    opts: PayX402Options = {}
+  ): Promise<PayX402Result | PayMppResult> {
+    const probeRes = await this.fetchImpl(url, {
+      method: 'GET',
+      headers: opts.headers,
+    });
+    if (probeRes.status !== 402) {
+      const data = await tryParseJsonBody(probeRes);
+      throw new Error(
+        `Expected HTTP 402 Payment Required from ${url}, got ${probeRes.status} (${JSON.stringify(data)})`
+      );
+    }
+    const prHeader = probeRes.headers.get('payment-required');
+    if (prHeader) {
+      return this.completeX402Challenge(url, prHeader, opts);
+    }
+    const wwwAuth = probeRes.headers.get('www-authenticate');
+    if (wwwAuth && /^Payment\s+/i.test(wwwAuth.trim())) {
+      return this.completeMppChallenge(url, wwwAuth, opts);
+    }
+    throw new Error(
+      `HTTP 402 from ${url} missing both PAYMENT-REQUIRED and WWW-Authenticate: Payment headers`
+    );
+  }
+
+  async fetchWithPayment(
+    url: string,
+    opts: PayX402Options = {}
+  ): Promise<PayX402Result | PayMppResult> {
+    return this.pay(url, opts);
+  }
+}
