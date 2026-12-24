@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   serverExternalPackages: ['onnxruntime-node', '@veto402/sdk'],
   outputFileTracingRoot: repoRoot,
+  outputFileTracingIncludes: {
+    '/api/**': ['../../ml/artifacts/**/*'],
+  },
   reactStrictMode: true,
 };
 
