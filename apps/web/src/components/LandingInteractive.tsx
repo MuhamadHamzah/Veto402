@@ -170,15 +170,25 @@ export function CountUpTicker({
   );
 }
 
-const TERMINAL_COMMANDS = [
-  'npm install @veto402/sdk',
-  'npx veto402-mcp',
-] as const;
+type TerminalStep =
+  | { kind: 'cmd'; text: string }
+  | { kind: 'out'; text: string; tone: 'muted' | 'ok' | 'pq' | 'info' | 'white' };
+
+const TERMINAL_STEPS: TerminalStep[] = [
+  { kind: 'cmd', text: 'npm install @veto402/sdk' },
+  { kind: 'out', text: 'added packages in 2.4s', tone: 'muted' },
+  { kind: 'out', text: '✓ @veto402/sdk@0.1.0 installed (ML-DSA · CAP-84/85 · ONNX)', tone: 'ok' },
+  { kind: 'cmd', text: 'npx veto402-mcp' },
+  { kind: 'out', text: '[veto402-mcp] Starting stdio server (zero-secret mode)...', tone: 'muted' },
+  { kind: 'out', text: '✓ VetoGuard-ONNX INT8 loaded (5.77 MB · 0 API keys)', tone: 'ok' },
+  { kind: 'out', text: '✓ ML-DSA-44/65 signer ready (33B CAP-87 commitment)', tone: 'pq' },
+  { kind: 'out', text: '✓ Tools: veto402_get_policy · veto402_check_risk · veto402_pay_x402', tone: 'info' },
+];
 
 export function LiveSdkTerminal() {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
-  const [lineIdx, setLineIdx] = useState(0);
+  const [stepIdx, setStepIdx] = useState(0);
   const [charIdx, setCharIdx] = useState(0);
 
   useEffect(() => {
@@ -189,7 +199,7 @@ export function LiveSdkTerminal() {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
-      setLineIdx(TERMINAL_COMMANDS.length);
+      setStepIdx(TERMINAL_STEPS.length);
       setCharIdx(0);
       return;
     }
@@ -201,7 +211,7 @@ export function LiveSdkTerminal() {
             setActive(true);
           } else if (entry.boundingClientRect.top > 0) {
             setActive(false);
-            setLineIdx(0);
+            setStepIdx(0);
             setCharIdx(0);
           }
         });
@@ -213,19 +223,41 @@ export function LiveSdkTerminal() {
   }, []);
 
   useEffect(() => {
-    if (!active || lineIdx >= TERMINAL_COMMANDS.length) return;
-    const current = TERMINAL_COMMANDS[lineIdx];
+    if (!active || stepIdx >= TERMINAL_STEPS.length) return;
+    const current = TERMINAL_STEPS[stepIdx];
     if (!current) return;
-    if (charIdx < current.length) {
-      const t = window.setTimeout(() => setCharIdx((n) => n + 1), 42);
+    if (current.kind === 'cmd') {
+      if (charIdx < current.text.length) {
+        const t = window.setTimeout(() => setCharIdx((n) => n + 1), 36);
+        return () => window.clearTimeout(t);
+      }
+      const t = window.setTimeout(() => {
+        setStepIdx((n) => n + 1);
+        setCharIdx(0);
+      }, 280);
       return () => window.clearTimeout(t);
     }
     const t = window.setTimeout(() => {
-      setLineIdx((n) => n + 1);
+      setStepIdx((n) => n + 1);
       setCharIdx(0);
-    }, 360);
+    }, 240);
     return () => window.clearTimeout(t);
-  }, [active, lineIdx, charIdx]);
+  }, [active, stepIdx, charIdx]);
+
+  const toneClass = (tone: 'muted' | 'ok' | 'pq' | 'info' | 'white') => {
+    switch (tone) {
+      case 'ok':
+        return 'text-[#30d158]';
+      case 'pq':
+        return 'text-[#c4b5fd]';
+      case 'info':
+        return 'text-[#38bdf8]';
+      case 'white':
+        return 'text-white font-semibold';
+      default:
+        return 'text-[rgba(235,235,245,0.6)]';
+    }
+  };
 
   return (
     <div
@@ -242,25 +274,32 @@ export function LiveSdkTerminal() {
           veto402 — zsh
         </span>
       </div>
-      <div className="min-h-[96px] space-y-2.5 p-4 font-mono text-[13px] leading-relaxed">
-        {TERMINAL_COMMANDS.map((command, idx) => {
-          if (idx > lineIdx) return null;
-          const isCurrent = idx === lineIdx;
-          const text = isCurrent ? command.slice(0, charIdx) : command;
+      <div className="min-h-[188px] space-y-1.5 p-3.5 font-mono text-[11px] leading-relaxed">
+        {TERMINAL_STEPS.map((step, idx) => {
+          if (idx > stepIdx) return null;
+          const isCurrent = idx === stepIdx;
+          if (step.kind === 'cmd') {
+            const text = isCurrent ? step.text.slice(0, charIdx) : step.text;
+            return (
+              <div key={idx} className={`text-white ${idx > 0 ? 'pt-2' : ''}`}>
+                <span className="mr-2 text-[#30d158]">$</span>
+                <span>{text}</span>
+                {isCurrent && (
+                  <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-[#30d158] align-middle" />
+                )}
+              </div>
+            );
+          }
           return (
-            <div key={command} className="text-white">
-              <span className="mr-2.5 text-[#30d158]">$</span>
-              <span>{text}</span>
-              {isCurrent && (
-                <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-[#30d158] align-middle" />
-              )}
+            <div key={idx} className={`${toneClass(step.tone)} transition-all duration-300`}>
+              {step.text}
             </div>
           );
         })}
-        {lineIdx >= TERMINAL_COMMANDS.length && (
-          <div className="text-white">
-            <span className="mr-2.5 text-[#30d158]">$</span>
-            <span className="inline-block h-4 w-1.5 animate-pulse bg-[#30d158] align-middle" />
+        {stepIdx >= TERMINAL_STEPS.length && (
+          <div className="pt-1 text-white">
+            <span className="mr-2 text-[#30d158]">$</span>
+            <span className="inline-block h-3.5 w-1.5 animate-pulse bg-[#30d158] align-middle" />
           </div>
         )}
       </div>
