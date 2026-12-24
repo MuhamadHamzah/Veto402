@@ -29,7 +29,10 @@ export interface AuditEntry {
   signature: string;
   riskSummary: string;
   txHash: string;
+  /** Present only when the transaction was confirmed on Testnet. */
   explorerUrl?: string;
+  /** True when the hash is a local digest that was never sent to the network. */
+  simulated?: boolean;
 }
 
 export interface EscalationItem {
@@ -97,6 +100,8 @@ export interface VaultState {
   lockdown: boolean;
   killSwitchSweepTo?: string;
   killSwitchTxHash?: string;
+  /** Whether this vault contract has been deployed on Testnet. */
+  liveOnTestnet?: boolean;
   fleetTag: string;
   fleetVersion: 'v1' | 'v2';
   fleetWasmHash: string;

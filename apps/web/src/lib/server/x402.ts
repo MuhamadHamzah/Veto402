@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import { Networks, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import { DEMO_MERCHANT, XLM_SAC } from './testnet';
 import {
   STELLAR_IDENTIFIERS,
   decodeBase64Json,
@@ -33,6 +34,39 @@ export function buildApprovedChallenge(origin?: string): PaymentRequiredV2 {
         amount: '100000',
         asset: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
         payTo: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
+        maxTimeoutSeconds: 60,
+      },
+    ],
+  };
+}
+
+/**
+ * Challenge paid by the control plane on Testnet. It asks for native XLM because Friendbot
+ * hands that out freely, while Testnet USDC would need a funded secret.
+ */
+export function buildLiveChallenge(
+  protocol: 'x402' | 'mpp',
+  origin: string
+): PaymentRequiredV2 {
+  const base = origin.replace(/\/+$/, '');
+  const mpp = protocol === 'mpp';
+  return {
+    x402Version: 2,
+    error: 'PAYMENT-SIGNATURE header is required',
+    resource: {
+      url: `${base}${mpp ? '/api/mpp/charge' : '/api/x402/approved'}`,
+      description: mpp
+        ? 'MPP charge realm=veto402 - 0.01 XLM (100000 stroops)'
+        : 'Approved Stellar weather telemetry API call - 0.01 XLM (100000 stroops)',
+      mimeType: 'application/json',
+    },
+    accepts: [
+      {
+        scheme: mpp ? 'charge' : 'exact',
+        network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+        amount: '100000',
+        asset: XLM_SAC,
+        payTo: DEMO_MERCHANT,
         maxTimeoutSeconds: 60,
       },
     ],

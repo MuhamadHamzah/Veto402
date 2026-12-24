@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
 import { STELLAR_IDENTIFIERS, VetoPolicyClient } from '@veto402/sdk';
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
+import { bypassOnTestnet, describeTestnetFailure } from '@/lib/server/live-flows';
+import { liveTestnetEnabled } from '@/lib/server/testnet';
 import {
   appendAudit,
+  explorerTxUrl,
   getInternalVaultKeys,
   resolveSessionIdFromRequest,
   serializeVault,
@@ -12,6 +15,7 @@ import type { NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function OPTIONS() {
   return optionsWithCors();
@@ -24,6 +28,32 @@ export async function POST(req: NextRequest) {
     };
     const sessionId = resolveSessionIdFromRequest(req);
     const { vault, store } = getInternalVaultKeys(body.vaultId, sessionId);
+
+    if (liveTestnetEnabled()) {
+      try {
+        const { tx, error } = await bypassOnTestnet(vault, req.nextUrl.origin);
+        return jsonWithCors(
+          {
+            ok: false,
+            rejected: true,
+            errorCode: 4109,
+            errorName: 'MissingRiskCoSignature',
+            error,
+            txHash: tx.txHash,
+            explorerUrl: explorerTxUrl(tx.txHash),
+            xdr: tx.xdr,
+            state: serializeVault(vault, store),
+          },
+          { status: 403 }
+        );
+      } catch (err) {
+        const failure = describeTestnetFailure(vault, err);
+        return jsonWithCors(
+          { ...failure.body, state: serializeVault(vault, store) },
+          { status: failure.status }
+        );
+      }
+    }
 
     // Build raw Ed25519 Agent-only tx WITHOUT ML-DSA-44 risk co-signature
     const rawAgentXdr = VetoPolicyClient.buildTransferXdr({
@@ -54,7 +84,7 @@ export async function POST(req: NextRequest) {
     }
 
     const rejectError =
-      `Soroban HostError: Error(Contract, #3003) ExternalVerificationFailed in __check_auth — ` +
+      `Local simulation: vault __check_auth would reject this call — ` +
       `MissingRiskCoSignature (#4109: veto402:risk-ok:v1 absent)` +
       (policyError ? `; ${policyError}` : '');
 
@@ -64,21 +94,23 @@ export async function POST(req: NextRequest) {
 
     appendAudit(vault, {
       flow: 'Flow 3 · Bypass Proof',
-      title: 'On-chain __check_auth rejected raw Agent bypass (#3003)',
+      title: 'Simulated __check_auth reject of raw Agent bypass (#4109)',
       status: 'REJECTED',
       detail: rejectError,
       xdr: rawAgentXdr,
       signature: 'Ed25519 Agent ONLY (Missing ML-DSA-44 Co-Signature)',
-      riskSummary: 'ONCHAIN_REJECT (#3003 ExternalVerificationFailed)',
+      riskSummary: 'SIMULATED_REJECT (#4109 MissingRiskCoSignature)',
       txHash: `rejected-${rejectedEnvelopeDigest.slice(0, 55)}`,
+      simulated: true,
     });
 
     return jsonWithCors(
       {
         ok: false,
         rejected: true,
-        errorCode: 3003,
-        errorName: 'ExternalVerificationFailed',
+        simulated: true,
+        errorCode: 4109,
+        errorName: 'MissingRiskCoSignature',
         error: rejectError,
         xdr: rawAgentXdr,
         state: serializeVault(vault, store),

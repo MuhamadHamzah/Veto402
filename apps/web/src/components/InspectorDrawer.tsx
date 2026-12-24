@@ -64,6 +64,11 @@ export function InspectorDrawer({ open, entry, onClose }: InspectorDrawerProps) 
           >
             {entry?.txHash || '—'}
           </div>
+          {entry?.simulated ? (
+            <p className="mt-1 text-[11px] text-amber-300">
+              Simulated locally. This hash was not sent to Stellar Testnet.
+            </p>
+          ) : null}
         </div>
 
         <div>

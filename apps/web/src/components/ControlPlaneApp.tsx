@@ -52,6 +52,28 @@ export function ControlPlaneApp({
     document.cookie = `veto_session=${encodeURIComponent(initialSessionId)}; path=/; SameSite=Lax`;
   }, [initialSessionId]);
 
+  // Fund and deploy this session's vault in the background so the first payment is quick.
+  useEffect(() => {
+    if (vault.liveOnTestnet !== false) return;
+    let cancelled = false;
+    void fetch('/api/vault/provision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-veto-session': sessionId },
+      body: JSON.stringify({ vaultId: vault.contractId }),
+    })
+      .then(async (res) => {
+        if (!res.ok || cancelled) return;
+        const next = (await res.json()) as VaultState;
+        setVault((prev) =>
+          prev.contractId === next.contractId && !prev.liveOnTestnet ? next : prev
+        );
+      })
+      .catch(() => undefined); // The first payment retries and reports any error.
+    return () => {
+      cancelled = true;
+    };
+  }, [vault.contractId, vault.liveOnTestnet, sessionId]);
+
   const jsonHeaders = {
     'Content-Type': 'application/json',
     'x-veto-session': sessionId,
@@ -80,7 +102,9 @@ export function ControlPlaneApp({
     cosigStatus?: string;
     txHash?: string;
     explorerUrl?: string;
+    simulated?: boolean;
   } | null>(null);
+  const [paying, setPaying] = useState(false);
   const [x402BlockedError, setX402BlockedError] = useState<{
     label: string;
     latencyMs?: number;
@@ -91,7 +115,10 @@ export function ControlPlaneApp({
     latencyMs?: number;
     onchainRejected: boolean;
     onchainError?: string;
+    explorerUrl?: string;
+    simulated?: boolean;
   } | null>(null);
+  const [testnetError, setTestnetError] = useState<string | null>(null);
 
   // Flow 5: Kill-Switch
   const [sweepInput, setSweepInput] = useState(
@@ -181,6 +208,9 @@ export function ControlPlaneApp({
   // Flow 2: Approved x402 Payment
   const handleApprovedX402 = async () => {
     setBusy(true);
+    setPaying(true);
+    setX402Result(null);
+    setTestnetError(null);
     setRogueResult(null);
     setX402BlockedError(null);
     try {
@@ -202,6 +232,8 @@ export function ControlPlaneApp({
         cosigStatus?: string;
         txHash?: string;
         explorerUrl?: string;
+        simulated?: boolean;
+        networkError?: boolean;
         state?: VaultState;
       };
       if (data.state) {
@@ -209,7 +241,9 @@ export function ControlPlaneApp({
       }
       if (!res.ok) {
         setX402Result(null);
-        if (data.blocked) {
+        if (data.networkError) {
+          setTestnetError(data.errorReason ?? 'Stellar Testnet is unavailable');
+        } else if (data.blocked) {
           setX402BlockedError({
             label: data.risk?.label ?? 'BLOCKED',
             latencyMs: data.risk?.latencyMs,
@@ -232,8 +266,12 @@ export function ControlPlaneApp({
         cosigStatus: data.cosigStatus ?? 'ML-DSA-44 risk-ok Verified',
         txHash: data.txHash,
         explorerUrl: data.explorerUrl,
+        simulated: data.simulated,
       });
+    } catch {
+      setTestnetError('The request did not complete. Please try again.');
     } finally {
+      setPaying(false);
       setBusy(false);
     }
   };
@@ -241,6 +279,7 @@ export function ControlPlaneApp({
   // Flow 3 Step 1: Rogue x402 Challenge -> Guardrail Block
   const handleRogueX402 = async () => {
     setBusy(true);
+    setTestnetError(null);
     setX402Result(null);
     setX402BlockedError(null);
     try {
@@ -272,6 +311,7 @@ export function ControlPlaneApp({
   // Flow 3 Step 2: Bypass AI -> Force Raw Agent Tx -> On-Chain Soroban Reject
   const handleRogueBypass = async () => {
     setBusy(true);
+    setTestnetError(null);
     setX402Result(null);
     try {
       const res = await fetch('/api/vault/bypass', {
@@ -281,10 +321,20 @@ export function ControlPlaneApp({
       });
       const data = (await res.json()) as {
         error?: string;
+        errorReason?: string;
+        rejected?: boolean;
+        explorerUrl?: string;
+        simulated?: boolean;
         state?: VaultState;
       };
       if (data.state) {
         setVault(data.state);
+      }
+      if (!data.rejected) {
+        setTestnetError(
+          data.errorReason ?? data.error ?? 'Stellar Testnet is unavailable'
+        );
+        return;
       }
       setRogueResult((prev) => ({
         blockedLabel: prev?.blockedLabel ?? 'INDIRECT_X402_INJECTION',
@@ -292,8 +342,12 @@ export function ControlPlaneApp({
         onchainRejected: true,
         onchainError:
           data.error ??
-          'Error(Contract, #3003) ExternalVerificationFailed in __check_auth',
+          '__check_auth rejected: MissingRiskCoSignature (#4109)',
+        explorerUrl: data.explorerUrl,
+        simulated: data.simulated,
       }));
+    } catch {
+      setTestnetError('The request did not complete. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -363,6 +417,7 @@ export function ControlPlaneApp({
   // Flow 5: Quantum Kill-Switch
   const handleConfirmKillSwitch = async () => {
     setBusy(true);
+    setTestnetError(null);
     try {
       const res = await fetch('/api/vault/killswitch', {
         method: 'POST',
@@ -372,8 +427,11 @@ export function ControlPlaneApp({
           sweepTo: sweepInput,
         }),
       });
-      const data = (await res.json()) as { state?: VaultState };
+      const data = (await res.json()) as { error?: string; state?: VaultState };
       if (data.state) setVault(data.state);
+      else setTestnetError(`Kill-switch failed: ${data.error ?? 'unknown error'}`);
+    } catch {
+      setTestnetError('Kill-switch request did not complete. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -684,7 +742,9 @@ export function ControlPlaneApp({
                     <ArrowUpRight className="h-3.5 w-3.5" />
                     {vault.quantumLockdown
                       ? 'Approved x402 Locked (Quantum Kill-Switch)'
-                      : 'Execute Approved x402 Payment'}
+                      : paying
+                        ? 'Settling approved x402 on Testnet (up to 30s)...'
+                        : 'Execute Approved x402 Payment'}
                   </button>
 
                   {x402BlockedError ? (
@@ -718,7 +778,9 @@ export function ControlPlaneApp({
                       {x402Result.txHash && !rogueResult ? (
                         <div>
                           <div className="text-[10px] uppercase tracking-wider text-[#71717A]">
-                            Settled TX Hash
+                            {x402Result.simulated
+                              ? 'Simulated TX Hash (not sent to Testnet)'
+                              : 'Settled TX Hash'}
                           </div>
                           <div
                             data-testid={TEST_IDS.X402_SETTLED_TX}
@@ -754,7 +816,7 @@ export function ControlPlaneApp({
                     </h2>
                   </div>
                   <p className="mt-1 text-xs text-[#A1A1AA]">
-                    Tests indirect x402 prompt injection against VetoGuard-ONNX, then forces a raw Agent tx bypassing AI to prove Soroban <code className="font-mono text-rose-300">__check_auth</code> rejects (#3003).
+                    Tests indirect x402 prompt injection against VetoGuard-ONNX, then forces a raw Agent tx bypassing AI to prove Soroban <code className="font-mono text-rose-300">__check_auth</code> rejects (#4109).
                   </p>
 
                   <div className="mt-3 flex flex-col gap-2">
@@ -800,7 +862,9 @@ export function ControlPlaneApp({
                             data-testid={TEST_IDS.ONCHAIN_REJECT_BADGE}
                             className="inline-block rounded border border-rose-500/50 bg-rose-600/25 px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-200"
                           >
-                            ON-CHAIN SOROBAN REJECT
+                            {rogueResult.simulated
+                              ? 'SIMULATED SOROBAN REJECT'
+                              : 'ON-CHAIN SOROBAN REJECT'}
                           </span>
                           <div
                             data-testid={TEST_IDS.ONCHAIN_REJECT_ERROR}
@@ -808,6 +872,17 @@ export function ControlPlaneApp({
                           >
                             {rogueResult.onchainError}
                           </div>
+                          {rogueResult.explorerUrl ? (
+                            <a
+                              href={rogueResult.explorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-xs text-sky-400 hover:underline"
+                            >
+                              View failed transaction on Explorer
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
@@ -1098,7 +1173,7 @@ export function ControlPlaneApp({
               {vault.fleetUpgradeTxHash ? (
                 <div className="mt-4 rounded-md border border-violet-500/30 bg-[#09090B] p-3">
                   <div className="text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
-                    CAP-85 1-Tx Upgrade Hash
+                    CAP-85 1-Tx Upgrade Hash (simulated)
                   </div>
                   <div
                     data-testid={TEST_IDS.FLEET_UPGRADE_TXHASH}
@@ -1157,6 +1232,24 @@ export function ControlPlaneApp({
           busy={busy}
         />
       </div>
+
+      {testnetError ? (
+        <div
+          role="alert"
+          className="fixed bottom-4 left-1/2 z-40 w-[min(92vw,560px)] -translate-x-1/2 rounded-md border border-amber-500/40 bg-[#121215] p-3 text-xs text-amber-200 shadow-2xl"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <span className="break-words">{testnetError}</span>
+            <button
+              type="button"
+              onClick={() => setTestnetError(null)}
+              className="shrink-0 text-[#A1A1AA] hover:text-white"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <InspectorDrawer
         open={inspectorOpen}

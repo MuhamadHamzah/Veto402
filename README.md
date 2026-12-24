@@ -2,6 +2,41 @@
 
 > **"Give AI agents a wallet. Keep the quantum-safe veto."**
 
+**[Live demo](https://veto402-chi.vercel.app)** · **[Control plane](https://veto402-chi.vercel.app/app)** · **[On-chain testnet proofs](#live-stellar-testnet-proofs-protocol-30)** · **[Run it locally](#1-command-zero-secret-local-startup)**
+
+## The Problem
+
+AI agents can now pay for APIs and data on their own over `x402` and `MPP`. To do that, an agent needs a key that can spend money, and that creates three risks:
+
+- **The agent can be tricked.** A malicious `402` response or web page can carry hidden instructions that change the amount or the recipient.
+- **A stolen key can spend freely.** With an ordinary wallet, whoever holds the agent's key can move everything in it.
+- **Today's signatures may not last.** Ed25519 and passkey signatures could be broken by a future quantum computer, so a vault needs a way out that does not depend on them.
+
+Veto402 lets the agent pay within limits and gives its owner the final say. A local AI model checks each payment request, a Soroban smart vault enforces the limits on-chain, and a quantum-safe key can freeze the vault and sweep its funds.
+
+## Who It's For
+
+| User | What they need | What Veto402 gives them |
+|---|---|---|
+| **Developers building paying agents** | Let an agent buy API calls without handing it an unrestricted wallet | A TypeScript SDK, an MCP server, and a risk check before signing |
+| **Teams running several agents** | Separate budgets, limits and approvals for each agent or task | Isolated sub-budgets, per-payment and daily caps, and human approval for larger payments |
+| **Treasury and security owners** | A reliable way to stop everything when a key is compromised | An on-chain kill switch signed with ML-DSA, plus upgrades across all vaults in one transaction |
+
+## Try It in 2 Minutes
+
+Open the [control plane](https://veto402-chi.vercel.app/app). No wallet or API key is needed.
+
+1. **Click "Execute Approved x402 Payment".** The model returns `SAFE`, the ML-DSA-44 risk co-signature is issued, and your vault pays 0.01 XLM on Stellar Testnet. The first payment can take up to 40 seconds because your vault is being funded and deployed. Follow the explorer link to verify it.
+2. **Click "Simulate Rogue x402 Injection".** The model blocks the request and withholds the co-signature.
+3. **Click "Bypass AI & Force Raw Agent Tx".** The same payment is sent without the AI co-signature, and the vault rejects it on-chain (`#4109 MissingRiskCoSignature`).
+4. **Trigger the kill switch.** An ML-DSA-65 signature freezes the vault and sweeps its XLM. Every later payment is refused.
+
+> **What is live and what is simulated:** vault deployment, approved payments, the bypass attempt and the kill switch are real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The escalation, sub-budget and fleet tabs are local simulations and are labeled that way in the inspector. The standalone `/api/x402/*` and `/api/mpp/charge` merchant endpoints validate payment envelopes but do not broadcast them. All contract features, including the simulated tabs, have separate [on-chain proofs](#live-stellar-testnet-proofs-protocol-30) or contract tests.
+
+---
+
+## How It Works
+
 Full-stack agentic payment firewall and quantum-safe smart vault built on **Stellar Protocol 28 & 30** (`soroban-sdk 30.1.0`, `CAP-84`, `CAP-85`, `CAP-87`, `CAP-88`).
 
 Veto402 lets autonomous AI agents execute `x402` v2 and `MPP` HTTP payments while enforcing defense-in-depth across three cryptographic and AI verification layers — running completely **zero-secret** locally with **no API keys required**.
@@ -140,5 +175,5 @@ Veto402 aligns directly with SDF's official [`stellar-post-quantum`](https://git
 
 ## Scope Disclosure & License
 
-- **Scope Disclosure**: Veto402 is a **Stellar Testnet and local demonstration** system built for Protocol 28 & 30 evaluation. The Soroban smart contracts and proof transactions above were executed live on Stellar Testnet, while the local Next.js control plane (`scripts/start-local.mjs`) runs ephemeral zero-secret simulation flows by default. This repository has not undergone a third-party mainnet security audit and is not intended for mainnet custody without an independent audit.
+- **Scope Disclosure**: Veto402 is a **Stellar Testnet and local demonstration** system built for Protocol 28 & 30 evaluation. The Soroban smart contracts and proof transactions above were executed live on Stellar Testnet, while the Next.js control plane, both hosted and local (`scripts/start-local.mjs`), submits vault deployments, approved payments, bypass attempts and kill switches to Testnet with ephemeral Friendbot-funded keys. Its escalation, sub-budget and fleet tabs are local simulations. Set `VETO_LIVE_TESTNET=0` to keep every flow offline. This repository has not undergone a third-party mainnet security audit and is not intended for mainnet custody without an independent audit.
 - **License**: MIT License.

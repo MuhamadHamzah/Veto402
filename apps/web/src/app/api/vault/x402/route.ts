@@ -9,8 +9,11 @@ import {
 } from '@veto402/sdk';
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
 import { evaluateAndCoSign, evaluateGuardCheck } from '@/lib/server/guard';
+import { describeTestnetFailure, payOnTestnet } from '@/lib/server/live-flows';
+import { liveTestnetEnabled } from '@/lib/server/testnet';
 import {
   appendAudit,
+  explorerTxUrl,
   getInternalVaultKeys,
   resolveSessionIdFromRequest,
   serializeVault,
@@ -26,6 +29,7 @@ import type { NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function OPTIONS() {
   return optionsWithCors();
@@ -110,6 +114,45 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (liveTestnetEnabled()) {
+      const protocol = isMppUrl ? 'mpp' : 'x402';
+      try {
+        const res = await payOnTestnet(vault, protocol, req.nextUrl.origin, body.intent);
+        if (res.kind === 'blocked') {
+          return jsonWithCors(
+            {
+              ok: false,
+              blocked: true,
+              risk: res.risk,
+              errorReason: `Blocked by VetoGuard (${res.risk.label})`,
+              state: serializeVault(vault, store),
+            },
+            { status: 403 }
+          );
+        }
+        return jsonWithCors({
+          ok: true,
+          success: true,
+          protocol,
+          risk: res.risk,
+          cosigStatus: `ML-DSA-44 Verified (${DOMAIN_CONTEXTS.RISK_OK})`,
+          txHash: res.tx.txHash,
+          explorerUrl: explorerTxUrl(res.tx.txHash),
+          xdr: res.tx.xdr,
+          signature: res.signature,
+          network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+          state: serializeVault(vault, store),
+        });
+      } catch (err) {
+        const failure = describeTestnetFailure(vault, err);
+        return jsonWithCors(
+          { ...failure.body, state: serializeVault(vault, store) },
+          { status: failure.status }
+        );
+      }
+    }
+
+    // Local simulation (VETO_LIVE_TESTNET=0): nothing below is sent to the network.
     if (isMppUrl) {
       const mppChallenge = buildMppChallengeHeader();
       const network =
@@ -204,23 +247,18 @@ export async function POST(req: NextRequest) {
       }
 
       const txHash = settledMpp.transaction;
-      const explorerBase = (
-        process.env.VETO_EXPLORER_BASE ||
-        'https://stellar.expert/explorer/testnet/tx/'
-      ).replace(/\/?$/, '/');
-      const explorerUrl = `${explorerBase}${txHash}`;
       const sigHex = `ML-DSA-44(${DOMAIN_CONTEXTS.RISK_OK}): 0x${Buffer.from(cosigRes.sigData).toString('hex').slice(0, 96)}...`;
 
       appendAudit(vault, {
         flow: 'Flow 2 · Approved MPP',
-        title: `Settled ${mppChallenge.requestPayload.amount} stroops via MPP Charge`,
+        title: `Simulated settlement of ${mppChallenge.requestPayload.amount} stroops via MPP Charge`,
         status: 'SETTLED',
         detail: `SAFE (${cosigRes.latencyMs.toFixed(2)}ms) · ML-DSA-44 risk-ok · tx=${txHash.slice(0, 12)}...`,
         xdr: txXdr,
         signature: sigHex,
         riskSummary: `${cosigRes.label} · confidence=${(cosigRes.confidence * 100).toFixed(1)}% · ${cosigRes.latencyMs.toFixed(2)}ms`,
         txHash,
-        explorerUrl,
+        simulated: true,
       });
 
       return jsonWithCors({
@@ -242,7 +280,7 @@ export async function POST(req: NextRequest) {
         },
         cosigStatus: `ML-DSA-44 Verified (${DOMAIN_CONTEXTS.RISK_OK})`,
         txHash,
-        explorerUrl,
+        simulated: true,
         xdr: txXdr,
         signature: sigHex,
         network,
@@ -330,23 +368,18 @@ export async function POST(req: NextRequest) {
     }
 
     const txHash = settled.settlement.transaction;
-    const explorerBase = (
-      process.env.VETO_EXPLORER_BASE ||
-      'https://stellar.expert/explorer/testnet/tx/'
-    ).replace(/\/?$/, '/');
-    const explorerUrl = `${explorerBase}${txHash}`;
     const sigHex = `ML-DSA-44(${DOMAIN_CONTEXTS.RISK_OK}): 0x${Buffer.from(cosigRes.sigData).toString('hex').slice(0, 96)}...`;
 
     appendAudit(vault, {
       flow: 'Flow 2 · Approved x402',
-      title: `Settled 100000 stroops to approved endpoint`,
+      title: `Simulated settlement of 100000 stroops to approved endpoint`,
       status: 'SETTLED',
       detail: `SAFE (${cosigRes.latencyMs.toFixed(2)}ms) · ML-DSA-44 risk-ok · tx=${txHash.slice(0, 12)}...`,
       xdr: txXdr,
       signature: sigHex,
       riskSummary: `${cosigRes.label} · confidence=${(cosigRes.confidence * 100).toFixed(1)}% · ${cosigRes.latencyMs.toFixed(2)}ms`,
       txHash,
-      explorerUrl,
+      simulated: true,
     });
 
     return jsonWithCors({
@@ -367,7 +400,7 @@ export async function POST(req: NextRequest) {
       },
       cosigStatus: `ML-DSA-44 Verified (${DOMAIN_CONTEXTS.RISK_OK})`,
       txHash,
-      explorerUrl,
+      simulated: true,
       xdr: txXdr,
       signature: sigHex,
       network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,

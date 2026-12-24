@@ -1,4 +1,6 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
+import { killSwitchOnTestnet } from '@/lib/server/live-flows';
+import { liveTestnetEnabled } from '@/lib/server/testnet';
 import {
   resolveSessionIdFromRequest,
   triggerKillSwitch,
@@ -7,6 +9,7 @@ import type { NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function OPTIONS() {
   return optionsWithCors();
@@ -19,6 +22,10 @@ export async function POST(req: NextRequest) {
       vaultId?: string;
       sweepTo?: string;
     };
+    if (liveTestnetEnabled()) {
+      const live = await killSwitchOnTestnet(body.vaultId, body.sweepTo, sessionId);
+      return jsonWithCors({ ok: true, ...live });
+    }
     const res = triggerKillSwitch(
       body.vaultId,
       { sweepTo: body.sweepTo },

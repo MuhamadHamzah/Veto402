@@ -20,7 +20,6 @@ export async function POST(req: NextRequest) {
       allowlist?: string[] | string;
       passkeyPkHex?: string;
       passkeyCredentialId?: string;
-      deployOnTestnet?: boolean;
     };
 
     const sessionId = resolveSessionIdFromRequest(req);

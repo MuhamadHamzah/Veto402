@@ -17,6 +17,7 @@ import {
   validatePolicyConfig,
 } from '@veto402/sdk';
 import type { NextRequest } from 'next/server';
+import { DEMO_MERCHANT, deriveVaultContractId, liveTestnetEnabled } from './testnet';
 import type {
   AuditEntry,
   EscalationItem,
@@ -38,9 +39,11 @@ export class QuantumLockdownError extends Error {
   }
 }
 
-interface InternalVault {
+export interface InternalVault {
   vaultId: string;
   contractId: string;
+  salt: Uint8Array;
+  liveOnTestnet: boolean;
   label: string;
   network: string;
   factoryId: string;
@@ -68,7 +71,7 @@ interface InternalVault {
   auditLog: AuditEntry[];
 }
 
-interface VaultStore {
+export interface VaultStore {
   vaults: Map<string, InternalVault>;
   order: string[];
   activeVaultId: string;
@@ -109,9 +112,7 @@ function defaultFactoryId(): string {
   if (envId && StrKey.isValidContract(envId)) {
     return envId;
   }
-  return StrKey.encodeContract(
-    createHash('sha256').update('veto402:fleet-factory:testnet:v1').digest()
-  );
+  return 'CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL';
 }
 
 function defaultVerifierId(): string {
@@ -119,12 +120,10 @@ function defaultVerifierId(): string {
   if (envId && StrKey.isValidContract(envId)) {
     return envId;
   }
-  return StrKey.encodeContract(
-    createHash('sha256').update('veto402:mldsa-verifier:testnet:v1').digest()
-  );
+  return 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC';
 }
 
-function explorerTxUrl(txHash: string): string {
+export function explorerTxUrl(txHash: string): string {
   const base = (
     process.env.VETO_EXPLORER_BASE ||
     'https://stellar.expert/explorer/testnet/tx/'
@@ -156,6 +155,10 @@ function buildDemoContractTx(args: {
   };
 }
 
+function defaultAllowlist(): string[] {
+  return [STELLAR_IDENTIFIERS.TESTNET_USDC_SAC, DEMO_MERCHANT];
+}
+
 function createVaultRecord(
   store: VaultStore,
   opts: {
@@ -167,7 +170,6 @@ function createVaultRecord(
     allowlist?: string[];
     passkeyPkHex?: string;
     passkeyCredentialId?: string;
-    friendbotStatus?: string;
     deterministicSeedTag?: string;
   } = {}
 ): InternalVault {
@@ -207,13 +209,7 @@ function createVaultRecord(
     ? createHash('sha256').update(`${opts.deterministicSeedTag}:salt`).digest()
     : randomBytes(32);
 
-  const contractPreimage = Buffer.concat([
-    Buffer.from(rootSigner.getCommitment()),
-    Buffer.from(salt),
-  ]);
-  const contractId = StrKey.encodeContract(
-    createHash('sha256').update(contractPreimage).digest()
-  );
+  const contractId = deriveVaultContractId(agentKeypair.publicKey(), salt);
 
   const validated = validatePolicyConfig({
     perTxCap: opts.perTxCap ?? '10000000',
@@ -223,7 +219,7 @@ function createVaultRecord(
     allowlist:
       opts.allowlist && opts.allowlist.length > 0
         ? opts.allowlist
-        : [STELLAR_IDENTIFIERS.TESTNET_USDC_SAC],
+        : defaultAllowlist(),
     requireRiskCosig: true,
   });
 
@@ -252,6 +248,8 @@ function createVaultRecord(
   const vault: InternalVault = {
     vaultId: contractId,
     contractId,
+    salt: new Uint8Array(salt),
+    liveOnTestnet: false,
     label: opts.label ?? `Vault #${idx}`,
     network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
     factoryId,
@@ -266,9 +264,9 @@ function createVaultRecord(
       : 'Passkey secp256r1 Active (Tier 1 Ready)',
     passkeyCredentialId: opts.passkeyCredentialId,
     passkeyPkHex: opts.passkeyPkHex,
-    friendbotStatus:
-      opts.friendbotStatus ??
-      `Testnet Ephemeral Funded (${agentKeypair.publicKey().slice(0, 8)}...)`,
+    friendbotStatus: liveTestnetEnabled()
+      ? 'Waiting for Testnet Friendbot'
+      : 'Local simulation (Testnet disabled)',
     policy: {
       perTxCap: validated.perTxCap.toString(),
       dailyCap: validated.dailyCap.toString(),
@@ -289,14 +287,14 @@ function createVaultRecord(
         id: `aud_${randomUUID().slice(0, 8)}`,
         timestamp: new Date().toISOString(),
         flow: 'Flow 1 · Vault Init',
-        title: `Deployed ${contractId.slice(0, 8)}... via CAP-85 Factory`,
+        title: `Prepared ${contractId.slice(0, 8)}... for CAP-85 Factory`,
         status: 'CREATED',
         detail: `perTxCap=${validated.perTxCap.toString()} stroops · ML-DSA-65 Root + ML-DSA-44 Risk + Ed25519 Agent`,
         xdr: deployTx.xdr,
         signature: toHex(rootSig.slice(0, 96)),
         riskSummary: 'SAFE (Vault Genesis · Tier 0/1/2 Bound)',
         txHash: deployTx.txHash,
-        explorerUrl: explorerTxUrl(deployTx.txHash),
+        simulated: true,
       },
     ],
   };
@@ -326,7 +324,7 @@ function getStore(sessionId = 'default'): VaultStore {
       dailyCap: '50000000',
       cooldownLedgers: 1,
       minSecCooldown: 5,
-      allowlist: [STELLAR_IDENTIFIERS.TESTNET_USDC_SAC],
+      allowlist: defaultAllowlist(),
       deterministicSeedTag:
         sid === 'default'
           ? 'veto402-default-vault-v1'
@@ -381,6 +379,7 @@ export function serializeVault(vault: InternalVault, store: VaultStore): VaultSt
     lockdown: vault.quantumLockdown,
     killSwitchSweepTo: vault.killSwitchSweepTo,
     killSwitchTxHash: vault.killSwitchTxHash,
+    liveOnTestnet: vault.liveOnTestnet,
     fleetTag: vault.fleetTag,
     fleetVersion: vault.fleetVersion,
     fleetWasmHash: vault.fleetWasmHash,
@@ -443,13 +442,12 @@ export async function createVault(
     allowlist?: string[] | string;
     passkeyPkHex?: string;
     passkeyCredentialId?: string;
-    deployOnTestnet?: boolean;
   },
   sessionId = 'default'
 ): Promise<VaultState> {
   const store = getStore(sessionId);
 
-  let allowlistArr: string[] = [STELLAR_IDENTIFIERS.TESTNET_USDC_SAC];
+  let allowlistArr: string[] = defaultAllowlist();
   if (Array.isArray(input.allowlist)) {
     const cleaned = input.allowlist.map((s) => s.trim()).filter(Boolean);
     if (cleaned.length > 0) allowlistArr = cleaned;
@@ -461,10 +459,6 @@ export async function createVault(
     if (cleaned.length > 0) allowlistArr = cleaned;
   }
 
-  let friendbotStatus = 'Testnet Friendbot Ready (Local Ephemeral)';
-  const shouldAttemptFriendbot =
-    process.env.VETO_LIVE_TESTNET === '1' || input.deployOnTestnet === true;
-
   const vault = createVaultRecord(store, {
     perTxCap: input.perTxCap,
     dailyCap: input.dailyCap,
@@ -473,28 +467,7 @@ export async function createVault(
     allowlist: allowlistArr,
     passkeyPkHex: input.passkeyPkHex,
     passkeyCredentialId: input.passkeyCredentialId,
-    friendbotStatus,
   });
-
-  if (shouldAttemptFriendbot) {
-    const friendbotBase =
-      process.env.VETO_FRIENDBOT_URL ||
-      process.env.NEXT_PUBLIC_FRIENDBOT_URL ||
-      'https://friendbot.stellar.org';
-    try {
-      const res = await fetch(
-        `${friendbotBase.replace(/\/+$/, '')}/?addr=${encodeURIComponent(vault.agentKeypair.publicKey())}`,
-        { signal: AbortSignal.timeout(3000) }
-      );
-      if (res.ok) {
-        vault.friendbotStatus = `Friendbot Funded (${vault.agentKeypair.publicKey().slice(0, 8)}...)`;
-      } else {
-        vault.friendbotStatus = `Friendbot HTTP ${res.status} (Local Ephemeral Active)`;
-      }
-    } catch {
-      vault.friendbotStatus = `Offline Testnet Fallback (${vault.agentKeypair.publicKey().slice(0, 8)}...)`;
-    }
-  }
 
   return serializeVault(vault, store);
 }
@@ -573,7 +546,7 @@ export function proposeEscalation(
     signature: 'Pending Tier 1 WebAuthn secp256r1 assertion',
     riskSummary: 'TIER_1_ESCALATION_PENDING',
     txHash: tx.txHash,
-    explorerUrl: explorerTxUrl(tx.txHash),
+    simulated: true,
   });
 
   return { escalation: item, state: serializeVault(vault, store) };
@@ -662,22 +635,14 @@ export function resolveEscalation(
     signature: target.signature,
     riskSummary: 'TIER_1_PASSKEY_VERIFIED',
     txHash: tx.txHash,
-    explorerUrl: explorerTxUrl(tx.txHash),
+    simulated: true,
   });
 
   return { escalation: target, state: serializeVault(vault, store) };
 }
 
-export function triggerKillSwitch(
-  vaultId: string | undefined,
-  input: { sweepTo?: string },
-  sessionId = 'default'
-): { txHash: string; state: VaultState } {
-  const { vault, store } = getActiveVault(vaultId, sessionId);
-  const sweepTo =
-    input.sweepTo && input.sweepTo.trim().length > 0
-      ? input.sweepTo.trim()
-      : Keypair.random().publicKey();
+export function parseSweepDestination(raw?: string): string {
+  const sweepTo = raw?.trim() || Keypair.random().publicKey();
 
   if (
     !StrKey.isValidEd25519PublicKey(sweepTo) &&
@@ -687,6 +652,16 @@ export function triggerKillSwitch(
       `Invalid sweep destination "${sweepTo}": must be a valid Stellar G... or C... address`
     );
   }
+  return sweepTo;
+}
+
+export function triggerKillSwitch(
+  vaultId: string | undefined,
+  input: { sweepTo?: string },
+  sessionId = 'default'
+): { txHash: string; state: VaultState } {
+  const { vault, store } = getActiveVault(vaultId, sessionId);
+  const sweepTo = parseSweepDestination(input.sweepTo);
 
   const digestPreimage = createHash('sha256')
     .update(`killswitch:${vault.contractId}:${sweepTo}:${Date.now()}`)
@@ -727,7 +702,7 @@ export function triggerKillSwitch(
     signature: `ML-DSA-65(${DOMAIN_CONTEXTS.KILLSWITCH}) ${toHex(sigData.slice(0, 48))}...`,
     riskSummary: 'QUANTUM_LOCKDOWN_ACTIVE',
     txHash: tx.txHash,
-    explorerUrl: explorerTxUrl(tx.txHash),
+    simulated: true,
   });
 
   return { txHash: tx.txHash, state: serializeVault(vault, store) };
@@ -780,7 +755,7 @@ export function runFleetAction(
       signature: toHex(rootSig.slice(0, 48)),
       riskSummary: 'FLEET_V1_DEPLOYED',
       txHash: tx.txHash,
-      explorerUrl: explorerTxUrl(tx.txHash),
+      simulated: true,
     });
     return { txHash: tx.txHash, state: serializeVault(vault, store) };
   }
@@ -821,7 +796,7 @@ export function runFleetAction(
     signature: `ML-DSA-65(${DOMAIN_CONTEXTS.POLICY_UPDATE}) ${toHex(rootSig.slice(0, 48))}...`,
     riskSummary: 'FLEET_V2_UPGRADED',
     txHash: tx.txHash,
-    explorerUrl: explorerTxUrl(tx.txHash),
+    simulated: true,
   });
 
   return { txHash: tx.txHash, state: serializeVault(vault, store) };
@@ -888,7 +863,7 @@ export function runSubBudgetAction(
       signature: `ML-DSA-65(${DOMAIN_CONTEXTS.POLICY_UPDATE})`,
       riskSummary: 'SUBBUDGET_CONFIGURED',
       txHash: tx.txHash,
-      explorerUrl: explorerTxUrl(tx.txHash),
+      simulated: true,
     });
 
     return { subBudget: item, txHash: tx.txHash, state: serializeVault(vault, store) };
@@ -931,7 +906,7 @@ export function runSubBudgetAction(
       signature: `Ed25519(${vault.agentKeypair.publicKey().slice(0, 8)}...)`,
       riskSummary: 'CAP84_MUXED_DEPOSIT',
       txHash,
-      explorerUrl: explorerTxUrl(txHash),
+      simulated: true,
     });
     return { subBudget: updated, txHash, state: serializeVault(vault, store) };
   }
@@ -969,7 +944,7 @@ export function runSubBudgetAction(
     signature: `Ed25519+ML-DSA-44(${DOMAIN_CONTEXTS.RISK_OK})`,
     riskSummary: 'CAP84_ISOLATED_SPEND',
     txHash: spendTx.txHash,
-    explorerUrl: explorerTxUrl(spendTx.txHash),
+    simulated: true,
   });
   return { subBudget: updated, txHash: spendTx.txHash, state: serializeVault(vault, store) };
 }

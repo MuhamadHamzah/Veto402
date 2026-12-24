@@ -11,6 +11,7 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.{ts,tsx}'],
     testTimeout: 30000,
+    env: { VETO_LIVE_TESTNET: '0' }, // Unit tests stay offline and never touch Testnet.
   },
   resolve: {
     alias: {
