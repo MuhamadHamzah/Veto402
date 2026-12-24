@@ -1,100 +1,111 @@
+<div align="center">
+
+<a href="https://www.veto402.tech/"><img src="apps/web/public/logo-veto-clean.png" alt="Veto402 logo" width="130"></a>
+
 # Veto402
 
-> **"Give AI agents a wallet. Keep the quantum-safe veto."**
+### Give AI agents a wallet. Keep the quantum-safe veto.
 
-**[Live demo](https://veto402-chi.vercel.app)** · **[Control plane](https://veto402-chi.vercel.app/app)** · **[On-chain testnet proofs](#live-stellar-testnet-proofs-protocol-30)** · **[Install from npm](#install-from-npm)** · **[Run it locally](#1-command-zero-secret-local-startup)**
+A payment firewall for AI agents on Stellar: a local AI check before signing,<br>
+spending limits enforced on-chain, and a quantum-safe kill switch.
+
+[![Live demo](https://img.shields.io/badge/Live_demo-veto402.tech-00A651?style=for-the-badge)](https://www.veto402.tech/)
+[![Control plane](https://img.shields.io/badge/Control_plane-Open-7C3AED?style=for-the-badge)](https://www.veto402.tech/app)
+
+[![npm: @veto402/sdk](https://img.shields.io/npm/v/%40veto402%2Fsdk?label=%40veto402%2Fsdk&color=CB3837&logo=npm)](https://www.npmjs.com/package/@veto402/sdk)
+[![npm: veto402-mcp](https://img.shields.io/npm/v/veto402-mcp?label=veto402-mcp&color=CB3837&logo=npm)](https://www.npmjs.com/package/veto402-mcp)
+[![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet_P30-0A84FF?logo=stellar&logoColor=white)](#live-stellar-testnet-proofs)
+[![MIT License](https://img.shields.io/badge/License-MIT-8E8E93)](LICENSE)
+
+**[Try it](#try-it-in-2-minutes)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[On-chain proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
+
+<a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="Veto402 landing page showing the three protection layers" width="100%"></a>
+
+</div>
 
 ## The Problem
 
 AI agents can now pay for APIs and data on their own over `x402` and `MPP`. To do that, an agent needs a key that can spend money, and that creates three risks:
 
-- **The agent can be tricked.** A malicious `402` response or web page can carry hidden instructions that change the amount or the recipient.
-- **A stolen key can spend freely.** With an ordinary wallet, whoever holds the agent's key can move everything in it.
-- **Today's signatures may not last.** Ed25519 and passkey signatures could be broken by a future quantum computer, so a vault needs a way out that does not depend on them.
-
-Veto402 lets the agent pay within limits and gives its owner the final say. A local AI model checks each payment request, a Soroban smart vault enforces the limits on-chain, and a quantum-safe key can freeze the vault and sweep its funds.
+| Risk | What goes wrong | How Veto402 responds |
+|---|---|---|
+| **The agent is tricked** | A malicious `402` response hides instructions that change the amount or recipient | A local AI model checks the payment and withholds its co-signature |
+| **The agent's key is stolen** | Whoever holds an ordinary wallet key can move everything | The vault enforces an allowlist, caps and cooldowns on-chain |
+| **Today's signatures are broken** | A future quantum computer could forge Ed25519 and passkey signatures | An ML-DSA key can freeze the vault and sweep its funds |
 
 ## Who It's For
 
-| User | What they need | What Veto402 gives them |
-|---|---|---|
-| **Developers building paying agents** | Let an agent buy API calls without handing it an unrestricted wallet | A TypeScript SDK, an MCP server, and a risk check before signing |
-| **Teams running several agents** | Separate budgets, limits and approvals for each agent or task | Isolated sub-budgets, per-payment and daily caps, and human approval for larger payments |
-| **Treasury and security owners** | A reliable way to stop everything when a key is compromised | An on-chain kill switch signed with ML-DSA, plus upgrades across all vaults in one transaction |
+- **Developers building paying agents** who don't want to hand an agent an unrestricted wallet.
+- **Teams running several agents** that need separate budgets, limits and human approval for larger payments.
+- **Treasury and security owners** who need a reliable way to stop everything when a key is compromised.
 
 ## Try It in 2 Minutes
 
-Open the [control plane](https://veto402-chi.vercel.app/app). No wallet or API key is needed.
+Open the **[control plane](https://www.veto402.tech/app)** and select the **x402 / MPP Guard** tab. No wallet or API key is needed.
 
-1. **Click "Execute Approved x402 Payment".** The model returns `SAFE`, the ML-DSA-44 risk co-signature is issued, and your vault pays 0.01 XLM on Stellar Testnet. The first payment can take up to 40 seconds because your vault is being funded and deployed. Follow the explorer link to verify it.
-2. **Click "Simulate Rogue x402 Injection".** The model blocks the request and withholds the co-signature.
-3. **Click "Bypass AI & Force Raw Agent Tx".** The same payment is sent without the AI co-signature, and the vault rejects it on-chain (`#4109 MissingRiskCoSignature`).
-4. **Trigger the kill switch.** An ML-DSA-65 signature freezes the vault and sweeps its XLM. Every later payment is refused.
+| | Click | What happens |
+|---|---|---|
+| **1** | **Execute Approved x402 Payment** | The model returns `SAFE` and your vault pays 0.01 XLM on Stellar Testnet. Follow the explorer link to verify it. |
+| **2** | **Simulate Rogue x402 Injection** | The model blocks the request and withholds the co-signature. |
+| **3** | **Bypass AI & Force Raw Agent Tx** | The payment is sent without the AI co-signature, and the vault rejects it on-chain (`#4109 MissingRiskCoSignature`). |
+| **4** | **Trigger Kill-Switch** | An ML-DSA-65 signature freezes the vault and sweeps its XLM. Every later payment is refused. |
 
-> **What is live and what is simulated:** vault deployment, approved payments, the bypass attempt and the kill switch are real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The escalation, sub-budget and fleet tabs are local simulations and are labeled that way in the inspector. The standalone `/api/x402/*` and `/api/mpp/charge` merchant endpoints validate payment envelopes but do not broadcast them. All contract features, including the simulated tabs, have separate [on-chain proofs](#live-stellar-testnet-proofs-protocol-30) or contract tests.
+The first payment can take up to 40 seconds while your vault is funded and deployed.
 
----
+<img src="docs/images/control-plane.png" alt="Control plane after an approved payment, showing the SAFE verdict and the settled transaction hash" width="100%">
+
+<p align="center"><sub>A real payment made on the live site: <a href="https://stellar.expert/explorer/testnet/tx/a6fec0f81497f1636cf9f82b1ee5799708387e3d24e1c08f3cc0d10117749ca1">a6fec0f814…</a></sub></p>
+
+> [!NOTE]
+> **What is live and what is simulated.** Vault deployment, approved payments, the bypass attempt and the kill switch are real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The escalation, sub-budget and fleet tabs are local simulations and are labeled that way in the inspector. The standalone `/api/x402/*` and `/api/mpp/charge` merchant endpoints validate payment envelopes but do not broadcast them. The contract features behind the simulated tabs have separate [on-chain proofs](#live-stellar-testnet-proofs) or contract tests.
 
 ## How It Works
 
-Full-stack agentic payment firewall and quantum-safe smart vault built on **Stellar Protocol 28 & 30** (`soroban-sdk 30.1.0`, `CAP-84`, `CAP-85`, `CAP-87`, `CAP-88`).
+Every agent payment must pass two independent checks. Skipping the AI check does not help an attacker, because the vault itself requires the co-signature.
 
-Veto402 lets autonomous AI agents execute `x402` v2 and `MPP` HTTP payments while enforcing defense-in-depth across three cryptographic and AI verification layers — running completely **zero-secret** locally with **no API keys required**.
-
----
-
-## 3-Layer Defense-in-Depth Architecture
-
-```text
-+-----------------------------------------------------------------------------+
-| Layer 1: Sovereign Local AI Guardrail (VetoGuard-ONNX)                      |
-|   - Local INT8 ONNX Cross-Transformer (vetoguard_int8.onnx, 5.77 MB)        |
-|   - Classifies SAFE / DIRECT_PROMPT_INJECTION / INDIRECT_X402_INJECTION /   |
-|     PAYLOAD_MISMATCH in < 20 ms locally with zero external API keys         |
-|   - Optional BYOK Gemini / OpenAI / Ollama adapter with local ONNX fallback |
-+-----------------------------------------------------------------------------+
-                                      |
-                                      v  (SAFE -> ML-DSA-44 CAP-87 co-sig)
-+-----------------------------------------------------------------------------+
-| Layer 2: Ecosystem SDK, MCP & Control Plane                                 |
-|   - @veto402/sdk: MldsaSigner, VetoPolicyClient, VetoGuardClient,           |
-|     VetoX402Client (x402 v2 PAYMENT-REQUIRED/SIGNATURE/RESPONSE & MPP)      |
-|   - veto402-mcp: stdio MCP server (veto402_get_policy, veto402_check_risk,  |
-|     veto402_pay_x402)                                                       |
-|   - Next.js Control Plane (apps/web) + built-in x402 / MPP demo endpoints   |
-+-----------------------------------------------------------------------------+
-                                      |
-                                      v  (Soroban __check_auth enforcement)
-+-----------------------------------------------------------------------------+
-| Layer 3: On-Chain Soroban Protocol 28 / 30 Smart Vaults (contracts/)        |
-|   - veto-mldsa-verifier: 33B Hash-Committed CAP-87 External Verifier        |
-|     (1B alg_id || 32B sha256(pk)) solving OZ MAX_EXTERNAL_KEY_SIZE = 256    |
-|   - veto-vault / veto-vault-v2:                                             |
-|       Tier 0: Ed25519 AI Agent + allowlist + per-tx/24h caps + CAP-88       |
-|               dual-window cooldown + ML-DSA-44 co-sig ("veto402:risk-ok:v1")|
-|       Tier 1: Human Co-Signer WebAuthn Passkey (secp256r1) escalation queue |
-|       Tier 2: Quantum Root ML-DSA-65/87 policy updates & 1-click Kill-Switch|
-|               ("veto402:killswitch:v1") freezing classical signers + sweep  |
-|     + CAP-84 W... Muxed Sub-Budgets with isolated omnibus reservation       |
-|   - veto-fleet-factory: CAP-85 ExternalRef factory + 1-tx fleet upgrades    |
-+-----------------------------------------------------------------------------+
+```mermaid
+flowchart LR
+    A["AI agent"] -->|"x402 / MPP request"| G{"VetoGuard<br/>local AI check"}
+    G -->|"SAFE: ML-DSA-44 co-signature"| V{"Soroban vault<br/>__check_auth"}
+    G -->|"injection or mismatch"| B["Blocked<br/>no co-signature"]
+    V -->|"within policy"| P["Payment settles"]
+    V -->|"no co-signature, over cap,<br/>not allowlisted, cooldown"| R["Rejected on-chain"]
+    O["Owner's ML-DSA key"] -->|"kill switch"| V
 ```
 
----
+| Layer | What it does | Built with |
+|---|---|---|
+| **1. AI guardrail** | Classifies each payment as `SAFE`, `DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION` or `PAYLOAD_MISMATCH`, without external API keys | `VetoGuard-ONNX`, a 5.77 MB INT8 Cross-Transformer. Gemini, OpenAI and Ollama are optional |
+| **2. Tooling** | Connects agents to `x402` v2 and `MPP` payments | [`@veto402/sdk`](packages/sdk), [`veto402-mcp`](packages/mcp) and a Next.js [control plane](apps/web) |
+| **3. On-chain vault** | Enforces policy inside `__check_auth` | Soroban [contracts](contracts), `soroban-sdk 30.1.0`, `CAP-84`, `CAP-85`, `CAP-87`, `CAP-88` |
+
+### Three levels of authority
+
+| Tier | Who signs | What it can do |
+|---|---|---|
+| **Tier 0** | AI agent: Ed25519 **and** an ML-DSA-44 risk co-signature | Pay allowlisted merchants within per-payment and 24-hour caps and a dual-window cooldown |
+| **Tier 1** | Human: WebAuthn passkey | Approve escalated payments |
+| **Tier 2** | Owner: ML-DSA-65/87 quantum root | Change policy, or trigger the kill switch that freezes classical signers and sweeps funds |
+
+<details>
+<summary><b>Contracts in detail</b></summary>
+
+<br>
+
+- **`veto-mldsa-verifier`**: external ML-DSA verifier that stores a 33-byte key commitment (`1B alg_id || 32B sha256(pk)`), which fits OpenZeppelin's 256-byte key limit.
+- **`veto-vault`** and **`veto-vault-v2`**: the three-tier smart vault, with isolated CAP-84 `W...` sub-budgets.
+- **`veto-fleet-factory`**: CAP-85 `ExternalRef` factory that upgrades every vault in one transaction.
+
+</details>
 
 ## Install from npm
 
-| Package | Use it to | npm |
-|---|---|---|
-| `@veto402/sdk` | Add risk checks, ML-DSA signing and `x402` / `MPP` payments to a TypeScript agent | [npmjs.com/package/@veto402/sdk](https://www.npmjs.com/package/@veto402/sdk) |
-| `veto402-mcp` | Give an MCP-compatible AI agent the same checks as tools | [npmjs.com/package/veto402-mcp](https://www.npmjs.com/package/veto402-mcp) |
-
 ```bash
-npm install @veto402/sdk
-npx veto402-mcp
+npm install @veto402/sdk   # TypeScript SDK
+npx veto402-mcp            # MCP server for AI agents
 ```
 
-The `VetoGuard-ONNX` model ships inside the SDK, so the risk check runs locally with no clone, extra download or API key.
+Packages: [@veto402/sdk](https://www.npmjs.com/package/@veto402/sdk) · [veto402-mcp](https://www.npmjs.com/package/veto402-mcp). The `VetoGuard-ONNX` model ships inside the SDK, so the risk check runs locally with no clone, extra download or API key.
 
 **SDK** (ES modules):
 
@@ -123,62 +134,59 @@ console.log(result.verdict, result.allowed); // allowed is false: the payment is
 }
 ```
 
----
+The server exposes three tools: `veto402_get_policy`, `veto402_check_risk` and `veto402_pay_x402`.
 
-## 1-Command Zero-Secret Local Startup
-
-Start the Next.js control plane, `VetoGuard-ONNX` guardrail, and built-in `x402` / `MPP` merchant endpoints with **zero secrets** and **no API keys required**:
+## Run Locally
 
 ```bash
+git clone https://github.com/MuhamadHamzah/Veto402.git
+cd Veto402
 pnpm install && pnpm start
 ```
 
-Or invoke the startup script directly:
+Then open `http://127.0.0.1:3000`. This starts the control plane, the AI guardrail and the demo merchant endpoints with **no secrets and no API keys**.
 
-```bash
-node scripts/start-local.mjs
-```
+- Set `PORT` or `VETO_PORT` to change the port, and `HOSTNAME` to change the host.
+- Set `VETO_LIVE_TESTNET=0` to keep every flow offline.
+- See [AGENTS.md](AGENTS.md) for contract builds, model training and the test suites.
 
-- Honors `PORT` or `VETO_PORT` (default `3000`) and `HOSTNAME` (default `127.0.0.1`).
-- Automatically builds `apps/web` if `.next` build outputs are not present and handles `SIGTERM`/`SIGINT` cleanly.
-- Optional BYOK LLM keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL` in `.env.example`) are strictly optional and fall back automatically to local `VetoGuard-ONNX` INT8 inference when unset.
-- See [AGENTS.md](AGENTS.md) for WSL Soroban build/test instructions, Python `ml/` workflows, `@veto402/sdk`, `veto402-mcp`, and E2E commands.
+## Live Stellar Testnet Proofs
 
----
+These contracts and transactions are on **Stellar Testnet** (Protocol 30), created with temporary Friendbot-funded accounts by `scripts/deploy-testnet.mjs`.
 
-## Live Stellar Testnet Proofs (Protocol 30)
+### Deployed contracts
 
-All contracts below are deployed live on **Stellar Testnet** (`https://soroban-testnet.stellar.org`, Protocol 30) using ephemeral Friendbot-funded accounts via `scripts/deploy-testnet.mjs`.
+| Contract | Testnet contract ID |
+|---|---|
+| `veto-mldsa-verifier` | [`CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC`](https://stellar.expert/explorer/testnet/contract/CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC) |
+| `veto-fleet-factory` | [`CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL`](https://stellar.expert/explorer/testnet/contract/CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL) |
+| `veto-vault` | [`CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL`](https://stellar.expert/explorer/testnet/contract/CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL) |
 
-### Deployed Contracts (Stellar Testnet)
+### Proof transactions
 
-| Contract | Testnet Contract ID | Explorer |
+| Proof scenario | On-chain status | Transaction |
 |---|---|---|
-| `veto-mldsa-verifier` (CAP-87 Hash-Committed Verifier) | `CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC` | [Explorer](https://stellar.expert/explorer/testnet/contract/CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC) |
-| `veto-fleet-factory` (CAP-85 ExternalRef Factory) | `CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL` | [Explorer](https://stellar.expert/explorer/testnet/contract/CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL) |
-| `veto-vault` (3-Tier Quantum-Safe Smart Vault) | `CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL` | [Explorer](https://stellar.expert/explorer/testnet/contract/CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL) |
+| Fleet Deploy (v1 vault) | `SUCCESS` | [`33d9581872…`](https://stellar.expert/explorer/testnet/tx/33d958187263efa5fa00941a638de27d951cbe59e4b4d68949788174c1b58437) |
+| Fleet Upgrade (CAP-85 v1 -> v2) | `SUCCESS` | [`8812687ff5…`](https://stellar.expert/explorer/testnet/tx/8812687ff5a13923cc7f7ed813e3634978e8bdf46f1ba3523317394561332eb5) |
+| Sub-Budget Muxed (`W...` CAP-84) | `SUCCESS` | [`86a0fc0e7d…`](https://stellar.expert/explorer/testnet/tx/86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac) |
+| Approved x402 Payment (ML-DSA-44 co-sig) | `SUCCESS` | [`6f6a83a362…`](https://stellar.expert/explorer/testnet/tx/6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8) |
+| Bypassed Rogue Tx Reject (On-Chain Soroban Reject) | `FAILED` as intended | [`9f0fcf3c4e…`](https://stellar.expert/explorer/testnet/tx/9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f) |
+| Quantum Kill-Switch (`veto402:killswitch:v1`) | `SUCCESS` | [`c10f8ba62d…`](https://stellar.expert/explorer/testnet/tx/c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658) |
 
-### Verifiable On-Chain Proof Transactions (Stellar Testnet)
+<details>
+<summary><b>State checks after the proof run</b></summary>
 
-| Proof Scenario | Testnet Transaction Hash | On-Chain Status | Explorer |
-|---|---|---|---|
-| Fleet Deploy (v1 vault) | `33d958187263efa5fa00941a638de27d951cbe59e4b4d68949788174c1b58437` | `SUCCESS` | [Explorer](https://stellar.expert/explorer/testnet/tx/33d958187263efa5fa00941a638de27d951cbe59e4b4d68949788174c1b58437) |
-| Fleet Upgrade (CAP-85 v1 -> v2) | `8812687ff5a13923cc7f7ed813e3634978e8bdf46f1ba3523317394561332eb5` | `SUCCESS` | [Explorer](https://stellar.expert/explorer/testnet/tx/8812687ff5a13923cc7f7ed813e3634978e8bdf46f1ba3523317394561332eb5) |
-| Sub-Budget Muxed (`W...` CAP-84) | `86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac` | `SUCCESS` | [Explorer](https://stellar.expert/explorer/testnet/tx/86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac) |
-| Approved x402 Payment (ML-DSA-44 co-sig) | `6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8` | `SUCCESS` | [Explorer](https://stellar.expert/explorer/testnet/tx/6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8) |
-| Bypassed Rogue Tx Reject (On-Chain Soroban Reject) | `9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f` | `FAILED` | [Explorer](https://stellar.expert/explorer/testnet/tx/9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f) |
-| Quantum Kill-Switch (`veto402:killswitch:v1`) | `c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658` | `SUCCESS` | [Explorer](https://stellar.expert/explorer/testnet/tx/c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658) |
+<br>
 
-Post-execution on-chain checks confirmed:
 - `VAULT_1` (`CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL`) and `VAULT_2` (`CBZHDR6OR5REJHSEHXA5JYTANI2U4W5CDRJFHUJULONSRDGVHKIVGBQD`) both reported `version() === 2` immediately after the single-transaction CAP-85 `upgrade_fleet` call while preserving CAP-84 `W...` sub-budget state (`spent = 10000000` stroops).
 - Bypassing the AI guardrail without the ML-DSA-44 `veto402:risk-ok:v1` co-signature was rejected directly on-chain by `VAULT_1.__check_auth` (`status = FAILED`).
 - Invoking `trigger_kill_switch` with ML-DSA-65 (`veto402:killswitch:v1`) set `quantum_lockdown = true` and swept the remaining XLM balance to `0`.
 
----
+</details>
 
-## Sovereign AI Benchmarks (`VetoGuard-ONNX`)
+## AI Benchmarks
 
-`VetoGuard-ONNX` (`ml/artifacts/vetoguard_int8.onnx`) is a 4-layer Cross-Transformer quantized to Dynamic INT8 ONNX for CPU execution (`onnxruntime` `CPUExecutionProvider`). Full evaluation details are published in [ml/artifacts/BENCHMARKS.md](ml/artifacts/BENCHMARKS.md).
+Measured on 900 held-out samples that share no entities or templates with the training data. Full report: [BENCHMARKS.md](ml/artifacts/BENCHMARKS.md).
 
 | Metric | Measured Value | Target Gate |
 |---|---|---|
@@ -192,13 +200,23 @@ Post-execution on-chain checks confirmed:
 | **Batch=1 CPU Latency (End-to-End)** | `8.61 ms` mean / `8.35 ms` p50 / `11.00 ms` p95 | `< 20 ms` |
 | **Batch=1 CPU Latency (Session Only)** | `7.49 ms` mean / `7.27 ms` p50 / `9.65 ms` p95 | `< 20 ms` |
 
+<details>
+<summary><b>How this was measured</b></summary>
+
+<br>
+
 > **Verified benchmark note**: Measured directly via `ml/eval_benchmarks.py` on `900` entity/template-disjoint held-out samples in `ml/data/test.jsonl` (zero external API keys required; `best_fp32.pt` and `vetoguard_int8.onnx` SHA-256 `3115d7c43eaeb14f8ae7a8dfb75e9c144710f2666bc18c8a0664eaea718bd923` are fully synchronized at **`100.00%` FP32↔INT8 agreement**). All **6/6 M2 release gates pass** (`size < 25 MB`, `session p95 < 20 ms`, `e2e p95 < 20 ms`, `accuracy >= 95%`, `macro F1 >= 95%`, and every class `F1 >= 0.92`). Deterministic cross-field normalization (`chk=amt:...,host:...,payto:...,net:...,asset:...`) is computed identically in Python and TypeScript SDK prior to `desc=`/`extra=`, followed by neural classification inside `VetoGuardCrossTransformer` INT8 ONNX.
 
----
+</details>
 
-## Official SDF `stellar-post-quantum` Alignment (Protocol 30)
+## Post-Quantum Design
 
-Veto402 aligns directly with SDF's official [`stellar-post-quantum`](https://github.com/stellar/stellar-dev-skill/tree/main/skills/stellar-post-quantum) skill (`soroban-sdk 30.1.0`, `stellar-cli 30.1.0`, `@stellar/stellar-sdk 17.5.0`, CAP-87):
+Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stellar/stellar-dev-skill/tree/main/skills/stellar-post-quantum) skill.
+
+<details>
+<summary><b>Design decisions and current limits</b></summary>
+
+<br>
 
 1. **No "Either Key" Quantum Bypass**: Tier 0 enforces **hybrid `AND`** (`Ed25519 AND ML-DSA-44` bound to domain context `"veto402:risk-ok:v1"`), never `classical OR ML-DSA`. Tier 2 policy admin and Kill-Switch enforce **pure `ML-DSA-65/87`** (`"veto402:killswitch:v1"`, matching SDF's recommendation of `>= ML-DSA-65`).
 2. **33-Byte Hash-Committed External Verifier**: OpenZeppelin `stellar-accounts` v0.8.0 enforces `MAX_EXTERNAL_KEY_SIZE = 256` bytes (`KeyDataTooLarge = 3013`). `veto-mldsa-verifier` commits `1B alg_id || 32B sha256(pk)` in storage (saving rent) and verifies full `pk || sig || domain_context` via native Protocol 30 `ml_dsa_{44,65,87}_verify`.
@@ -207,16 +225,11 @@ Veto402 aligns directly with SDF's official [`stellar-post-quantum`](https://git
 5. **32-Byte Seed Key Discipline**: `@veto402/sdk` `MldsaSigner` derives ML-DSA keypairs from 32-byte seeds (`@noble/post-quantum`) rather than persisting raw 4,032B secret keys.
 6. **Protocol 30 Stage 1 Boundaries (Honest Scope)**: Network-level `feePayer` envelopes remain Ed25519 until Stellar Stage 2 (planned Q1 2027), and WebAuthn Passkeys (`secp256r1`, Tier 1) are classical—which is why Tier 2 ML-DSA Kill-Switch permanently revokes all classical signers and sweeps funds to a pure PQ vault.
 
----
+</details>
 
-## Ecosystem Tooling (`@veto402/sdk` & `veto402-mcp`)
+## Scope and License
 
-- **`@veto402/sdk` (`packages/sdk`)**: Exposes `MldsaSigner`, `VetoPolicyClient`, `VetoGuardClient`, `VetoX402Client`, CAP-84 `W...` muxed address helpers (`encodeMuxedAddress`, `decodeMuxedAddress`), and OpenZeppelin `stellar-accounts` `AuthPayload` / `AuthDigestPreimage` builders.
-- **`veto402-mcp` (`packages/mcp`)**: `@modelcontextprotocol/sdk` stdio MCP server exposing `veto402_get_policy`, `veto402_check_risk`, and `veto402_pay_x402`.
+> [!IMPORTANT]
+> Veto402 is a **Stellar Testnet and local demonstration** system built for Protocol 28 & 30 evaluation. The Soroban smart contracts and proof transactions above were executed live on Stellar Testnet, while the Next.js control plane, both hosted and local (`scripts/start-local.mjs`), submits vault deployments, approved payments, bypass attempts and kill switches to Testnet with ephemeral Friendbot-funded keys. Its escalation, sub-budget and fleet tabs are local simulations. Set `VETO_LIVE_TESTNET=0` to keep every flow offline. This repository has not undergone a third-party mainnet security audit and is not intended for mainnet custody without an independent audit.
 
----
-
-## Scope Disclosure & License
-
-- **Scope Disclosure**: Veto402 is a **Stellar Testnet and local demonstration** system built for Protocol 28 & 30 evaluation. The Soroban smart contracts and proof transactions above were executed live on Stellar Testnet, while the Next.js control plane, both hosted and local (`scripts/start-local.mjs`), submits vault deployments, approved payments, bypass attempts and kill switches to Testnet with ephemeral Friendbot-funded keys. Its escalation, sub-budget and fleet tabs are local simulations. Set `VETO_LIVE_TESTNET=0` to keep every flow offline. This repository has not undergone a third-party mainnet security audit and is not intended for mainnet custody without an independent audit.
-- **License**: MIT License.
+Released under the [MIT License](LICENSE).
