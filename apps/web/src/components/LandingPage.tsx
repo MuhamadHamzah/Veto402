@@ -28,57 +28,57 @@ import {
 
 const TESTNET_CONTRACTS = [
   {
-    name: 'VetoVault v2',
-    role: 'CAP-84 / CAP-88 Omnibus Vault',
-    id: 'CBOU7Y3R72K3YSH6G5334CBLG7T2M44W3HXG7T43B64X3636D5K5VETO',
+    name: 'veto-vault',
+    role: '3-Tier Quantum-Safe Smart Vault (CAP-84 / CAP-88)',
+    id: 'CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL',
   },
   {
-    name: 'VetoMlDsaVerifier',
+    name: 'veto-mldsa-verifier',
     role: 'CAP-87 33B Hash-Committed Verifier',
-    id: 'CC4N2M8F9L1A7R6P5Q3S2T8V4W9X6Y3Z2A1B4C5D6E7F8G9H0J1MLDSA',
+    id: 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC',
   },
   {
-    name: 'VetoFleetFactory',
-    role: 'CAP-85 One-Tx Fleet Upgrade',
-    id: 'CD9K8J7H6G5F4D3S2A1Q2W3E4R5T6Y7U8I9O0P1L2K3J4H5G6F7FLEET',
+    name: 'veto-fleet-factory',
+    role: 'CAP-85 ExternalRef One-Tx Fleet Factory',
+    id: 'CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL',
   },
 ];
 
 const TESTNET_TXS = [
   {
-    label: 'Genesis Vault Deploy (Protocol 28/30)',
-    hash: '3f8a9c2d1e4b7a6f5c8d9e0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9c2d',
+    label: 'Fleet Deploy (v1 vault)',
+    hash: '33d958187263efa5fa00941a638de27d951cbe59e4b4d68949788174c1b58437',
     status: 'SUCCESS',
     tone: 'ok' as const,
   },
   {
-    label: 'Approved x402 Payment (ML-DSA-44 Co-Sig)',
-    hash: '8b4e2a1f9d6c3b7a0e5f2d8c1a4b7e9f3d6c2a8b5e1f4d7c9a0b3e6f2d8c1a4b',
-    status: 'SETTLED · 200',
+    label: 'Approved x402 Payment (ML-DSA-44 co-sig)',
+    hash: '6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8',
+    status: 'SUCCESS',
     tone: 'ok' as const,
   },
   {
-    label: 'Adversarial Raw Ed25519 Bypass Attempt',
-    hash: '5c1d7e9a3b6f2d8c4a0e7b9d1f3a5c8e2b4d6f9a1c3e5b7d9f2a4c6e8b0d1f3a',
-    status: 'FAILED · VETOED',
+    label: 'Bypassed Rogue Tx Reject (On-Chain Soroban Reject)',
+    hash: '9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f',
+    status: 'FAILED',
     tone: 'err' as const,
   },
   {
-    label: 'CAP-84 W... Muxed Sub-Budget Deposit',
-    hash: '2a7c4e9b1d6f8a3c5e0b2d4f7a9c1e3b6d8f0a2c4e6b8d1f3a5c7e9b2d4f6a8c',
+    label: 'Sub-Budget Muxed (W... CAP-84)',
+    hash: '86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac',
     status: 'SUCCESS',
     tone: 'ok' as const,
   },
   {
-    label: 'CAP-85 Fleet Upgrade (v1 → v2)',
-    hash: '9d3f6a1c8e2b4d7f0a5c9e1b3d6f8a2c4e7b0d9f1a3c5e8b2d4f6a9c1e3b5d7f',
-    status: 'UPGRADED · v2',
+    label: 'Fleet Upgrade (CAP-85 v1 → v2)',
+    hash: '8812687ff5a13923cc7f7ed813e3634978e8bdf46f1ba3523317394561332eb5',
+    status: 'SUCCESS',
     tone: 'pq' as const,
   },
   {
-    label: 'Tier 2 ML-DSA-65 Quantum Kill-Switch',
-    hash: '7e2b5d9f1a4c8e0b3d6f9a2c5e8b1d4f7a0c3e6b9d2f5a8c1e4b7d0f3a6c9e2b',
-    status: 'LOCKDOWN · SWEPT',
+    label: 'Quantum Kill-Switch (veto402:killswitch:v1)',
+    hash: 'c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658',
+    status: 'SUCCESS',
     tone: 'pq' as const,
   },
 ];
