@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StrKey } from '@stellar/stellar-sdk';
@@ -13,28 +10,6 @@ import {
   decodeMuxedAddress,
 } from '@veto402/sdk';
 import { z } from 'zod';
-
-function resolveArtifactsDir(): string {
-  const envDir = process.env.VETO_ML_ARTIFACTS_DIR;
-  if (envDir && existsSync(join(envDir, 'vetoguard_int8.onnx'))) {
-    return envDir;
-  }
-  const cwdDir = resolve(process.cwd(), 'ml/artifacts');
-  if (existsSync(join(cwdDir, 'vetoguard_int8.onnx'))) {
-    return cwdDir;
-  }
-  const moduleDir = dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    resolve(moduleDir, '../../../ml/artifacts'),
-    resolve(moduleDir, '../../ml/artifacts'),
-  ];
-  for (const candidate of candidates) {
-    if (existsSync(join(candidate, 'vetoguard_int8.onnx'))) {
-      return candidate;
-    }
-  }
-  return cwdDir;
-}
 
 function isValidVaultIdentifier(addr: string): boolean {
   return (
@@ -49,9 +24,7 @@ let sharedPolicy: VetoPolicyClient | undefined;
 
 function getGuard(): VetoGuardClient {
   if (!sharedGuard) {
-    sharedGuard = new VetoGuardClient({
-      artifactsDir: resolveArtifactsDir(),
-    });
+    sharedGuard = new VetoGuardClient();
   }
   return sharedGuard;
 }
@@ -86,7 +59,7 @@ function getPolicyClient(): VetoPolicyClient {
 
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.1.0',
+  version: '0.1.1',
 });
 
 server.registerTool(

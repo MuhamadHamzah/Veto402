@@ -1,6 +1,3 @@
-import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   Account,
   Keypair,
@@ -331,28 +328,6 @@ function buildDefaultEphemeralTestnetXdr(network?: string): {
   return { xdr: tx.toXDR(), source: kp.publicKey() };
 }
 
-function resolveDefaultArtifactsDir(): string {
-  const envDir = process.env.VETO_ML_ARTIFACTS_DIR;
-  if (envDir && existsSync(join(envDir, 'vetoguard_int8.onnx'))) {
-    return envDir;
-  }
-  const cwdDir = resolve(process.cwd(), 'ml/artifacts');
-  if (existsSync(join(cwdDir, 'vetoguard_int8.onnx'))) {
-    return cwdDir;
-  }
-  const moduleDir = dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    resolve(moduleDir, '../../../ml/artifacts'),
-    resolve(moduleDir, '../../ml/artifacts'),
-  ];
-  for (const c of candidates) {
-    if (existsSync(join(c, 'vetoguard_int8.onnx'))) {
-      return c;
-    }
-  }
-  return cwdDir;
-}
-
 function formatUsdcForNeutralIntent(rawAmount: string): string {
   if (!/^[0-9]+$/.test(rawAmount.trim())) {
     return rawAmount;
@@ -457,8 +432,7 @@ export class VetoX402Client {
         });
       } else {
         this.guardInstance = new VetoGuardClient({
-          artifactsDir:
-            this.config.artifactsDir ?? resolveDefaultArtifactsDir(),
+          artifactsDir: this.config.artifactsDir,
           riskSigner: this.config.riskSigner,
         });
       }

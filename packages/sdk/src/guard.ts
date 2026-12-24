@@ -1,5 +1,6 @@
-import { readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as ort from 'onnxruntime-node';
 import {
   DOMAIN_CONTEXTS,
@@ -527,6 +528,29 @@ function parseByokLabel(rawText: string): VetoGuardLabel | null {
   return null;
 }
 
+/**
+ * Locate the VetoGuard model files: VETO_ML_ARTIFACTS_DIR, then the copy bundled
+ * in the published package, then `ml/artifacts` of a repository checkout.
+ * The bundled copy precedes the working directory so that an unrelated project
+ * cannot swap the guardrail model.
+ */
+export function resolveDefaultArtifactsDir(): string {
+  const moduleDir = dirname(fileURLToPath(import.meta.url));
+  const cwdDir = resolve(process.cwd(), 'ml/artifacts');
+  const envDir = process.env.VETO_ML_ARTIFACTS_DIR;
+  const candidates = [
+    ...(envDir ? [envDir] : []),
+    resolve(moduleDir, '../artifacts'),
+    cwdDir,
+    resolve(moduleDir, '../../../ml/artifacts'),
+    resolve(moduleDir, '../../ml/artifacts'),
+  ];
+  return (
+    candidates.find((dir) => existsSync(join(dir, 'vetoguard_int8.onnx'))) ??
+    cwdDir
+  );
+}
+
 export class VetoGuardClient {
   readonly modelPath: string;
   readonly vocabPath: string;
@@ -545,8 +569,16 @@ export class VetoGuardClient {
 
   private sessionPromise?: Promise<ort.InferenceSession>;
 
-  constructor(config: VetoGuardClientConfig) {
-    const art = config.artifactsDir;
+  constructor(config: VetoGuardClientConfig = {}) {
+    const hasExplicitPath = Boolean(
+      config.modelPath ||
+        config.vocabPath ||
+        config.tokenizerConfigPath ||
+        config.labelsPath
+    );
+    const art =
+      config.artifactsDir ??
+      (hasExplicitPath ? undefined : resolveDefaultArtifactsDir());
     const modelPath =
       config.modelPath ?? (art ? join(art, 'vetoguard_int8.onnx') : undefined);
     const vocabPath =
@@ -559,7 +591,7 @@ export class VetoGuardClient {
 
     if (!modelPath || !vocabPath || !tokenizerConfigPath || !labelsPath) {
       throw new Error(
-        'VetoGuardClient requires either { artifactsDir } or all 4 paths: { modelPath, vocabPath, tokenizerConfigPath, labelsPath }'
+        'VetoGuardClient with explicit paths requires { artifactsDir } or all 4 paths: { modelPath, vocabPath, tokenizerConfigPath, labelsPath }'
       );
     }
 

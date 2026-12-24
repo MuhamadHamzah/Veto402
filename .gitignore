@@ -12,6 +12,7 @@ dist/
 
 # Python / ML
 ml/.venv/
+packages/sdk/artifacts/
 __pycache__/
 *.py[cod]
 *.egg-info/
