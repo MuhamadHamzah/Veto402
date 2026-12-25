@@ -58,6 +58,11 @@ export const STELLAR_IDENTIFIERS = {
   PUBNET_USDC_SAC: 'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75',
   XLM_TESTNET_SAC: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
   DEFAULT_SOROBAN_RPC_URL: 'https://soroban-testnet.stellar.org',
+  /** Public Testnet RPC servers used while the default one does not answer. */
+  BACKUP_SOROBAN_RPC_URLS: [
+    'https://soroban-rpc.testnet.stellar.gateway.fm',
+    'https://rpc.ankr.com/stellar_testnet_soroban',
+  ],
   DEFAULT_X402_MAX_FEE_STROOPS: 50_000,
   MLDSA_X402_MAX_FEE_STROOPS: 500_000,
 } as const;

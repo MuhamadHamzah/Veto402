@@ -44,5 +44,5 @@ The first payment creates a vault funded by Friendbot, which can take up to 40 s
 | `VETO402_OWNER_KEY` | Public key of the owner, from the owner page. Not secret. A different key opens a different vault |
 | `VETO_OWNER_URL` | Address of the owner page, if you host it yourself |
 | `VETO_VAULT_SEED` | Uses this seed instead of the file. Keep it secret |
-| `VETO_TESTNET_RPC` | Stellar RPC endpoint |
+| `VETO_TESTNET_RPC` | Your own Stellar RPC servers, separated by commas. By default, two backup servers are used when Stellar's public one is down |
 | `VETO_LIVE_TESTNET=0` | Stays offline. Payments are then not settled |

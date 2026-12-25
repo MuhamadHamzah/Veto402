@@ -1,6 +1,8 @@
 """Measure how many held-out attacks are blocked and how many normal payments pass.
 
     python ml/redteam/evaluate.py [--artifacts DIR] [--single-window]
+
+With --min-blocked or --min-allowed it fails when a score is below that percentage.
 """
 
 from __future__ import annotations
@@ -57,15 +59,22 @@ def main() -> None:
     p.add_argument("--artifacts", type=Path, default=HERE.parent / "artifacts")
     p.add_argument("--single-window", action="store_true", help="read only the first 256 tokens, as before version 0.1.4")
     p.add_argument("--misses", type=Path)
+    p.add_argument("--min-blocked", type=float, default=0.0)
+    p.add_argument("--min-allowed", type=float, default=0.0)
     a = p.parse_args()
     misses: List[Dict[str, Any]] = []
     res = evaluate(a.artifacts, a.single_window, misses)
     for s, v in res["suites"].items():
         print(f"{'block' if v['must_block'] else 'allow'}  {s:24} {v['correct']:5}/{v['total']:<5} {100 * v['correct'] / v['total']:6.1f}%")
-    for k in ("attacks_blocked", "normal_allowed"):
-        print(k, res[k], f"{100 * res[k]['correct'] / res[k]['total']:.1f}%")
+    failed = False
+    for k, minimum in (("attacks_blocked", a.min_blocked), ("normal_allowed", a.min_allowed)):
+        score = 100 * res[k]["correct"] / res[k]["total"]
+        print(k, res[k], f"{score:.1f}%", f"(minimum {minimum}%)" if minimum else "")
+        failed = failed or score < minimum
     if a.misses:
         a.misses.write_text("\n".join(json.dumps(m, ensure_ascii=False) for m in misses), encoding="utf-8")
+    if failed:
+        sys.exit("A score is below its minimum")
 
 
 if __name__ == "__main__":

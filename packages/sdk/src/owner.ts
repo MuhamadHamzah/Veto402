@@ -6,7 +6,6 @@ import {
   Address,
   Asset,
   BASE_FEE,
-  Horizon,
   Keypair,
   Networks,
   Operation,
@@ -22,6 +21,7 @@ import {
   addr,
   fundWithFriendbot,
   i128,
+  loadAccount,
   policyScVal,
   readTestnetVault,
   server,
@@ -194,9 +194,7 @@ export class VaultOwner {
    */
   async sendTestUsdc(contractId: string, amount: string): Promise<SubmittedTx> {
     const payer = await this.getFeePayer();
-    const base = 'https://horizon-testnet.stellar.org';
-    const horizon = new Horizon.Server(base);
-    const account = await horizon.loadAccount(payer.publicKey());
+    const account = await loadAccount(server(), payer.publicKey());
     const buy = new TransactionBuilder(account, {
       fee: String(Number(BASE_FEE) * 100),
       networkPassphrase: Networks.TESTNET,

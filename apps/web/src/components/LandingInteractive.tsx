@@ -53,7 +53,7 @@ export function SpotlightCard({
 
 const MARQUEE_ROW_1 = [
   { label: 'CAP-87 · 33B ML-DSA-44/65', color: '#a78bfa', Icon: Fingerprint },
-  { label: 'ONNX INT8 · 11.16 ms p50', color: '#30d158', Icon: Cpu },
+  { label: 'ONNX INT8 · 11.16 ms on a laptop', color: '#30d158', Icon: Cpu },
   { label: 'CAP-84 · W... Muxed Sub-Budgets', color: '#ff9f0a', Icon: Stack },
   { label: 'CAP-85 · One-Tx Fleet Upgrade', color: '#38bdf8', Icon: GitBranch },
   { label: 'CAP-88 · Dual-Window Cooldown', color: '#30d158', Icon: ShieldCheck },
@@ -163,7 +163,7 @@ type TerminalStep =
 const TERMINAL_STEPS: TerminalStep[] = [
   { kind: 'cmd', text: 'npm install @veto402/sdk' },
   { kind: 'out', text: 'added packages in 2.4s', tone: 'muted' },
-  { kind: 'out', text: '✓ @veto402/sdk@0.1.5 installed (ML-DSA · CAP-84/85 · ONNX)', tone: 'ok' },
+  { kind: 'out', text: '✓ @veto402/sdk@0.1.6 installed (ML-DSA · CAP-84/85 · ONNX)', tone: 'ok' },
   { kind: 'cmd', text: 'npx veto402-mcp' },
   { kind: 'out', text: '[veto402-mcp] Starting stdio server (zero-secret mode)...', tone: 'muted' },
   { kind: 'out', text: '✓ VetoGuard-ONNX INT8 loaded (11.41 MB · 0 API keys)', tone: 'ok' },

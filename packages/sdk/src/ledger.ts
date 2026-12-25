@@ -77,12 +77,51 @@ export class TestnetError extends Error {
   }
 }
 
+/** Longest wait for one RPC server before the next one is asked. */
+const RPC_TIMEOUT_MS = 10_000;
+/** How long a server that did not answer is asked last. */
+const RPC_RETRY_AFTER_MS = 60_000;
+const rpcDownUntil = new Map<string, number>();
+
+/** `VETO_TESTNET_RPC` may list several servers, separated by commas. Only those are then used. */
+function rpcUrls(): string[] {
+  const primary = STELLAR_IDENTIFIERS.DEFAULT_SOROBAN_RPC_URL;
+  const configured = (env.VETO_TESTNET_RPC || env.NEXT_PUBLIC_SOROBAN_RPC_URL || '')
+    .split(',')
+    .map((url) => url.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  if (configured.length > 0 && configured.join() !== primary) return configured;
+  return [primary, ...STELLAR_IDENTIFIERS.BACKUP_SOROBAN_RPC_URLS];
+}
+
+/**
+ * Testnet RPC client that moves on to the next server when one is down. An answer that reports an
+ * error, such as a refused payment, is final and is never asked again elsewhere.
+ */
 export function server(): rpc.Server {
-  return new rpc.Server(
-    env.VETO_TESTNET_RPC ||
-      env.NEXT_PUBLIC_SOROBAN_RPC_URL ||
-      STELLAR_IDENTIFIERS.DEFAULT_SOROBAN_RPC_URL
-  );
+  const urls = rpcUrls();
+  const srv = new rpc.Server(urls[0]!, { timeout: RPC_TIMEOUT_MS });
+  const post = srv.httpClient.post.bind(srv.httpClient);
+  srv.httpClient.post = (async (_url: string, ...rest: [unknown?, object?]) => {
+    const isDown = (url: string) => (rpcDownUntil.get(url) ?? 0) > Date.now();
+    const order = [...urls.filter((url) => !isDown(url)), ...urls.filter(isDown)];
+    let last: unknown;
+    for (const url of order) {
+      try {
+        const res = await post(url, ...rest);
+        // A proxy in front of a broken server can answer with an HTML page.
+        if (typeof res.data !== 'object' || res.data === null) throw new Error('not a JSON answer');
+        rpcDownUntil.delete(url);
+        return res;
+      } catch (err) {
+        last = err;
+        rpcDownUntil.set(url, Date.now() + RPC_RETRY_AFTER_MS);
+      }
+    }
+    const reason = last instanceof Error ? last.message : String(last);
+    throw new TestnetError(`No Stellar Testnet RPC server answered (${reason})`);
+  }) as typeof post;
+  return srv;
 }
 
 export function toHex(bytes: Uint8Array): string {
@@ -126,6 +165,27 @@ export function toTestnetError(sim: rpc.Api.SimulateTransactionErrorResponse): T
   return new TestnetError(raw.split('\n')[0]!.slice(0, 240));
 }
 
+/** Sequence number of each account's last confirmed transaction from this process. */
+const confirmedSequence = new Map<string, bigint>();
+
+/**
+ * Loads an account, waiting while the RPC server is a few ledgers behind. That happens right after
+ * Friendbot created the account, or when the last transaction was confirmed by another server.
+ */
+export async function loadAccount(srv: rpc.Server, address: string, isNew = false) {
+  const expected = confirmedSequence.get(address) ?? 0n;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const account = await srv.getAccount(address);
+      if (BigInt(account.sequenceNumber()) >= expected || attempt >= 15) return account;
+    } catch (err) {
+      const missing = err instanceof Error && /account not found/i.test(err.message);
+      if (!missing || !(isNew || expected > 0n) || attempt >= 15) throw err;
+    }
+    await sleep(1000);
+  }
+}
+
 export async function fundWithFriendbot(address: string): Promise<void> {
   const base = (
     env.VETO_FRIENDBOT_URL ||
@@ -138,11 +198,15 @@ export async function fundWithFriendbot(address: string): Promise<void> {
     const res = await fetch(`${base}/?addr=${encodeURIComponent(address)}`, {
       signal: AbortSignal.timeout(20_000),
     });
-    if (res.ok) return;
+    if (res.ok) break;
     last = `HTTP ${res.status} ${(await res.text()).slice(0, 200)}`;
-    if (/already/i.test(last)) return;
+    if (/already/i.test(last)) break;
+    if (attempt === 2) {
+      throw new TestnetError(`Friendbot could not fund ${address.slice(0, 8)}...: ${last}`);
+    }
   }
-  throw new TestnetError(`Friendbot could not fund ${address.slice(0, 8)}...: ${last}`);
+  // Vaults are funded too, but a contract address has no account to wait for.
+  if (address.startsWith('G')) await loadAccount(server(), address, true);
 }
 
 export function dataKey(contractId: string, key: xdr.ScVal): xdr.LedgerKey {
@@ -164,7 +228,7 @@ export async function contractExists(srv: rpc.Server, contractId: string): Promi
 }
 
 export async function buildTx(srv: rpc.Server, source: Keypair, op: xdr.Operation) {
-  return new TransactionBuilder(await srv.getAccount(source.publicKey()), {
+  return new TransactionBuilder(await loadAccount(srv, source.publicKey()), {
     fee: INCLUSION_FEE,
     networkPassphrase: Networks.TESTNET,
   })
@@ -229,6 +293,8 @@ export async function submitAndConfirm(
     await sleep(1000);
     const res = await srv.getTransaction(sent.hash);
     if (res.status === 'NOT_FOUND') continue;
+    const inner = 'innerTransaction' in tx ? tx.innerTransaction : tx;
+    confirmedSequence.set(inner.source, BigInt(inner.sequence));
     if (res.status !== expected) {
       throw new TestnetError(`Transaction ${sent.hash} finished as ${res.status}`);
     }

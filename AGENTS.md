@@ -93,6 +93,8 @@ pnpm --filter veto402-mcp typecheck
 pnpm --filter @veto402/web typecheck
 ```
 
+`.github/workflows/ci.yml` runs the contract tests, the TypeScript tests and the held-out guard check on every push to `main`. The 20 ms limit is only checked outside CI.
+
 ### 3.4 End-to-End Verification (`tests/e2e/`)
 
 ```bash

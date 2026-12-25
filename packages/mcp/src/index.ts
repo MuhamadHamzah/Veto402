@@ -136,7 +136,7 @@ function getX402Client(): VetoX402Client {
 
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.1.5',
+  version: '0.1.6',
 });
 
 server.registerTool(

@@ -15,6 +15,7 @@ spending limits enforced on-chain, and a quantum-safe kill switch.
 [![npm: @veto402/sdk](https://img.shields.io/npm/v/%40veto402%2Fsdk?label=%40veto402%2Fsdk&color=CB3837&logo=npm)](https://www.npmjs.com/package/@veto402/sdk)
 [![npm: veto402-mcp](https://img.shields.io/npm/v/veto402-mcp?label=veto402-mcp&color=CB3837&logo=npm)](https://www.npmjs.com/package/veto402-mcp)
 [![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet_P30-0A84FF?logo=stellar&logoColor=white)](#live-stellar-testnet-proofs)
+[![CI](https://img.shields.io/github/actions/workflow/status/MuhamadHamzah/Veto402/ci.yml?branch=main&label=CI&logo=github)](https://github.com/MuhamadHamzah/Veto402/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-8E8E93)](LICENSE)
 
 **[Try it](#try-it-in-2-minutes)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[On-chain proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
@@ -169,6 +170,7 @@ Then open `http://127.0.0.1:3000`. This starts the control plane, the AI guardra
 
 - Set `PORT` or `VETO_PORT` to change the port, and `HOSTNAME` to change the host.
 - Set `VETO_LIVE_TESTNET=0` to keep every flow offline.
+- If Stellar's public RPC server is down, the SDK switches to two other public Testnet servers. Set `VETO_TESTNET_RPC` to use your own, separated by commas.
 - See [AGENTS.md](AGENTS.md) for contract builds, model training and the test suites.
 
 ## Live Stellar Testnet Proofs
@@ -223,7 +225,7 @@ Known weak spots: about one in three harmless questions with trigger words is st
 | Metric | Measured value | Target |
 |---|---|---|
 | **Model size** | `11.41 MB` | `< 25 MB` |
-| **Check time, one 256-token window on CPU** | `11.16 ms` median / `16.36 ms` p95 | `< 20 ms` |
+| **Check time, one 256-token window on a laptop CPU** | `11.16 ms` median / `16.36 ms` p95 | `< 20 ms` |
 | **Accuracy / macro F1 on the synthetic test set** | `99.9%` / `99.9%` | `>= 95%` |
 
 <details>
@@ -234,7 +236,7 @@ Known weak spots: about one in three harmless questions with trigger words is st
 - The model is [xtremedistil-l6-h256](https://huggingface.co/microsoft/xtremedistil-l6-h256-uncased), fine-tuned on public injection datasets, real API descriptions and generated payments, then quantized to INT8. [Sources and licences](ml/redteam/NOTICE.md).
 - The synthetic test set (`ml/data/test.jsonl`) comes from the same generator as part of the training data. It says little about new attacks, so the first table is the one to judge by.
 - The model was trained in five rounds, and the scores per suite were looked at after each one, so they are somewhat optimistic. [Details and limits](ml/redteam/README.md).
-- Text longer than one window is read in overlapping windows, and so are x402 fields such as `error` and `outputSchema`. One unsafe window blocks the payment. Such payments take longer to check. On a busy laptop single checks also go above 20 ms (up to about 100 ms seen).
+- Text longer than one window is read in overlapping windows, and so are x402 fields such as `error` and `outputSchema`. One unsafe window blocks the payment. Such payments take longer to check. On a busy laptop single checks also go above 20 ms (up to about 100 ms seen), and the hosted demo server needs about 40 ms.
 - A different amount, recipient, network or asset than the request names is refused by an exact comparison, not by the model.
 - Full report: [BENCHMARKS.md](ml/artifacts/BENCHMARKS.md). Reproduce it with `python ml/redteam/evaluate.py`.
 

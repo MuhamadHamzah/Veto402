@@ -177,7 +177,7 @@ export function LandingPage() {
                   <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">ms</span>
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Median on CPU; 95% finish within 17 ms
+                  Median on a laptop CPU. About 40 ms on the live demo server
                 </div>
               </div>
               <div className="bg-panel p-5 sm:p-6">

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEMO_MERCHANT,
   STELLAR_IDENTIFIERS,
@@ -9,7 +9,9 @@ import {
   encodeBase64Json,
   openAgentVault,
   openTestnetVault,
+  readTestnetVault,
 } from '../src/index.js';
+import { loadAccount } from '../src/ledger.js';
 
 describe('Testnet vault (offline checks)', () => {
   it('opens the same vault for the same seed, limited to the demo merchant by default', () => {
@@ -145,5 +147,72 @@ describe('Testnet vault (offline checks)', () => {
     };
     expect(await shownFor([base, usdc])).toEqual([usdc]);
     expect(await shownFor([base, usdc, xlm])).toEqual([xlm]);
+  });
+});
+
+describe('RPC failover', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  const vault = openTestnetVault({ seed: 'rpc-failover' }).contractId;
+  const useServers = (name: string, answer: (host: string) => Response) => {
+    const asked: string[] = [];
+    vi.stubEnv('VETO_TESTNET_RPC', `https://${name}-a.example, https://${name}-b.example`);
+    vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+      const host = new URL(input instanceof Request ? input.url : input).host;
+      asked.push(host.slice(name.length + 1, name.length + 2));
+      return answer(host);
+    });
+    return asked;
+  };
+  const noVault = () =>
+    Response.json({ jsonrpc: '2.0', id: 1, result: { entries: [], latestLedger: 1 } });
+
+  it.each([
+    ['refuses with HTTP 503', () => new Response('busy', { status: 503 })],
+    ['answers with a web page', () => new Response('<html>maintenance</html>')],
+    [
+      'cannot be reached',
+      () => {
+        throw new TypeError('fetch failed');
+      },
+    ],
+  ])('asks the next server when the first one %s, then stays with it', async (_, broken) => {
+    const name = `down${broken.toString().length}`;
+    const asked = useServers(name, (host) => (host.startsWith(`${name}-a`) ? broken() : noVault()));
+    expect(await readTestnetVault(vault)).toBeNull();
+    expect(await readTestnetVault(vault)).toBeNull();
+    expect(asked).toEqual(['a', 'b', 'b']);
+  });
+
+  it('does not ask a second server when the first one reports an error', async () => {
+    const asked = useServers('error', () =>
+      Response.json({ jsonrpc: '2.0', id: 1, error: { code: -32602, message: 'invalid key' } })
+    );
+    await expect(readTestnetVault(vault)).rejects.toMatchObject({ message: 'invalid key' });
+    expect(asked).toEqual(['a']);
+  });
+
+  it('waits for a new account that a slower server does not know yet', async () => {
+    let calls = 0;
+    const srv = {
+      getAccount: async () => {
+        calls += 1;
+        if (calls === 1) throw new Error('Account not found: G...');
+        return { sequenceNumber: () => '1' };
+      },
+    } as never;
+    await expect(loadAccount(srv, DEMO_MERCHANT)).rejects.toThrow(/not found/);
+    calls = 0;
+    expect((await loadAccount(srv, DEMO_MERCHANT, true)).sequenceNumber()).toBe('1');
+    expect(calls).toBe(2);
+  });
+
+  it('fails when no server answers', async () => {
+    const asked = useServers('none', () => new Response('', { status: 502 }));
+    await expect(readTestnetVault(vault)).rejects.toThrow(/No Stellar Testnet RPC server answered/);
+    expect(asked).toEqual(['a', 'b']);
   });
 });
