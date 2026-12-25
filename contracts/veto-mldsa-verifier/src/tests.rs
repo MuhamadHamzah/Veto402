@@ -18,9 +18,9 @@ fn decode_hex(hex: &str) -> RustVec<u8> {
     assert_eq!(hex.len() % 2, 0, "hex length must be even");
     let bytes = hex.as_bytes();
     let mut out = RustVec::with_capacity(bytes.len() / 2);
-    for pair in bytes.chunks_exact(2) {
-        let hi = (pair[0] as char).to_digit(16).expect("valid hex") as u8;
-        let lo = (pair[1] as char).to_digit(16).expect("valid hex") as u8;
+    for [hi, lo] in bytes.as_chunks::<2>().0 {
+        let hi = (*hi as char).to_digit(16).expect("valid hex") as u8;
+        let lo = (*lo as char).to_digit(16).expect("valid hex") as u8;
         out.push((hi << 4) | lo);
     }
     out
