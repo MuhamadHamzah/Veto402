@@ -70,6 +70,39 @@ fn encode_ed25519_strkey(pk: &[u8; 32]) -> alloc::string::String {
     out
 }
 
+/// The network's XLM asset contract, which the vault policy's own caps apply to.
+fn native_token(env: &Env) -> Address {
+    env.deployer()
+        .with_stellar_asset(Bytes::from_slice(env, &[0u8; 4]))
+        .deploy()
+}
+
+#[soroban_sdk::contracttype]
+enum SacKey {
+    Balance(Address),
+}
+
+#[soroban_sdk::contracttype]
+struct SacBalance {
+    amount: i128,
+    authorized: bool,
+    clawback: bool,
+}
+
+/// XLM has no issuer that could mint it, so tests write the balance into the asset contract.
+fn fund_native(env: &Env, token: &Address, holder: &Address, amount: i128) {
+    env.as_contract(token, || {
+        env.storage().persistent().set(
+            &SacKey::Balance(holder.clone()),
+            &SacBalance {
+                amount,
+                authorized: true,
+                clawback: false,
+            },
+        );
+    });
+}
+
 fn mldsa_key_commitment<P: MlDsaParams>(env: &Env, alg_id: u8, seed: [u8; 32]) -> Bytes {
     let sk = MlSigningKey::<P>::from_seed(&seed.into());
     let pk_enc = sk.expanded_key().verifying_key().encode();
@@ -850,9 +883,7 @@ fn test_cap85_native_v1_to_v2_fleet_upgrade() {
     let factory_id = env.register(VetoFleetFactory, ());
     let factory = VetoFleetFactoryClient::new(&env, &factory_id);
 
-    let token_admin = Address::generate(&env);
-    let sac = env.register_stellar_asset_contract_v2(token_admin);
-    let token_id = sac.address();
+    let token_id = native_token(&env);
     let token_client = token::Client::new(&env, &token_id);
 
     let admin = Address::generate(&env);
@@ -898,10 +929,9 @@ fn test_cap85_native_v1_to_v2_fleet_upgrade() {
     assert_eq!(v1_client_2.version(), 1);
 
     // Fund both vaults and depositor with SAC tokens
-    let sac_admin_client = token::StellarAssetClient::new(&env, &token_id);
-    sac_admin_client.mint(&vault_1, &5_000);
-    sac_admin_client.mint(&vault_2, &5_000);
-    sac_admin_client.mint(&depositor, &2_000);
+    fund_native(&env, &token_id, &vault_1, 5_000);
+    fund_native(&env, &token_id, &vault_2, 5_000);
+    fund_native(&env, &token_id, &depositor, 2_000);
 
     // Real Tier 0 SAC spend on vault_1 (without mock_all_auths)
     let auth_entry_1 = build_sac_transfer_auth_entry(
@@ -1055,9 +1085,7 @@ fn test_cap85_real_wasm_v1_to_v2_fleet_upgrade() {
     let factory_id = env.register(VetoFleetFactory, ());
     let factory = VetoFleetFactoryClient::new(&env, &factory_id);
 
-    let token_admin = Address::generate(&env);
-    let sac = env.register_stellar_asset_contract_v2(token_admin);
-    let token_id = sac.address();
+    let token_id = native_token(&env);
     let token_client = token::Client::new(&env, &token_id);
 
     let admin = Address::generate(&env);
@@ -1103,10 +1131,9 @@ fn test_cap85_real_wasm_v1_to_v2_fleet_upgrade() {
     assert_eq!(vc_1.version(), 1);
     assert_eq!(vc_2.version(), 1);
 
-    let sac_admin = token::StellarAssetClient::new(&env, &token_id);
-    sac_admin.mint(&vault_1, &5_000);
-    sac_admin.mint(&vault_2, &5_000);
-    sac_admin.mint(&depositor, &2_000);
+    fund_native(&env, &token_id, &vault_1, 5_000);
+    fund_native(&env, &token_id, &vault_2, 5_000);
+    fund_native(&env, &token_id, &depositor, 2_000);
 
     // Pre-upgrade Tier 0 SAC spend on vault_1
     let auth_1 = build_sac_transfer_auth_entry(

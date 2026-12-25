@@ -184,6 +184,7 @@ pub fn deposit_sub_budget(
 
     storage::set_sub_budget(env, &self_addr, sub_id, &sub);
     storage::set_reserved_sub_budget(env, &asset, new_reserved);
+    policy::refresh_available(env, &asset);
     storage::extend_instance(env);
 
     SubBudgetDeposited {
@@ -236,13 +237,7 @@ pub fn spend_sub_budget(
     if !policy_cfg.allowlist.contains(&merchant) {
         return Err(VetoError::MerchantNotAllowlisted);
     }
-    if amount > policy_cfg.per_tx_cap {
-        return Err(VetoError::PerTxCapExceeded);
-    }
-
-    let tx_count = storage::get_tx_count(env);
-    let new_tx_count =
-        policy::compute_tier0_spend_update(env, &mut state, &policy_cfg, tx_count, amount)?;
+    policy::enforce_and_record_spend(env, &mut state, &policy_cfg, &asset, amount)?;
 
     let next_nonce = if policy_cfg.require_risk_cosig {
         let pq_nonce = storage::get_nonce(env);
@@ -254,7 +249,7 @@ pub fn spend_sub_budget(
         None
     };
 
-    // CEI: commit sub-budget, reserved balance, vault state, tx_count, and pq_nonce BEFORE SAC transfer
+    // CEI: commit sub-budget, reserved balance, and pq_nonce BEFORE SAC transfer
     let new_reserved = storage::get_reserved_sub_budget(env, &asset).saturating_sub(amount);
     sub.spent = new_spent;
     if let Some(n) = next_nonce {
@@ -262,11 +257,10 @@ pub fn spend_sub_budget(
     }
     storage::set_sub_budget(env, &self_addr, sub_id, &sub);
     storage::set_reserved_sub_budget(env, &asset, new_reserved);
-    storage::set_state(env, &state);
-    storage::set_tx_count(env, new_tx_count);
     storage::extend_instance(env);
 
     token::Client::new(env, &asset).transfer(&self_addr, &merchant, &amount);
+    policy::refresh_available(env, &asset);
 
     let remaining_cap = sub.cap.saturating_sub(sub.spent);
     SubBudgetSpent {

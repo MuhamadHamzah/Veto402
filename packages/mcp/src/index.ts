@@ -8,12 +8,16 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { StrKey } from '@stellar/stellar-sdk';
 import {
   STELLAR_IDENTIFIERS,
+  TestnetError,
+  USDC_SAC,
+  VETO_ERROR_CODES,
   VetoGuardClient,
   VetoX402Client,
   decodeMuxedAddress,
-  openTestnetVault,
+  openAgentVault,
+  readAssetLimit,
   readTestnetVault,
-  type TestnetVault,
+  type AgentVault,
 } from '@veto402/sdk';
 import { z } from 'zod';
 
@@ -26,11 +30,12 @@ function isValidVaultIdentifier(addr: string): boolean {
 
 let sharedGuard: VetoGuardClient | undefined;
 let sharedX402: VetoX402Client | undefined;
-let sharedVault: TestnetVault | undefined;
+let sharedVault: AgentVault | undefined;
 
 /**
- * Seed of this machine's Testnet demo vault. Kept on disk so that spending limits and the
- * vault address survive restarts. It only ever controls free Friendbot XLM.
+ * Seed of this machine's agent key and guard key. Kept on disk so that the vault address survives
+ * restarts. Whoever steals it can pay within the vault's rules but cannot change them, because
+ * the owner key is not derived from it.
  */
 function loadVaultSeed(): string {
   if (process.env.VETO_VAULT_SEED) return process.env.VETO_VAULT_SEED;
@@ -54,9 +59,45 @@ function loadVaultSeed(): string {
   return seed;
 }
 
-function getVault(): TestnetVault {
-  sharedVault ??= openTestnetVault({ seed: loadVaultSeed() });
+function getVault(): AgentVault {
+  sharedVault ??= openAgentVault({
+    seed: loadVaultSeed(),
+    ownerPublicKey: process.env.VETO402_OWNER_KEY || undefined,
+  });
   return sharedVault;
+}
+
+const OWNER_PAGE = process.env.VETO_OWNER_URL ?? 'https://www.veto402.tech/owner';
+
+function ownerPageUrl(params: Record<string, string> = {}): string {
+  const url = new URL(OWNER_PAGE);
+  url.searchParams.set('vault', getVault().contractId);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  return url.toString();
+}
+
+/** What the vault's owner has to do before a payment that the vault refused can go through. */
+function ownerAction(err: unknown, site: string): Record<string, unknown> {
+  if (!(err instanceof TestnetError) || !err.payment) return {};
+  const { MerchantNotAllowlisted, AssetNotAllowed, PerTxCapExceeded, DailyCapExceeded } =
+    VETO_ERROR_CODES;
+  const fixable = [MerchantNotAllowlisted, AssetNotAllowed, PerTxCapExceeded, DailyCapExceeded];
+  if (!fixable.some((code) => code === err.contractCode)) return {};
+  if (!process.env.VETO402_OWNER_KEY) {
+    return {
+      ownerAction: `This vault was created without an owner, so its merchants and limits are fixed. A person can create an owner key at ${OWNER_PAGE} and set it as VETO402_OWNER_KEY for this MCP server.`,
+    };
+  }
+  return {
+    ownerAction:
+      'Only the owner of this vault can allow this payment. Ask them to review it on the page below, then try again.',
+    ownerUrl: ownerPageUrl({
+      merchant: err.payment.payTo,
+      asset: err.payment.asset,
+      amount: err.payment.amount,
+      site: new URL(site).host,
+    }),
+  };
 }
 
 function errorMessage(err: unknown): string {
@@ -95,7 +136,7 @@ function getX402Client(): VetoX402Client {
 
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.1.4',
+  version: '0.1.5',
 });
 
 server.registerTool(
@@ -130,6 +171,8 @@ server.registerTool(
             : `This server's vault ${baseVaultAddress} is not deployed yet. It is funded and deployed on the first veto402_pay_x402 call.`,
         });
       }
+      const usdc = await readAssetLimit(baseVaultAddress, USDC_SAC);
+      const own = baseVaultAddress === getVault().contractId;
       const out: Record<string, unknown> = {
         vaultAddress,
         baseVaultAddress,
@@ -140,7 +183,10 @@ server.registerTool(
         agentAddress: vault.agentAddress,
         paymentCount: vault.paymentCount,
         spentInCurrentWindow: vault.spentInWindow,
-        amountsIn: 'stroops (1 XLM = 10000000)',
+        usdcLimit: usdc ?? 'USDC payments are not allowed',
+        ownerPublicKey: vault.ownerPublicKey,
+        ...(own && process.env.VETO402_OWNER_KEY ? { ownerUrl: ownerPageUrl() } : {}),
+        amountsIn: 'stroops (1 XLM or 1 USDC = 10000000)',
         source: 'stellar-testnet-ledger',
       };
       return {
@@ -218,15 +264,17 @@ server.registerTool(
   {
     title: 'Execute Guarded x402 / MPP Payment',
     description:
-      'Pay an x402 or MPP endpoint with real Stellar Testnet XLM from this server\'s Veto402 vault. VetoGuard checks the payment locally first, and the vault contract enforces its limits. The first payment also funds and deploys the vault, which can take 20 seconds.',
+      'Pay an x402 or MPP endpoint on Stellar Testnet from this server\'s Veto402 vault. VetoGuard checks the payment locally first, and the vault contract enforces its limits. The vault only pays merchants that its owner has approved: if the answer has an ownerUrl, show that link to the user instead of trying again. The first payment also funds and deploys the vault, which can take 20 seconds.',
     inputSchema: {
       url: z.string().url(),
       vaultAddress: z.string().optional(),
       intent: z.string().optional(),
       prompt: z.string().optional(),
+      method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']).optional(),
+      body: z.string().optional().describe('JSON request body, for methods that have one'),
     },
   },
-  async ({ url, vaultAddress, intent, prompt }) => {
+  async ({ url, vaultAddress, intent, prompt, method, body }) => {
     if (vaultAddress !== undefined && !isValidVaultIdentifier(vaultAddress)) {
       const errObj = {
         success: false,
@@ -244,6 +292,9 @@ server.registerTool(
       const result = await getX402Client().pay(url, {
         intent: intent ?? prompt,
         payer: vaultAddress,
+        method,
+        body,
+        headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       });
 
       if (!result.ok) {
@@ -256,6 +307,7 @@ server.registerTool(
           settledOnChain: result.settledOnChain,
           explorerUrl: result.explorerUrl,
           error: `The merchant answered HTTP ${result.status}`,
+          reason: 'errorReason' in result ? result.errorReason : undefined,
         };
         return {
           isError: true,
@@ -293,6 +345,7 @@ server.registerTool(
         settled: false,
         blocked: true,
         error: msg,
+        ...ownerAction(err, url),
       };
       return {
         isError: true,

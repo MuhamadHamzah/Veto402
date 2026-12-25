@@ -61,7 +61,18 @@ The first payment can take up to 40 seconds while your vault is funded and deplo
 <p align="center"><sub>The payment in this screenshot, on Stellar Testnet: <a href="https://stellar.expert/explorer/testnet/tx/335ad5462609907086daa4b58d718f6d1eef9a1c7f3240779b89455b41077fae">335ad54626…</a></sub></p>
 
 > [!NOTE]
-> **What is real here.** Every tab sends real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The demo merchant endpoints (`/api/x402/approved` and `/api/mpp/charge`) broadcast the XLM payment they receive and return its explorer link. Two things are not settled: the USDC option of the x402 endpoint, and test envelopes that do not pay the demo merchant. Those are only checked for format and are answered with `simulated: true`. In the hosted demo the server holds the agent, risk and owner keys, so use it for testing only.
+> **What is real here.** Every tab sends real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The demo merchant endpoints (`/api/x402/approved` and `/api/mpp/charge`) broadcast the XLM payment they receive and return its explorer link. Two things are not settled: the USDC option of the x402 endpoint, and test envelopes that do not pay the demo merchant. Those are only checked for format and are answered with `simulated: true`. In the hosted control plane (`/app`) the server holds the agent, risk and owner keys, so use it for testing only. With the [owner page](#connect-your-own-agent), the owner key stays in your browser.
+
+## Connect Your Own Agent
+
+Your agent can pay `x402` services on Stellar Testnet, not only our demo merchant. It keeps a key that can pay within your limits. The key that changes those limits stays with you.
+
+1. Open the **[owner page](https://www.veto402.tech/owner)** and create an owner key. It is made in your browser and is not sent to our server or to the agent.
+2. Copy the MCP configuration from that page into your agent, then ask it to pay `https://stellar.org/x402-demo/api/protected/testnet`.
+3. The vault refuses, because you have not approved this merchant. The agent gives you a link to the owner page.
+4. Check the address, approve the merchant and a USDC limit, and add 5 test USDC. The agent can now pay.
+
+We ran these steps against Stellar's own x402 demo and its official facilitator. The agent paid 0.01 test USDC: [`d3de639b5c…`](https://stellar.expert/explorer/testnet/tx/d3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c). The owner page can also remove a merchant or freeze the vault.
 
 ## How It Works
 
@@ -87,9 +98,9 @@ flowchart LR
 
 | Tier | Who signs | What it can do |
 |---|---|---|
-| **Tier 0** | AI agent: Ed25519 **and** an ML-DSA-44 risk co-signature | Pay allowlisted merchants within per-payment and 24-hour caps and a dual-window cooldown |
+| **Tier 0** | AI agent: Ed25519 **and** an ML-DSA-44 risk co-signature | Pay allowlisted merchants within per-payment and 24-hour caps and a dual-window cooldown. XLM and every other asset have separate caps, and money reserved for sub-budgets cannot be spent |
 | **Tier 1** | Human: WebAuthn passkey **and** the guard's ML-DSA-44 co-signature | Approve escalated payments |
-| **Tier 2** | Owner: ML-DSA-65/87 quantum root | Change policy, or trigger the kill switch that freezes classical signers and sweeps funds |
+| **Tier 2** | Owner: ML-DSA-65/87 quantum root | Approve merchants, set the limit for each asset, or trigger the kill switch that freezes classical signers and sweeps funds |
 
 <details>
 <summary><b>Contracts in detail</b></summary>
@@ -140,11 +151,11 @@ console.log(result.verdict, result.allowed); // allowed is false: the payment is
 
 | Tool | What it does |
 |---|---|
-| `veto402_get_policy` | Reads a vault's limits, allowlist and lockdown status from the Testnet ledger. An address without a vault returns an error |
+| `veto402_get_policy` | Reads a vault's XLM and USDC limits, allowlist and lockdown status from the Testnet ledger. An address without a vault returns an error |
 | `veto402_check_risk` | Runs the AI check on a payment request |
-| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link |
+| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link. If the owner has to approve something first, it returns a link to the owner page |
 
-On the first payment the server creates and funds its own Testnet vault. The vault's seed is stored in `~/.veto402/testnet-vault-seed`, and it may only pay the demo merchant. Try it with `https://www.veto402.tech/api/x402/approved`.
+On the first payment the server creates and funds its own Testnet vault. The agent's seed is stored in `~/.veto402/testnet-vault-seed`. With the configuration above, the vault has no owner: it may only pay the demo merchant, and nobody can change that. Try it with `https://www.veto402.tech/api/x402/approved`. To pay other services, [connect your own agent](#connect-your-own-agent) with an owner key.
 
 ## Run Locally
 
@@ -162,20 +173,21 @@ Then open `http://127.0.0.1:3000`. This starts the control plane, the AI guardra
 
 ## Live Stellar Testnet Proofs
 
-These contracts and transactions are on **Stellar Testnet** (Protocol 30), created with temporary Friendbot-funded accounts by `scripts/deploy-testnet.mjs`. The fleet factory was redeployed with `scripts/deploy-factory.mjs` for SDK 0.1.4, whose vaults also require ML-DSA-44 for Tier 1 approvals. The `veto-vault` below and the first six proofs use the earlier version.
+These contracts and transactions are on **Stellar Testnet** (Protocol 30), created with temporary Friendbot-funded accounts by `scripts/deploy-testnet.mjs`. The fleet factory was redeployed with `scripts/deploy-factory.mjs` for SDK 0.1.5, whose vaults also have a limit per asset and protect money reserved for sub-budgets. The payment to stellar.org uses this version. The other proofs, and the `veto-vault` below, use earlier versions.
 
 ### Deployed contracts
 
 | Contract | Testnet contract ID |
 |---|---|
 | `veto-mldsa-verifier` | [`CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC`](https://stellar.expert/explorer/testnet/contract/CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC) |
-| `veto-fleet-factory` | [`CBGJO36HRMKWVLESLPEOVKO7GPBTUV7G3RFG6Z25S5QK2GWERSF4WG3D`](https://stellar.expert/explorer/testnet/contract/CBGJO36HRMKWVLESLPEOVKO7GPBTUV7G3RFG6Z25S5QK2GWERSF4WG3D) |
+| `veto-fleet-factory` | [`CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG`](https://stellar.expert/explorer/testnet/contract/CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG) |
 | `veto-vault` | [`CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL`](https://stellar.expert/explorer/testnet/contract/CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL) |
 
 ### Proof transactions
 
 | Proof scenario | On-chain status | Transaction |
 |---|---|---|
+| AI agent pays stellar.org's x402 demo in test USDC, through the official facilitator | `SUCCESS` | [`d3de639b5c…`](https://stellar.expert/explorer/testnet/tx/d3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c) |
 | Fleet Deploy (v1 vault) | `SUCCESS` | [`33d9581872…`](https://stellar.expert/explorer/testnet/tx/33d958187263efa5fa00941a638de27d951cbe59e4b4d68949788174c1b58437) |
 | Fleet Upgrade (CAP-85 v1 -> v2) | `SUCCESS` | [`8812687ff5…`](https://stellar.expert/explorer/testnet/tx/8812687ff5a13923cc7f7ed813e3634978e8bdf46f1ba3523317394561332eb5) |
 | Sub-Budget Muxed (`W...` CAP-84) | `SUCCESS` | [`86a0fc0e7d…`](https://stellar.expert/explorer/testnet/tx/86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac) |
@@ -247,6 +259,12 @@ Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stell
 </details>
 
 ## Scope and License
+
+What is still open:
+
+- The guard and the agent's key run on the same computer. Someone who takes over that computer can sign both, but can only pay merchants you approved, within your limits.
+- The owner key is stored in your browser. Download the backup, and do not use the page on the computer that runs your agent.
+- Payments work on Stellar only, with the `exact` x402 scheme. The owner page handles XLM and USDC.
 
 > [!IMPORTANT]
 > Veto402 is a **Stellar Testnet and local demonstration** system built for Protocol 28 & 30 evaluation. The control plane, both hosted and local (`scripts/start-local.mjs`), sends its transactions to Stellar Testnet with Friendbot-funded demo keys. Set `VETO_LIVE_TESTNET=0` to keep every flow offline. This repository has not undergone a third-party mainnet security audit and is not intended for mainnet custody without an independent audit.

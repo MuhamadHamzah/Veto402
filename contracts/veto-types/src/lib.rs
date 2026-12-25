@@ -35,7 +35,8 @@ pub use oz::{
     Verifier, VerifierClient, WebAuthnSigData,
 };
 pub use vault::{
-    EscalationProposal, EscalationStatus, MuxedBudgetKey, SubBudget, VaultPolicyConfig, VaultState,
+    AssetBudget, EscalationProposal, EscalationStatus, MuxedBudgetKey, SubBudget,
+    VaultPolicyConfig, VaultState,
 };
 
 #[cfg(test)]

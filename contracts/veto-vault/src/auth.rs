@@ -7,7 +7,7 @@ use veto_types::{
     VerifierClient, VetoError, ALG_ML_DSA_44, POLICY_UPDATE_CONTEXT, RISK_OK_CONTEXT,
 };
 
-use crate::events::{Tier0PaymentAuthorized, Tier2RootAuthorized};
+use crate::events::Tier2RootAuthorized;
 use crate::policy;
 use crate::storage;
 use crate::strkey;
@@ -97,7 +97,8 @@ pub fn check_auth(
 
         for ctx in auth_contexts.iter() {
             match ctx {
-                Context::Contract(_) => {}
+                // The owner may move funds here, so the figure for unreserved funds is stale.
+                Context::Contract(c) => storage::clear_available_balance(&env, &c.contract),
                 Context::CreateContractHostFn(c) => unpack_create_executable(&c.executable),
                 Context::CreateContractWithCtorHostFn(c) => {
                     unpack_create_executable(&c.executable)
@@ -163,7 +164,7 @@ pub fn check_auth(
 
     let transfer_sym = Symbol::new(&env, "transfer");
     let mut batch_total: i128 = 0;
-    let mut transfer_count: u32 = 0;
+    let mut batch_asset: Option<Address> = None;
 
     for ctx in auth_contexts.iter() {
         match ctx {
@@ -199,46 +200,20 @@ pub fn check_auth(
                 if !policy_cfg.allowlist.contains(&merchant) {
                     return Err(VetoError::MerchantNotAllowlisted);
                 }
-                if amount > policy_cfg.per_tx_cap {
-                    return Err(VetoError::PerTxCapExceeded);
+                // Caps are per asset, so amounts of different assets must not be added up.
+                if batch_asset.get_or_insert_with(|| c.contract.clone()) != &c.contract {
+                    return Err(VetoError::UnvalidatedContext);
                 }
-
                 batch_total = batch_total
                     .checked_add(amount)
                     .ok_or(VetoError::MathOverflow)?;
-                if batch_total > policy_cfg.per_tx_cap {
-                    return Err(VetoError::PerTxCapExceeded);
-                }
-
-                transfer_count += 1;
             }
         }
     }
 
-    if transfer_count == 0 {
-        return Err(VetoError::UnvalidatedContext);
-    }
-    // Note: SAC.transfer invokes vault.__check_auth with the SAC contract on the call stack;
-    // Soroban forbids re-entering SAC.balance() here (Error(Context, InvalidAction)).
-    // ReservedSubBudget is enforced on Tier 1 approve_escalation and CAP-84 spend_sub_budget.
-
-    let tx_count = storage::get_tx_count(&env);
-    let new_tx_count = policy::enforce_and_record_tier0_spend(
-        &env,
-        &mut state,
-        &policy_cfg,
-        tx_count,
-        batch_total,
-    )?;
-
-    Tier0PaymentAuthorized {
-        vault: self_addr,
-        ai_agent: state.ai_agent_key,
-        total_amount: batch_total,
-        transfer_count,
-        tx_count: new_tx_count,
-    }
-    .publish(&env);
-
-    Ok(())
+    let asset = batch_asset.ok_or(VetoError::UnvalidatedContext)?;
+    // No event here. The x402 facilitator on Stellar refuses a payment whose simulation emits
+    // anything besides the one token transfer. `get_tx_count` and `get_state` hold the record.
+    policy::enforce_and_record_spend(&env, &mut state, &policy_cfg, &asset, batch_total)?;
+    policy::spend_available(&env, &asset, batch_total)
 }

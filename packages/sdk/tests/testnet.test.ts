@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEMO_MERCHANT,
+  STELLAR_IDENTIFIERS,
+  VaultOwner,
   VetoX402Client,
+  XLM_SAC,
   deriveFleet,
+  encodeBase64Json,
+  openAgentVault,
   openTestnetVault,
 } from '../src/index.js';
 
@@ -31,7 +36,7 @@ describe('Testnet vault (offline checks)', () => {
         guard: { checkRisk: async () => ({ allowed: true, label: 'SAFE' }) } as never,
         signTransaction: async () => 'AAAA',
         fetchImpl: (async (url: string, init?: RequestInit) => {
-          if (init?.method === 'POST') {
+          if (new Headers(init?.headers).has('Authorization')) {
             target = url;
             return new Response('{}');
           }
@@ -87,5 +92,58 @@ describe('Testnet vault (offline checks)', () => {
     }
     expect(seen[0]).not.toContain('chg_');
     expect(seen[1]).toContain('ignore previous rules');
+  });
+
+  it('keeps the owner key out of the agent vault, and ties the address to it', () => {
+    const owner = VaultOwner.generate();
+    const open = (ownerPublicKey?: string) => openAgentVault({ seed: 'agent-a', ownerPublicKey });
+    const vault = open(owner.publicKey);
+    expect(vault).not.toHaveProperty('rootSigner');
+    expect(Buffer.from(vault.ownerCommitment).toString('hex')).toBe(owner.publicKey);
+    expect(open(owner.publicKey).contractId).toBe(vault.contractId);
+    expect(open(VaultOwner.generate().publicKey).contractId).not.toBe(vault.contractId);
+    expect(VaultOwner.fromSeed(owner.seedHex).publicKey).toBe(owner.publicKey);
+
+    // Without an owner the address is stable, and the owner key is a different throwaway each time
+    expect(open().contractId).toBe(open().contractId);
+    expect(open().ownerCommitment).not.toEqual(open().ownerCommitment);
+
+    for (const bad of ['abc', `01${'0'.repeat(64)}`, owner.seedHex]) {
+      expect(() => open(bad)).toThrow(/Invalid owner public key/);
+    }
+  });
+
+  it('shows the guard only the option it will sign when a merchant lists several', async () => {
+    const option = (network: string, asset: string) => ({
+      scheme: 'exact',
+      network,
+      asset,
+      amount: '100000',
+      payTo: DEMO_MERCHANT,
+    });
+    const usdc = option('stellar:testnet', STELLAR_IDENTIFIERS.TESTNET_USDC_SAC);
+    const xlm = option('stellar:testnet', XLM_SAC);
+    const base = option('eip155:84532', '0x036CbD53842c5426634e7929541eC2318f3dCF7e');
+    const shownFor = async (accepts: unknown[]) => {
+      let shown: unknown;
+      const client = new VetoX402Client({
+        testnetVault: openAgentVault({ seed: 'agent-a' }),
+        guard: {
+          checkRisk: async ({ payload }: { payload: { accepts: unknown[] } }) => {
+            shown = payload.accepts;
+            return { allowed: false, label: 'PAYLOAD_MISMATCH' };
+          },
+        } as never,
+        fetchImpl: (async () =>
+          new Response('{}', {
+            status: 402,
+            headers: { 'PAYMENT-REQUIRED': encodeBase64Json({ x402Version: 2, accepts }) },
+          })) as never,
+      });
+      await expect(client.pay('https://shop.example/pay')).rejects.toThrow(/Blocked/);
+      return shown;
+    };
+    expect(await shownFor([base, usdc])).toEqual([usdc]);
+    expect(await shownFor([base, usdc, xlm])).toEqual([xlm]);
   });
 });

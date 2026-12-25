@@ -109,10 +109,11 @@ node tests/e2e/run-e2e.mjs --tier=all --start-server --live-testnet
 
 ### `@veto402/sdk` (`packages/sdk`)
 Core exports:
-- `MldsaSigner` — FIPS 204 ML-DSA-44/65/87 keygen, 33-byte hash commitment (`1B alg_id || 32B sha256(pk)`), and CAP-87 domain-context `SigData` framing (`veto402:risk-ok:v1`, `veto402:policy-update:v1`, `veto402:killswitch:v1`).
+- `MldsaSigner` — FIPS 204 ML-DSA-44/65/87 keygen, 33-byte hash commitment (`1B alg_id || 32B sha256(pk)`), and CAP-87 domain-context `SigData` framing (`veto402:risk-ok:v1`, `veto402:policy-update:v1`, `veto402:asset-limit:v1`, `veto402:killswitch:v1`).
 - `VetoPolicyClient` — Soroban transaction & OZ `AuthPayload` / `AuthDigestPreimage` builders, CAP-84 `W...` muxed address helpers (`encodeMuxedAddress`, `decodeMuxedAddress`), and CAP-85 fleet factory invocations (`deploy_vault`, `upgrade_fleet`).
 - `VetoGuardClient` — Local `VetoGuard-ONNX` INT8 inference (`ml/artifacts/vetoguard_int8.onnx`) with optional BYOK fallback, classifying `SAFE`, `DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION`, and `PAYLOAD_MISMATCH`.
-- `openTestnetVault`, `readTestnetVault`, `submitEscalation*`, `submitSubBudget*`, `submitFleet*`, `submitKillSwitch` (`src/testnet.ts`) — Real Stellar Testnet vault operations shared by the web app and the MCP server. All keys derive from one seed.
+- `openTestnetVault`, `readTestnetVault`, `submitEscalation*`, `submitSubBudget*`, `submitFleet*`, `submitKillSwitch` (`src/testnet.ts`) — Real Stellar Testnet vault operations shared by the web app and the MCP server. `openTestnetVault` derives all keys from one seed (tests and the hosted `/app` demo). `openAgentVault` never holds the owner key; the MCP server must use it.
+- `VaultOwner` (`src/owner.ts`, also `@veto402/sdk/owner`) — the owner side: merchants, limits per asset, kill switch. It and `src/ledger.ts` must stay browser-safe (no `node:` imports), because `/owner` runs them in the browser.
 - `VetoX402Client` — Spec-compliant HTTP `402` client supporting `PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE` (`x402` v2) and `WWW-Authenticate` / `Authorization` / `Payment-Receipt` (`MPP`).
 
 ### `veto402-mcp` (`packages/mcp`)
@@ -125,7 +126,7 @@ node packages/mcp/dist/index.js
 Registered MCP tools:
 - `veto402_get_policy` (`{ vaultAddress? }`) — reads the policy and lockdown status from the Testnet ledger; returns an error when no vault exists. Never return default limits instead.
 - `veto402_check_risk` (`{ payload, prompt?, intent? }`) — runs `VetoGuard-ONNX` prompt-injection & payload-mismatch verification.
-- `veto402_pay_x402` (`{ url, vaultAddress?, intent?, prompt? }`) — executes guarded HTTP `402` checkout from the server's own Testnet vault (seed in `~/.veto402`, override with `VETO402_HOME` or `VETO_VAULT_SEED`) with ML-DSA-44 risk co-signing on `SAFE` verdicts and fail-closed rejection on injection/mismatch.
+- `veto402_pay_x402` (`{ url, vaultAddress?, intent?, prompt? }`) — executes guarded HTTP `402` checkout from the server's own Testnet vault (agent seed in `~/.veto402`, override with `VETO402_HOME` or `VETO_VAULT_SEED`; the owner's public key comes from `VETO402_OWNER_KEY`) with ML-DSA-44 risk co-signing on `SAFE` verdicts and fail-closed rejection on injection/mismatch.
 
 ---
 
@@ -133,5 +134,5 @@ Registered MCP tools:
 
 1. **Zero Secrets in Git**: Never commit or embed Stellar secret seeds (`S...`), BYOK API keys, or `.stellar/` key files into tracked source, tests, `.env.example`, `README.md`, or `AGENTS.md`.
 2. **Preserve Frozen Contracts & Selectors**: Keep `VetoError` codes strictly within `4001..=4205`, preserve CAP-85 `v1`/`v2` `DataKey` storage compatibility, and never alter frozen `TEST_IDS` in `tests/e2e/fixtures/selectors.ts`.
-3. **Fail-Closed Guardrails**: Never bypass Tier 0 allowlists, per-tx/daily caps, CAP-88 dual-window cooldowns (`ledger_delta` AND `sec_delta`), CAP-84 `ReservedSubBudget` isolation, or CAP-87 domain-context checks. Tier 1 `approve_escalation` must keep requiring both the passkey and the ML-DSA-44 risk signature.
+3. **Fail-Closed Guardrails**: Never bypass Tier 0 allowlists, per-tx/daily caps, CAP-88 dual-window cooldowns (`ledger_delta` AND `sec_delta`), CAP-84 `ReservedSubBudget` isolation, or CAP-87 domain-context checks. Tier 1 `approve_escalation` must keep requiring both the passkey and the ML-DSA-44 risk signature. Policy caps count XLM only; every other asset needs its own owner-signed limit. A Tier 0 payment must emit no event besides the token transfer, because x402 facilitators refuse it otherwise.
 4. **Honest Scope**: Veto402 targets Stellar Testnet (Protocol 28 & 30) and local zero-secret demonstration; it has not undergone a third-party mainnet security audit.

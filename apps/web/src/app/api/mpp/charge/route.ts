@@ -15,7 +15,9 @@ export async function OPTIONS() {
   return optionsWithCors();
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // MPP clients repeat the same request with the payment attached.
+  if (req.headers.has('authorization')) return POST(req);
   const challenge = buildMppChallengeHeader();
   return jsonWithCors(
     {

@@ -1,6 +1,6 @@
 {
   "name": "veto402-mcp",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Veto402 Model Context Protocol (MCP) stdio server exposing policy, VetoGuard-ONNX risk check, and x402 payment tools",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@veto402/sdk",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Veto402 TypeScript SDK for Stellar Protocol 28/30 ML-DSA, CAP-84/85 policy helpers, VetoGuard-ONNX, and x402/MPP",
   "license": "MIT",
   "repository": {
@@ -39,6 +39,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./owner": {
+      "types": "./dist/owner.d.ts",
+      "import": "./dist/owner.js",
+      "default": "./dist/owner.js"
     }
   },
   "scripts": {

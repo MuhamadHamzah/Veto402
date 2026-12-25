@@ -1,6 +1,7 @@
 use soroban_sdk::{contracttype, xdr::ToXdr, Address, Bytes, BytesN, Env};
 use veto_types::VaultPolicyConfig;
 
+pub const ASSET_LIMIT_DOMAIN: &[u8] = b"veto402:asset-limit:v1";
 pub const ESCALATION_DOMAIN: &[u8] = b"veto402:escalation:v1";
 pub const SUB_BUDGET_CONFIG_DOMAIN: &[u8] = b"veto402:sub-budget-cfg:v1";
 pub const SUB_BUDGET_SPEND_DOMAIN: &[u8] = b"veto402:sub-budget-spend:v1";
@@ -36,6 +37,24 @@ pub struct PolicyUpdatePreimage {
 }
 
 impl PolicyUpdatePreimage {
+    pub fn digest(&self, env: &Env) -> BytesN<32> {
+        env.crypto().sha256(&self.clone().to_xdr(env)).to_bytes()
+    }
+}
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AssetLimitPreimage {
+    pub domain: Bytes,
+    pub network_id: BytesN<32>,
+    pub vault: Address,
+    pub pq_nonce: u64,
+    pub asset: Address,
+    pub per_tx_cap: i128,
+    pub daily_cap: i128,
+}
+
+impl AssetLimitPreimage {
     pub fn digest(&self, env: &Env) -> BytesN<32> {
         env.crypto().sha256(&self.clone().to_xdr(env)).to_bytes()
     }

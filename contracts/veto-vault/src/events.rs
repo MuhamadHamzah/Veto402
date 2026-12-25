@@ -12,18 +12,6 @@ pub struct VaultInitialized {
 
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Tier0PaymentAuthorized {
-    #[topic]
-    pub vault: Address,
-    #[topic]
-    pub ai_agent: Address,
-    pub total_amount: i128,
-    pub transfer_count: u32,
-    pub tx_count: u64,
-}
-
-#[contractevent]
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tier2RootAuthorized {
     #[topic]
     pub vault: Address,
@@ -35,6 +23,18 @@ pub struct Tier2RootAuthorized {
 pub struct PolicyUpdated {
     #[topic]
     pub vault: Address,
+    pub per_tx_cap: i128,
+    pub daily_cap: i128,
+    pub pq_nonce: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AssetLimitUpdated {
+    #[topic]
+    pub vault: Address,
+    #[topic]
+    pub asset: Address,
     pub per_tx_cap: i128,
     pub daily_cap: i128,
     pub pq_nonce: u64,

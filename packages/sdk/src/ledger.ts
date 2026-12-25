@@ -1,0 +1,397 @@
+/**
+ * Stellar Testnet access shared by the agent side (`testnet.ts`) and the owner side (`owner.ts`).
+ * Must stay free of Node-only imports, because the owner side also runs in browsers.
+ */
+import {
+  Account,
+  Address,
+  Asset,
+  Networks,
+  Operation,
+  TransactionBuilder,
+  XdrLargeInt,
+  rpc,
+  scValToNative,
+  scvSortedMap,
+  xdr,
+  type Keypair,
+} from '@stellar/stellar-sdk';
+import { STELLAR_IDENTIFIERS, VETO_ERROR_CODES } from './constants.js';
+
+const env: Record<string, string | undefined> = globalThis.process?.env ?? {};
+
+/** Vault policy with amounts as decimal strings in stroops (1 XLM = 10,000,000 stroops). */
+export interface TestnetVaultPolicy {
+  perTxCap: string;
+  dailyCap: string;
+  minLedgerCooldown: number;
+  minSecCooldown: number;
+  allowlist: string[];
+  requireRiskCosig: boolean;
+}
+
+/** Native XLM Stellar Asset Contract on Testnet (Friendbot-funded, so no faucet or secret is needed). */
+export const XLM_SAC = Asset.native().contractId(Networks.TESTNET);
+
+/** Public Testnet account that receives demo payments (same merchant as the README proofs). */
+export const DEMO_MERCHANT =
+  env.NEXT_PUBLIC_VETO_DEMO_MERCHANT ||
+  'GBTUYIKZIZUJBEVT2HBRQ46CNKGWVAD5L7E5GMAENLE7B425EUM6U7US';
+
+/** Public Veto402 contracts on Testnet. */
+export const TESTNET_FACTORY_ID = 'CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG';
+export const TESTNET_VERIFIER_ID = 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC';
+
+/** SHA-256 of the contract code already uploaded to Testnet. */
+export const TESTNET_WASM_HASHES = {
+  VAULT_V1: '2d7fcc608fd6c237c41cdd5adfc1eb447192ea043b60459b31d78c18de7663c6',
+  VAULT_V2: 'e0c126631d42ab2aa2c023ed7657ad00a698b6462467bdf005a3e0191b60ccf4',
+  FACTORY: '2de12d71b052ce2c8bb6bbc90f4f022b8dabf97a064eba64f6abb4f9ab7ba557',
+} as const;
+
+export const INCLUSION_FEE = '100000';
+/** `BalanceError` of the Stellar Asset Contract. */
+const ASSET_BALANCE_ERROR = 10;
+
+const ERROR_NAMES = new Map<number, string>(
+  Object.entries(VETO_ERROR_CODES).map(([name, code]) => [code, name])
+);
+
+export interface SubmittedTx {
+  txHash: string;
+  xdr: string;
+  /** Contract return value, decoded to a native JS value. */
+  result?: unknown;
+}
+
+export class TestnetError extends Error {
+  /** Set when the vault contract itself refused the call; unset for network trouble. */
+  readonly contractCode?: number;
+  /** The payment that was refused, when the error comes from one. */
+  payment?: { payTo: string; asset: string; amount: string };
+
+  constructor(message: string, contractCode?: number) {
+    super(message);
+    this.name = 'TestnetError';
+    this.contractCode = contractCode;
+  }
+}
+
+export function server(): rpc.Server {
+  return new rpc.Server(
+    env.VETO_TESTNET_RPC ||
+      env.NEXT_PUBLIC_SOROBAN_RPC_URL ||
+      STELLAR_IDENTIFIERS.DEFAULT_SOROBAN_RPC_URL
+  );
+}
+
+export function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function i128(value: string | bigint): xdr.ScVal {
+  return new XdrLargeInt('i128', BigInt(value)).toScVal();
+}
+
+export function addr(value: string): xdr.ScVal {
+  return Address.fromString(value).toScVal();
+}
+
+/**
+ * The host reports any __check_auth refusal as Error(Auth, InvalidAction); the vault's own
+ * error code is only visible in the diagnostic events.
+ */
+export function toTestnetError(sim: rpc.Api.SimulateTransactionErrorResponse): TestnetError {
+  const raw = sim.error;
+  const codes = [...raw.matchAll(/Error\(Contract, #(\d+)\)/g)].map((m) => Number(m[1]));
+  for (const { event } of sim.events) {
+    for (const topic of event.body.v0.topics) {
+      if (topic.type !== 'scvError') continue;
+      const native = scValToNative(topic) as { type?: string; code?: number };
+      if (native.type === 'contract' && native.code !== undefined) codes.push(native.code);
+    }
+  }
+  const code = codes.find((c) => c >= 4001 && c <= 4205);
+  if (code !== undefined) {
+    return new TestnetError(
+      `The vault contract rejected the call: ${ERROR_NAMES.get(code) ?? 'VetoError'} (#${code})`,
+      code
+    );
+  }
+  if (codes.includes(ASSET_BALANCE_ERROR)) {
+    return new TestnetError('The vault does not hold enough of this asset for the payment');
+  }
+  return new TestnetError(raw.split('\n')[0]!.slice(0, 240));
+}
+
+export async function fundWithFriendbot(address: string): Promise<void> {
+  const base = (
+    env.VETO_FRIENDBOT_URL ||
+    env.NEXT_PUBLIC_FRIENDBOT_URL ||
+    'https://friendbot.stellar.org'
+  ).replace(/\/+$/, '');
+  let last = '';
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await sleep(1000 * attempt);
+    const res = await fetch(`${base}/?addr=${encodeURIComponent(address)}`, {
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (res.ok) return;
+    last = `HTTP ${res.status} ${(await res.text()).slice(0, 200)}`;
+    if (/already/i.test(last)) return;
+  }
+  throw new TestnetError(`Friendbot could not fund ${address.slice(0, 8)}...: ${last}`);
+}
+
+export function dataKey(contractId: string, key: xdr.ScVal): xdr.LedgerKey {
+  return xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: Address.fromString(contractId).toScAddress(),
+      key,
+      durability: xdr.ContractDataDurability.persistent,
+    })
+  );
+}
+
+export function instanceKey(contractId: string): xdr.LedgerKey {
+  return dataKey(contractId, xdr.ScVal.scvLedgerKeyContractInstance());
+}
+
+export async function contractExists(srv: rpc.Server, contractId: string): Promise<boolean> {
+  return (await srv.getLedgerEntries(instanceKey(contractId))).entries.length > 0;
+}
+
+export async function buildTx(srv: rpc.Server, source: Keypair, op: xdr.Operation) {
+  return new TransactionBuilder(await srv.getAccount(source.publicKey()), {
+    fee: INCLUSION_FEE,
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(op)
+    .setTimeout(60)
+    .build();
+}
+
+export async function simulateAndSign(srv: rpc.Server, source: Keypair, op: xdr.Operation) {
+  const prepared = await simulateTx(srv, source, op);
+  prepared.sign(source);
+  return prepared;
+}
+
+/** Builds a transaction with its resources filled in, but without a signature. */
+export async function simulateTx(
+  srv: rpc.Server,
+  source: Keypair,
+  op: xdr.Operation,
+  enforceAuth = false
+) {
+  const tx = await buildTx(srv, source, op);
+  const sim = enforceAuth
+    ? await srv.simulateTransaction(tx, undefined, 'enforce')
+    : await srv.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw toTestnetError(sim);
+  return rpc.assembleTransaction(tx, sim).build();
+}
+
+export async function readContract(
+  srv: rpc.Server,
+  contract: string,
+  fn: string,
+  args: xdr.ScVal[] = []
+): Promise<unknown> {
+  // Reads are only simulated, so any well-formed source account will do.
+  const tx = new TransactionBuilder(new Account(DEMO_MERCHANT, '0'), {
+    fee: INCLUSION_FEE,
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.invokeContractFunction({ contract, function: fn, args }))
+    .setTimeout(60)
+    .build();
+  const sim = await srv.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw toTestnetError(sim);
+  return scValToNative(sim.result!.retval);
+}
+
+/** Sends a signed envelope and waits until a ledger includes it. Never reports an unconfirmed hash. */
+export async function submitAndConfirm(
+  signedXdr: string,
+  expected: 'SUCCESS' | 'FAILED' = 'SUCCESS'
+): Promise<SubmittedTx> {
+  const srv = server();
+  const tx = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET);
+  const sent = await srv.sendTransaction(tx);
+  // DUPLICATE is refused too: a merchant must not accept one payment twice.
+  if (sent.status !== 'PENDING') {
+    throw new TestnetError(`Stellar Testnet did not accept the transaction (${sent.status})`);
+  }
+  for (let i = 0; i < 30; i += 1) {
+    await sleep(1000);
+    const res = await srv.getTransaction(sent.hash);
+    if (res.status === 'NOT_FOUND') continue;
+    if (res.status !== expected) {
+      throw new TestnetError(`Transaction ${sent.hash} finished as ${res.status}`);
+    }
+    return {
+      txHash: sent.hash,
+      xdr: signedXdr,
+      result:
+        'returnValue' in res && res.returnValue ? scValToNative(res.returnValue) : undefined,
+    };
+  }
+  throw new TestnetError(`Transaction ${sent.hash} was not confirmed within 30 seconds`);
+}
+
+export function policyScVal(policy: TestnetVaultPolicy): xdr.ScVal {
+  const entry = (key: string, val: xdr.ScVal) =>
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val });
+  return scvSortedMap([
+    entry('allowlist', xdr.ScVal.scvVec(policy.allowlist.map(addr))),
+    entry('daily_cap', i128(policy.dailyCap)),
+    entry('min_ledger_cooldown', xdr.ScVal.scvU32(policy.minLedgerCooldown)),
+    entry('min_sec_cooldown', xdr.ScVal.scvU64(BigInt(policy.minSecCooldown))),
+    entry('per_tx_cap', i128(policy.perTxCap)),
+    entry('require_risk_cosig', xdr.ScVal.scvBool(policy.requireRiskCosig)),
+  ]);
+}
+
+export function explorerTxUrl(txHash: string): string {
+  return `https://stellar.expert/explorer/testnet/tx/${txHash}`;
+}
+
+// ---------------------------------------------------------------------------
+// Reading vault state from the ledger
+// ---------------------------------------------------------------------------
+
+export interface TestnetVaultSnapshot {
+  contractId: string;
+  policy: TestnetVaultPolicy;
+  quantumLockdown: boolean;
+  sweepTarget?: string;
+  agentAddress: string;
+  paymentCount: number;
+  spentInWindow: string;
+  nextEscalationId: number;
+  /** Key commitment (hex) of the only key that can change this vault's settings. */
+  ownerPublicKey: string;
+  verifierId: string;
+  /** Counter that every owner signature covers, so that none can be used twice. */
+  ownerNonce: string;
+}
+
+/** What a vault may pay in one asset, in the asset's smallest unit. */
+export interface TestnetAssetLimit {
+  perTxCap: string;
+  dailyCap: string;
+  spentInWindow: string;
+}
+
+/** Reads a vault straight from the ledger. Returns null if no contract exists at the address. */
+export async function readTestnetVault(contractId: string): Promise<TestnetVaultSnapshot | null> {
+  const { entries } = await server().getLedgerEntries(instanceKey(contractId));
+  const entry = entries[0]?.val;
+  if (!entry) return null;
+  const value = entry.type === 'contractData' ? entry.contractData.val : undefined;
+  const storage = new Map<string, any>();
+  if (value?.type === 'scvContractInstance') {
+    for (const { key, val } of value.instance.storage ?? []) {
+      const name: unknown = scValToNative(key);
+      if (Array.isArray(name)) storage.set(String(name[0]), scValToNative(val));
+    }
+  }
+  const state = storage.get('State');
+  const policy = storage.get('Policy');
+  if (!state || !policy) {
+    throw new TestnetError(`${contractId} exists on Testnet but is not a Veto402 vault`);
+  }
+  return {
+    contractId,
+    policy: {
+      perTxCap: String(policy.per_tx_cap),
+      dailyCap: String(policy.daily_cap),
+      minLedgerCooldown: Number(policy.min_ledger_cooldown),
+      minSecCooldown: Number(policy.min_sec_cooldown),
+      allowlist: policy.allowlist.map(String),
+      requireRiskCosig: Boolean(policy.require_risk_cosig),
+    },
+    quantumLockdown: Boolean(state.quantum_lockdown),
+    sweepTarget: state.sweep_target ? String(state.sweep_target) : undefined,
+    agentAddress: String(state.ai_agent_key),
+    paymentCount: Number(storage.get('TxCount') ?? 0),
+    spentInWindow: String(state.window_spent),
+    nextEscalationId: Number(storage.get('NextEscalationId') ?? 1),
+    ownerPublicKey: toHex(state.owner_pq_key),
+    verifierId: String(state.verifier_contract),
+    ownerNonce: String(storage.get('PqNonce') ?? 0),
+  };
+}
+
+export async function readEntries(contractId: string, keys: xdr.ScVal[]): Promise<any[]> {
+  if (keys.length === 0) return [];
+  const { entries } = await server().getLedgerEntries(
+    ...keys.map((key) => dataKey(contractId, key))
+  );
+  return entries.flatMap(({ val }) =>
+    val.type === 'contractData' ? [scValToNative(val.contractData.val)] : []
+  );
+}
+
+export const u64 = (value: string | number | bigint) => xdr.ScVal.scvU64(BigInt(value));
+
+
+/** Limits of an asset other than XLM, or null if the vault refuses to pay in it. */
+export async function readAssetLimit(
+  contractId: string,
+  asset: string
+): Promise<TestnetAssetLimit | null> {
+  const [row] = await readEntries(contractId, [
+    xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('AssetBudget'), addr(asset)]),
+  ]);
+  if (!row) return null;
+  return {
+    perTxCap: String(row.per_tx_cap),
+    dailyCap: String(row.daily_cap),
+    spentInWindow: String(row.window_spent),
+  };
+}
+
+/** Balance of any account or contract in the asset's smallest unit. */
+export async function readTokenBalance(holder: string, asset: string): Promise<string> {
+  return String(await readContract(server(), asset, 'balance', [addr(holder)]));
+}
+
+export interface TransferDetails {
+  txHash: string;
+  asset: string;
+  from: string;
+  to: string;
+  amount: bigint;
+}
+
+/** Decodes a signed envelope if it is exactly one token `transfer` call; otherwise null. */
+export function parseTransferEnvelope(signedXdr: string): TransferDetails | null {
+  const parsed = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET);
+  // A facilitator may wrap the payment in a fee-bump transaction.
+  const tx = 'innerTransaction' in parsed ? parsed.innerTransaction : parsed;
+  const op = tx.operations[0];
+  if (tx.operations.length !== 1 || op?.type !== 'invokeHostFunction') return null;
+  if (op.func.type !== 'hostFunctionTypeInvokeContract') return null;
+  const call = op.func.invokeContract;
+  if (call.functionName.toString() !== 'transfer' || call.args.length !== 3) return null;
+  const [from, to, amount] = call.args.map((arg) => scValToNative(arg));
+  if (typeof amount !== 'bigint') return null;
+  return {
+    txHash: toHex(parsed.hash()),
+    asset: Address.fromScAddress(call.contractAddress).toString(),
+    from: String(from),
+    to: String(to),
+    amount,
+  };
+}
+
+/** The token transfer made by a transaction that succeeded on Testnet; otherwise null. */
+export async function readConfirmedTransfer(txHash: string): Promise<TransferDetails | null> {
+  const res = await server().getTransaction(txHash);
+  if (res.status !== 'SUCCESS') return null;
+  return parseTransferEnvelope(res.envelopeXdr.toXDR('base64'));
+}

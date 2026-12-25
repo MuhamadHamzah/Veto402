@@ -5,7 +5,7 @@ use soroban_sdk::{
     Address, Bytes, BytesN, Env, MuxedAddress, String, Vec,
 };
 use veto_types::{
-    AuthPayload, EscalationProposal, SubBudget, VaultPolicyConfig, VaultState, VetoError,
+    AssetBudget, AuthPayload, EscalationProposal, SubBudget, VaultPolicyConfig, VaultState, VetoError,
 };
 
 #[contract]
@@ -116,6 +116,44 @@ impl VetoVault {
         Ok(sub_budget::build_sub_budget_spend_digest(
             &env, pq_nonce, sub_id, &asset, &merchant, amount,
         ))
+    }
+
+    /// Limits and 24-hour usage of `asset`, or `None` if the vault does not pay in it.
+    pub fn get_asset_limit(env: Env, asset: Address) -> Result<Option<AssetBudget>, VetoError> {
+        let state = storage::get_state(&env)?;
+        let policy = storage::get_policy(&env)?;
+        Ok(policy::asset_budget(&env, &state, &policy, &asset))
+    }
+
+    pub fn get_asset_limit_digest(
+        env: Env,
+        asset: Address,
+        per_tx_cap: i128,
+        daily_cap: i128,
+    ) -> Result<BytesN<32>, VetoError> {
+        let _ = storage::get_state(&env)?;
+        let pq_nonce = storage::get_nonce(&env);
+        Ok(policy::build_asset_limit_digest(
+            &env, pq_nonce, &asset, per_tx_cap, daily_cap,
+        ))
+    }
+
+    /// Allows payments in an asset other than XLM. Needs the owner's ML-DSA-65/87 signature.
+    pub fn set_asset_limit(
+        env: Env,
+        asset: Address,
+        per_tx_cap: i128,
+        daily_cap: i128,
+        pq_sig_data: Bytes,
+    ) -> Result<(), VetoError> {
+        policy::set_asset_limit(&env, asset, per_tx_cap, daily_cap, pq_sig_data)
+    }
+
+    /// Measures again how much of `asset` is not reserved for sub-budgets. Anyone may call this,
+    /// for example after sending funds to the vault.
+    pub fn refresh_available(env: Env, asset: Address) -> Result<i128, VetoError> {
+        let _ = storage::get_state(&env)?;
+        Ok(policy::refresh_available(&env, &asset))
     }
 
     pub fn propose_escalation(

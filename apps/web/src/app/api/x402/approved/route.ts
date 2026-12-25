@@ -17,6 +17,8 @@ export async function OPTIONS() {
 }
 
 export async function GET(req: NextRequest) {
+  // x402 clients repeat the same request with the payment attached.
+  if (req.headers.has('payment-signature')) return POST(req);
   const challenge = buildApprovedChallenge(req.nextUrl.origin);
   const encoded = encodeBase64Json(challenge);
   return jsonWithCors(

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   Account,
   Address,
@@ -11,6 +10,7 @@ import {
   encodeMuxedContractAddress,
   scvSortedMap,
   xdr,
+  hash,
 } from '@stellar/stellar-sdk';
 import {
   DOMAIN_CONTEXTS,
@@ -102,7 +102,7 @@ export interface PolicyStateInput {
 }
 
 function sha256(data: Uint8Array | string): Uint8Array {
-  return new Uint8Array(createHash('sha256').update(data).digest());
+  return new Uint8Array(hash(data));
 }
 
 function resolveNetworkPassphrase(networkOrPassphrase?: string): string {

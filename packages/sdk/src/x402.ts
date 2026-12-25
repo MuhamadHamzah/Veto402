@@ -13,11 +13,11 @@ import {
   XLM_SAC,
   ensureVaultDeployed,
   explorerTxUrl,
-  isConfirmedOnTestnet,
   parseTransferEnvelope,
   prepareVaultPayment,
+  readConfirmedTransfer,
   withVaultLock,
-  type TestnetVault,
+  type AgentVault,
 } from './testnet.js';
 
 export interface X402AcceptOption {
@@ -46,7 +46,8 @@ export interface SettlementResponseV2 {
   success: boolean;
   transaction: string;
   network: string;
-  payer: string;
+  /** Optional in the x402 specification. */
+  payer?: string;
   errorReason?: string;
   /** True when the merchant only checked the envelope and broadcast nothing. */
   simulated?: boolean;
@@ -100,10 +101,10 @@ export interface VetoX402ClientConfig {
   maxAmountStroops?: bigint | number | string;
   riskSigner?: MldsaSigner;
   /**
-   * Pays from this vault with real Testnet XLM (see `openTestnetVault`). The vault is funded
-   * and deployed on its first payment. Ignored when `signTransaction` is set.
+   * Pays from this vault with real Testnet assets (see `openAgentVault`). The vault is funded
+   * with XLM and deployed on its first payment. Ignored when `signTransaction` is set.
    */
-  testnetVault?: TestnetVault;
+  testnetVault?: AgentVault;
   signTransaction?: (
     ctx?: SignTransactionContext
   ) => Promise<string | { transaction: string; paymentSignature?: string }>;
@@ -114,8 +115,11 @@ export interface PayX402Options {
   intent?: string;
   prompt?: string;
   payer?: string;
+  /** HTTP method of the paid request. Default: GET. */
   method?: string;
   headers?: Record<string, string>;
+  /** Request body, for methods that have one. */
+  body?: string;
 }
 
 export interface OnChainOutcome {
@@ -130,6 +134,8 @@ export interface PayX402Result extends OnChainOutcome {
   ok: boolean;
   paymentResponseHeader?: string;
   settlement?: SettlementResponseV2;
+  /** Why the merchant or its facilitator refused the payment, if they said so. */
+  errorReason?: string;
   transaction?: string;
   network?: string;
   payer?: string;
@@ -236,10 +242,9 @@ export function parsePaymentResponse(headerVal: string): SettlementResponseV2 {
   }
   if (
     typeof parsed.transaction !== 'string' ||
-    typeof parsed.network !== 'string' ||
-    typeof parsed.payer !== 'string'
+    typeof parsed.network !== 'string'
   ) {
-    throw new Error('PAYMENT-RESPONSE missing transaction, network, or payer');
+    throw new Error('PAYMENT-RESPONSE missing transaction or network');
   }
   return parsed;
 }
@@ -448,6 +453,16 @@ async function tryParseJsonBody(res: Response): Promise<unknown> {
   }
 }
 
+/** The reason a merchant gives in the new challenge it answers a refused payment with. */
+function refusalReason(res: Response): string | undefined {
+  const header = res.headers.get('payment-required');
+  try {
+    return header ? decodeBase64Json<PaymentRequiredV2>(header).error : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export class VetoX402Client {
   private guardInstance?: VetoGuardClient;
   private readonly config: VetoX402ClientConfig;
@@ -508,22 +523,27 @@ export class VetoX402Client {
   }
 
   /**
-   * Picks the option this client can pay. The guard only ever sees the option that will be
-   * signed, so a harmless first option cannot hide a different one behind it.
+   * Reads the challenge and picks the option this client can pay. Merchants often list other
+   * networks first. A vault client's guard only ever sees the option that will be signed, so a
+   * harmless first option cannot hide a different one behind it.
    */
-  private selectPaymentOption(pr: PaymentRequiredV2): PaymentRequiredV2 {
-    if (this.config.signTransaction || !this.config.testnetVault) return pr;
-    const payable = pr.accepts.find(
-      (option) =>
-        option.asset === XLM_SAC && option.network === STELLAR_IDENTIFIERS.TESTNET_NETWORK
+  private readChallenge(header: string): PaymentRequiredV2 {
+    const offered = decodeBase64Json<PaymentRequiredV2>(header);
+    const payable = (Array.isArray(offered?.accepts) ? offered.accepts : []).filter(
+      (option) => option?.scheme === 'exact' && this.allowedNetworks.includes(option.network)
     );
-    if (!payable) return pr;
-    const selected = { ...pr, accepts: [payable] };
-    return this.parsePaymentRequired(encodeBase64Json(selected));
+    const vaultPays = this.config.testnetVault && !this.config.signTransaction;
+    // XLM needs no extra permission from the vault's owner, so it is preferred.
+    const choice =
+      (vaultPays ? payable.find((option) => option.asset === XLM_SAC) : undefined) ?? payable[0];
+    if (!choice || (!vaultPays && choice === offered.accepts[0])) {
+      return this.parsePaymentRequired(header);
+    }
+    return this.parsePaymentRequired(encodeBase64Json({ ...offered, accepts: [choice] }));
   }
 
   private async signWithTestnetVault(
-    vault: TestnetVault,
+    vault: AgentVault,
     payload: PaymentRequiredV2,
     intent: string,
     payer?: string
@@ -534,10 +554,8 @@ export class VetoX402Client {
         `This client holds no keys for vault ${payer}. It can only pay from ${vault.contractId}`
       );
     }
-    if (accept.asset !== XLM_SAC || accept.network !== STELLAR_IDENTIFIERS.TESTNET_NETWORK) {
-      throw new TestnetError(
-        `Testnet vaults hold XLM, but this merchant asks for asset ${accept.asset} on ${accept.network}`
-      );
+    if (accept.network !== STELLAR_IDENTIFIERS.TESTNET_NETWORK) {
+      throw new TestnetError(`This vault is on Stellar Testnet and cannot pay on ${accept.network}`);
     }
     return withVaultLock(vault.contractId, async () => {
       await ensureVaultDeployed(vault);
@@ -553,23 +571,48 @@ export class VetoX402Client {
             signer: vault.riskSigner,
           });
           return res.sigData ?? null;
+        },
+        {
+          asset: accept.asset,
+          maxTimeoutSeconds: accept.maxTimeoutSeconds,
+          feesSponsored: accept.extra?.areFeesSponsored === true,
         }
-      );
+      ).catch((err: unknown) => {
+        if (err instanceof TestnetError) {
+          err.payment = { payTo: accept.payTo, asset: accept.asset, amount: accept.amount };
+        }
+        throw err;
+      });
       if (!prepared) throw new Error('Blocked by VetoGuard: co-signature withheld');
       return prepared.xdr;
     });
   }
 
-  /** Checks the ledger instead of trusting the merchant's word that the payment settled. */
-  private async confirmOnChain(signedXdr?: string): Promise<OnChainOutcome> {
+  /**
+   * Checks the ledger instead of trusting the merchant's word that the payment settled. A
+   * facilitator sends the payment in a transaction of its own, so the hash it reports counts
+   * only if that transaction really contains this vault's payment.
+   */
+  private async confirmOnChain(signedXdr?: string, reportedHash?: string): Promise<OnChainOutcome> {
     if (!signedXdr || !this.config.testnetVault || this.config.signTransaction) {
       return { settledOnChain: false };
     }
-    const { txHash } = parseTransferEnvelope(signedXdr)!;
+    const signed = parseTransferEnvelope(signedXdr)!;
+    const reported = reportedHash && /^[0-9a-f]{64}$/i.test(reportedHash) ? reportedHash : '';
+    const hashes = new Set([signed.txHash, reported.toLowerCase()].filter(Boolean));
     for (let attempt = 0; attempt < 4; attempt += 1) {
       if (attempt > 0) await new Promise((r) => setTimeout(r, 1500));
-      if (await isConfirmedOnTestnet(txHash).catch(() => false)) {
-        return { settledOnChain: true, explorerUrl: explorerTxUrl(txHash) };
+      for (const hash of hashes) {
+        const paid = await readConfirmedTransfer(hash).catch(() => null);
+        if (
+          paid &&
+          paid.from === signed.from &&
+          paid.to === signed.to &&
+          paid.asset === signed.asset &&
+          paid.amount === signed.amount
+        ) {
+          return { settledOnChain: true, explorerUrl: explorerTxUrl(hash) };
+        }
       }
     }
     return { settledOnChain: false };
@@ -654,6 +697,7 @@ export class VetoX402Client {
       : buildDefaultEphemeralTestnetXdr(accept.network);
     return encodeBase64Json({
       x402Version: 2,
+      ...(pr.resource && { resource: pr.resource }),
       accepted: accept,
       payload: {
         transaction: signed.xdr,
@@ -670,7 +714,7 @@ export class VetoX402Client {
     prHeader: string,
     opts: PayX402Options = {}
   ): Promise<PayX402Result> {
-    const pr = this.selectPaymentOption(this.parsePaymentRequired(prHeader));
+    const pr = this.readChallenge(prHeader);
     const accept = pr.accepts[0]!;
     const explicitIntent = opts.intent ?? opts.prompt;
     const intent = explicitIntent ?? buildNeutralX402Intent(accept, url);
@@ -691,13 +735,9 @@ export class VetoX402Client {
     );
 
     const settleRes = await this.fetchImpl(url, {
-      method: opts.method ?? 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'PAYMENT-SIGNATURE': paymentSignatureHeader,
-        ...opts.headers,
-      },
-      body: JSON.stringify({ paymentSignature: paymentSignatureHeader }),
+      method: opts.method ?? 'GET',
+      headers: { ...opts.headers, 'PAYMENT-SIGNATURE': paymentSignatureHeader },
+      body: opts.body,
     });
 
     const paymentResponseHeader =
@@ -709,7 +749,8 @@ export class VetoX402Client {
 
     const ok = settlement ? settlement.success && settleRes.ok : settleRes.ok;
     const outcome = await this.confirmOnChain(
-      extractTransaction(paymentSignatureHeader)
+      extractTransaction(paymentSignatureHeader),
+      settlement?.transaction
     );
     return {
       ...outcome,
@@ -718,6 +759,7 @@ export class VetoX402Client {
       ok,
       paymentResponseHeader,
       settlement,
+      errorReason: ok ? undefined : (settlement?.errorReason ?? refusalReason(settleRes)),
       transaction:
         settlement?.transaction ??
         (typeof data === 'object' &&
@@ -791,13 +833,9 @@ export class VetoX402Client {
     });
 
     const settleRes = await this.fetchImpl(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: authorizationHeader,
-        ...opts.headers,
-      },
-      body: JSON.stringify({ id: challenge.id }),
+      method: opts.method ?? 'GET',
+      headers: { ...opts.headers, Authorization: authorizationHeader },
+      body: opts.body,
     });
 
     const receiptHeader =
@@ -806,7 +844,11 @@ export class VetoX402Client {
       ? decodeBase64UrlNoPad<Record<string, unknown>>(receiptHeader)
       : undefined;
     const data = await tryParseJsonBody(settleRes);
-    const outcome = await this.confirmOnChain(txXdr);
+    const reported = receipt?.transaction;
+    const outcome = await this.confirmOnChain(
+      txXdr,
+      typeof reported === 'string' ? reported : undefined
+    );
 
     return {
       ...outcome,
@@ -827,8 +869,9 @@ export class VetoX402Client {
 
   async payX402(url: string, opts: PayX402Options = {}): Promise<PayX402Result> {
     const probeRes = await this.fetchImpl(url, {
-      method: 'GET',
+      method: opts.method ?? 'GET',
       headers: opts.headers,
+      body: opts.body,
     });
     if (probeRes.status !== 402) {
       const data = await tryParseJsonBody(probeRes);
@@ -845,8 +888,9 @@ export class VetoX402Client {
 
   async payMpp(url: string, opts: PayX402Options = {}): Promise<PayMppResult> {
     const probeRes = await this.fetchImpl(url, {
-      method: 'GET',
+      method: opts.method ?? 'GET',
       headers: opts.headers,
+      body: opts.body,
     });
     if (probeRes.status !== 402) {
       const data = await tryParseJsonBody(probeRes);
@@ -868,8 +912,9 @@ export class VetoX402Client {
     opts: PayX402Options = {}
   ): Promise<PayX402Result | PayMppResult> {
     const probeRes = await this.fetchImpl(url, {
-      method: 'GET',
+      method: opts.method ?? 'GET',
       headers: opts.headers,
+      body: opts.body,
     });
     if (probeRes.status !== 402) {
       const data = await tryParseJsonBody(probeRes);

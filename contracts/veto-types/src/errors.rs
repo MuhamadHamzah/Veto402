@@ -78,7 +78,7 @@ pub enum VetoError {
     CommitmentMismatch = 4005,
     ContextTooLong = 4006,
 
-    // Vault 3-Tier & CAP-84 / CAP-88 errors (4100..=4121)
+    // Vault 3-Tier & CAP-84 / CAP-88 errors (4100..=4122)
     AlreadyInitialized = 4100,
     NotInitialized = 4101,
     QuantumLockdownActive = 4102,
@@ -101,6 +101,7 @@ pub enum VetoError {
     InvalidAmount = 4119,
     InvalidPasskeyLength = 4120,
     InvalidSignerConfig = 4121,
+    AssetNotAllowed = 4122,
 
     // Fleet Factory CAP-85 errors (4201..=4205)
     UnauthorizedFactoryAdmin = 4201,

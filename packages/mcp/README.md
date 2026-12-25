@@ -18,21 +18,31 @@ Add it to your MCP client's configuration:
 
 Then ask your agent to pay `https://www.veto402.tech/api/x402/approved`.
 
+## Pay other services
+
+Without an owner key, the vault may only pay the Veto402 demo merchant. To approve other merchants:
+
+1. Create an owner key at [veto402.tech/owner](https://www.veto402.tech/owner). It stays in your browser; the agent only gets the public key.
+2. Copy the configuration from that page. It sets `VETO402_OWNER_KEY`, which opens a new vault that belongs to your key.
+3. Ask your agent to pay an `x402` service on Stellar Testnet, for example `https://stellar.org/x402-demo/api/protected/testnet`. If the vault refuses, the agent shows you a link where you can approve the merchant and set a limit.
+
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `veto402_get_policy` | Reads a vault's limits, allowlist and lockdown status from the Testnet ledger. Returns an error if there is no vault at the address |
+| `veto402_get_policy` | Reads a vault's XLM and USDC limits, allowlist and lockdown status from the Testnet ledger. Returns an error if there is no vault at the address |
 | `veto402_check_risk` | Runs the AI check on a payment request |
-| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link |
+| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link. If the owner has to approve something first, it returns `ownerUrl` |
 
 ## The server's vault
 
-The first payment creates a vault funded by Friendbot, which can take up to 40 seconds. It may only pay the Veto402 demo merchant, up to 1 XLM per payment and 5 XLM per 24 hours.
+The first payment creates a vault funded by Friendbot, which can take up to 40 seconds. It starts with one approved merchant, the Veto402 demo, and limits of 1 XLM per payment and 5 XLM per 24 hours. USDC is refused until the owner sets a limit for it.
 
 | Variable | Effect |
 |---|---|
 | `VETO402_HOME` | Folder for the vault's seed file, `testnet-vault-seed`. Default: `~/.veto402` |
+| `VETO402_OWNER_KEY` | Public key of the owner, from the owner page. Not secret. A different key opens a different vault |
+| `VETO_OWNER_URL` | Address of the owner page, if you host it yourself |
 | `VETO_VAULT_SEED` | Uses this seed instead of the file. Keep it secret |
 | `VETO_TESTNET_RPC` | Stellar RPC endpoint |
 | `VETO_LIVE_TESTNET=0` | Stays offline. Payments are then not settled |

@@ -28,11 +28,17 @@ const TESTNET_CONTRACTS = [
   {
     name: 'veto-fleet-factory',
     role: 'CAP-85 ExternalRef One-Tx Fleet Factory',
-    id: 'CBGJO36HRMKWVLESLPEOVKO7GPBTUV7G3RFG6Z25S5QK2GWERSF4WG3D',
+    id: 'CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG',
   },
 ];
 
 const TESTNET_TXS = [
+  {
+    label: 'AI agent pays stellar.org\'s x402 demo in test USDC',
+    hash: 'd3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c',
+    status: 'SUCCESS',
+    tone: 'ok' as const,
+  },
   {
     label: 'Fleet Deploy (v1 vault)',
     hash: '33d958187263efa5fa00941a638de27d951cbe59e4b4d68949788174c1b58437',
@@ -179,8 +185,8 @@ export function LandingPage() {
                   Proof transactions
                 </div>
                 <div className="veto-display mt-2 text-3xl text-white sm:text-[40px]">
-                  <CountUpTicker target={6} />
-                  <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">/ 6</span>
+                  <CountUpTicker target={7} />
+                  <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">/ 7</span>
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
                   On Stellar Testnet, including one intended rejection
@@ -318,6 +324,12 @@ env.crypto().ml_dsa_65_verify(
                   <code className="font-mono text-white">veto402_pay_x402</code>.
                 </p>
                 <LiveSdkTerminal />
+                <p className="mt-4 text-sm leading-relaxed text-muted">
+                  The vault pays only the merchants you approve, with a key that your agent never sees.{' '}
+                  <Link href="/owner" className="text-[#38bdf8] hover:underline">
+                    Create your owner key
+                  </Link>
+                </p>
               </SpotlightCard>
             </ScrollReveal>
           </div>
@@ -472,6 +484,11 @@ env.crypto().ml_dsa_65_verify(
                   <a href="#sdk" className="transition-colors hover:text-white">
                     SDK &amp; MCP
                   </a>
+                </li>
+                <li>
+                  <Link href="/owner" className="transition-colors hover:text-white">
+                    Owner page
+                  </Link>
                 </li>
               </ul>
             </div>

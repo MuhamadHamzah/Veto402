@@ -147,6 +147,39 @@ fn sign_webauthn(
     webauthn_sig.to_xdr(env)
 }
 
+/// The network's XLM asset contract, which the vault policy's own caps apply to.
+fn native_token(env: &Env) -> Address {
+    env.deployer()
+        .with_stellar_asset(Bytes::from_slice(env, &[0u8; 4]))
+        .deploy()
+}
+
+#[soroban_sdk::contracttype]
+enum SacKey {
+    Balance(Address),
+}
+
+#[soroban_sdk::contracttype]
+struct SacBalance {
+    amount: i128,
+    authorized: bool,
+    clawback: bool,
+}
+
+/// XLM has no issuer that could mint it, so tests write the balance into the asset contract.
+fn fund_native(env: &Env, token: &Address, holder: &Address, amount: i128) {
+    env.as_contract(token, || {
+        env.storage().persistent().set(
+            &SacKey::Balance(holder.clone()),
+            &SacBalance {
+                amount,
+                authorized: true,
+                clawback: false,
+            },
+        );
+    });
+}
+
 struct Fixture {
     env: Env,
     vault_id: Address,
@@ -171,6 +204,54 @@ impl Fixture {
         let digest = self.client().get_escalation_digest(tx_id).to_array();
         mldsa_sign::<MlDsa44>(&self.env, ALG_ML_DSA_44, self.risk_seed, &digest, RISK_OK_CONTEXT)
     }
+
+    /// The agent's fully signed payment of `amount` to the allowlisted merchant.
+    fn pay_entry(&self, token: &Address, amount: i128, nonce: i64) -> SorobanAuthorizationEntry {
+        build_sac_transfer_auth_entry(
+            &self.env,
+            &self.vault_id,
+            token,
+            &self.merchant,
+            amount,
+            nonce,
+            &self.agent_sk,
+            &self.agent_addr,
+            &self.verifier_id,
+            self.risk_seed,
+            &self.client().get_state().risk_cosigner_key,
+            true,
+        )
+    }
+
+    fn try_pay(&self, token: &Address, amount: i128, nonce: i64) -> bool {
+        self.env.set_auths(&[self.pay_entry(token, amount, nonce)]);
+        token::Client::new(&self.env, token)
+            .try_transfer(&self.vault_id, &self.merchant, &amount)
+            .is_ok()
+    }
+
+    /// Moves past the cooldown of the default policy.
+    fn next_payment_slot(&self) {
+        let ledger = self.env.ledger();
+        ledger.set_sequence_number(ledger.sequence() + 2);
+        ledger.set_timestamp(ledger.timestamp() + 10);
+    }
+
+    fn owner_sign(&self, digest: &BytesN<32>) -> Bytes {
+        mldsa_sign::<MlDsa65>(
+            &self.env,
+            ALG_ML_DSA_65,
+            self.owner_seed,
+            &digest.to_array(),
+            POLICY_UPDATE_CONTEXT,
+        )
+    }
+
+    fn set_asset_limit(&self, asset: &Address, per_tx: i128, daily: i128) {
+        let digest = self.client().get_asset_limit_digest(asset, &per_tx, &daily);
+        self.client()
+            .set_asset_limit(asset, &per_tx, &daily, &self.owner_sign(&digest));
+    }
 }
 
 fn setup_fixture(env: Env, policy_override: Option<VaultPolicyConfig>) -> Fixture {
@@ -180,9 +261,7 @@ fn setup_fixture(env: Env, policy_override: Option<VaultPolicyConfig>) -> Fixtur
     let verifier_id = env.register(VetoMldsaVerifier, ());
     let vault_id = env.register(VetoVault, ());
 
-    let token_admin = Address::generate(&env);
-    let sac = env.register_stellar_asset_contract_v2(token_admin.clone());
-    let token_id = sac.address();
+    let token_id = native_token(&env);
 
     let merchant = Address::generate(&env);
     let other_merchant = Address::generate(&env);
@@ -218,9 +297,7 @@ fn setup_fixture(env: Env, policy_override: Option<VaultPolicyConfig>) -> Fixtur
         &policy,
     );
 
-    env.mock_all_auths();
-    token::StellarAssetClient::new(&env, &token_id).mint(&vault_id, &10_000);
-    env.set_auths(&[]);
+    fund_native(&env, &token_id, &vault_id, 10_000);
 
     Fixture {
         env,
@@ -1061,7 +1138,7 @@ fn test_cap84_muxed_sub_budgets_and_isolation() {
     let depositor = Address::generate(&f.env);
 
     f.env.mock_all_auths();
-    token::StellarAssetClient::new(&f.env, &f.token_id).mint(&depositor, &5_000);
+    fund_native(&f.env, &f.token_id, &depositor, 5_000);
 
     // Configure sub-budget #1 (cap 600) and #2 (cap 800) using ML-DSA-65 Tier 2 sig
     let d1 = f
@@ -1156,7 +1233,7 @@ fn test_cap84_muxed_sub_budgets_and_isolation() {
 }
 
 #[test]
-fn test_sub_budget_reservation_blocks_tier1_and_allows_tier0_and_killswitch() {
+fn test_sub_budget_reservation_blocks_tier0_and_tier1_but_not_killswitch() {
     let env = Env::default();
     let merchant = Address::generate(&env);
     let f_policy = VaultPolicyConfig {
@@ -1171,7 +1248,7 @@ fn test_sub_budget_reservation_blocks_tier1_and_allows_tier0_and_killswitch() {
     f.merchant = merchant;
     let token_client = token::Client::new(&f.env, &f.token_id);
 
-    // setup_fixture minted 10_000 to vault_id; reduce general unreserved balance to 200
+    // setup_fixture gave 10_000 to vault_id; reduce general unreserved balance to 200
     f.env.mock_all_auths();
     token_client.transfer(&f.vault_id, &f.other_merchant, &9_800);
     assert_eq!(token_client.balance(&f.vault_id), 200);
@@ -1179,7 +1256,7 @@ fn test_sub_budget_reservation_blocks_tier1_and_allows_tier0_and_killswitch() {
     // Configure sub-budget #1 (cap 600) and deposit 400 -> total balance = 600, reserved = 400, available = 200
     let sub_agent = Address::generate(&f.env);
     let depositor = Address::generate(&f.env);
-    token::StellarAssetClient::new(&f.env, &f.token_id).mint(&depositor, &400);
+    fund_native(&f.env, &f.token_id, &depositor, 400);
     let d_cfg = f
         .client()
         .get_sub_budget_config_digest(&1, &sub_agent, &f.token_id, &600, &true)
@@ -1269,6 +1346,16 @@ fn test_sub_budget_reservation_blocks_tier1_and_allows_tier0_and_killswitch() {
     );
     f.env.set_auths(&[entry_ok]);
     token_client.transfer(&f.vault_id, &f.merchant, &50);
+    assert_eq!(token_client.balance(&f.vault_id), 400);
+
+    // The remaining 400 belong to the sub-budget: the main agent cannot spend even 1 of them
+    f.env
+        .ledger()
+        .set_sequence_number(f.env.ledger().sequence() + 1);
+    f.env.set_auths(&[f.pay_entry(&f.token_id, 1, 2)]);
+    assert!(token_client
+        .try_transfer(&f.vault_id, &f.merchant, &1)
+        .is_err());
     assert_eq!(token_client.balance(&f.vault_id), 400);
 
     // Spend 300 from sub-budget -> reserved drops from 400 to 100; balance = 100
@@ -1527,7 +1614,7 @@ fn test_sub_budget_edge_rejections_and_strkey_c_rejection() {
         .register_stellar_asset_contract_v2(Address::generate(&f.env))
         .address();
     let depositor = Address::generate(&f.env);
-    token::StellarAssetClient::new(&f.env, &f.token_id).mint(&depositor, &2_000);
+    fund_native(&f.env, &f.token_id, &depositor, 2_000);
 
     // Configure sub-budget #7
     let d_cfg = f
@@ -1680,6 +1767,153 @@ fn test_sub_budget_edge_rejections_and_strkey_c_rejection() {
             &ctx,
         )
         .is_err());
+}
+
+#[test]
+fn test_payment_emits_only_the_token_transfer() {
+    // The x402 facilitator on Stellar rejects a payment that emits any other contract event.
+    let f = setup_fixture(Env::default(), None);
+    f.env.set_auths(&[f.pay_entry(&f.token_id, 100, 1)]);
+    token::Client::new(&f.env, &f.token_id).transfer(&f.vault_id, &f.merchant, &100);
+
+    let events = f.env.events().all();
+    assert_eq!(events.events().len(), 1);
+    assert_eq!(events.filter_by_contract(&f.token_id).events().len(), 1);
+}
+
+#[test]
+fn test_each_asset_needs_its_own_owner_signed_limit() {
+    let f = setup_fixture(Env::default(), None);
+    let usdc = f
+        .env
+        .register_stellar_asset_contract_v2(Address::generate(&f.env))
+        .address();
+    f.env.mock_all_auths();
+    token::StellarAssetClient::new(&f.env, &usdc).mint(&f.vault_id, &10_000);
+
+    // The XLM caps in the policy say nothing about another asset
+    assert_eq!(f.client().get_asset_limit(&usdc), None);
+    assert!(!f.try_pay(&usdc, 1, 1));
+
+    // Only the owner's key can allow it, and not for XLM, whose limits live in the policy
+    let digest = f.client().get_asset_limit_digest(&usdc, &50, &80);
+    let by_risk_key = mldsa_sign::<MlDsa44>(
+        &f.env,
+        ALG_ML_DSA_44,
+        f.risk_seed,
+        &digest.to_array(),
+        POLICY_UPDATE_CONTEXT,
+    );
+    assert_eq!(
+        f.client().try_set_asset_limit(&usdc, &50, &80, &by_risk_key),
+        Err(Ok(veto_types::VetoError::InvalidTierAuthority))
+    );
+    let signed = f.owner_sign(&digest);
+    assert!(f
+        .client()
+        .try_set_asset_limit(&usdc, &51, &80, &signed)
+        .is_err());
+    let xlm = f.client().get_asset_limit_digest(&f.token_id, &50, &80);
+    assert_eq!(
+        f.client()
+            .try_set_asset_limit(&f.token_id, &50, &80, &f.owner_sign(&xlm)),
+        Err(Ok(veto_types::VetoError::InvalidSignerConfig))
+    );
+    f.client().set_asset_limit(&usdc, &50, &80, &signed);
+    assert!(f
+        .client()
+        .try_set_asset_limit(&usdc, &50, &80, &signed)
+        .is_err());
+
+    // The asset's own caps apply: 60 is far below the XLM cap of 1_000
+    assert!(!f.try_pay(&usdc, 60, 2));
+    assert!(f.try_pay(&usdc, 50, 3));
+    f.next_payment_slot();
+    assert!(!f.try_pay(&usdc, 31, 4));
+    assert_eq!(f.client().get_asset_limit(&usdc).unwrap().window_spent, 50);
+
+    // XLM usage is counted separately
+    assert_eq!(f.client().get_state().window_spent, 0);
+    assert!(f.try_pay(&f.token_id, 900, 5));
+    assert_eq!(f.client().get_state().window_spent, 900);
+    assert_eq!(f.client().get_asset_limit(&usdc).unwrap().window_spent, 50);
+
+    // Changing the limit keeps today's usage, and zero stops the asset again
+    f.set_asset_limit(&usdc, 50, 90);
+    f.next_payment_slot();
+    assert!(!f.try_pay(&usdc, 41, 6));
+    assert!(f.try_pay(&usdc, 40, 7));
+    f.set_asset_limit(&usdc, 0, 0);
+    f.env
+        .ledger()
+        .set_timestamp(f.env.ledger().timestamp() + DAY_SECONDS);
+    f.next_payment_slot();
+    assert!(!f.try_pay(&usdc, 1, 8));
+}
+
+#[test]
+fn test_reserved_funds_stay_with_their_sub_budget() {
+    let f = setup_fixture(Env::default(), None);
+    let token_client = token::Client::new(&f.env, &f.token_id);
+    let depositor = Address::generate(&f.env);
+    let sub_agent = Address::generate(&f.env);
+    fund_native(&f.env, &f.token_id, &depositor, 5_000);
+    fund_native(&f.env, &f.token_id, &f.vault_id, 100);
+
+    f.env.mock_all_auths();
+    let digest = f
+        .client()
+        .get_sub_budget_config_digest(&1, &sub_agent, &f.token_id, &600, &true);
+    f.client().configure_sub_budget(
+        &1,
+        &sub_agent,
+        &f.token_id,
+        &600,
+        &true,
+        &f.owner_sign(&digest),
+    );
+    f.client().deposit_sub_budget(
+        &depositor,
+        MuxedAddress::new(&f.vault_id, 1),
+        &f.token_id,
+        &600,
+    );
+
+    // 700 in the vault, 600 of them reserved
+    assert!(!f.try_pay(&f.token_id, 101, 1));
+    assert!(f.try_pay(&f.token_id, 60, 2));
+    f.next_payment_slot();
+    assert!(!f.try_pay(&f.token_id, 41, 3));
+
+    // New funds count once somebody has them measured
+    f.env.mock_all_auths();
+    token_client.transfer(&depositor, &f.vault_id, &500);
+    assert!(!f.try_pay(&f.token_id, 41, 4));
+    assert_eq!(f.client().refresh_available(&f.token_id), 540);
+    assert!(f.try_pay(&f.token_id, 540, 5));
+    assert_eq!(token_client.balance(&f.vault_id), 600);
+
+    // The sub-budget can still spend everything that was deposited for it
+    f.next_payment_slot();
+    f.env.mock_all_auths();
+    let spend = f
+        .client()
+        .get_sub_budget_spend_digest(&1, &f.token_id, &f.merchant, &600);
+    let co_signed = mldsa_sign::<MlDsa44>(
+        &f.env,
+        ALG_ML_DSA_44,
+        f.risk_seed,
+        &spend.to_array(),
+        RISK_OK_CONTEXT,
+    );
+    f.client()
+        .spend_sub_budget(&1, &f.token_id, &f.merchant, &600, &co_signed);
+    assert_eq!(token_client.balance(&f.vault_id), 0);
+
+    // With nothing reserved any more, new funds are usable at once
+    token_client.transfer(&depositor, &f.vault_id, &30);
+    f.next_payment_slot();
+    assert!(f.try_pay(&f.token_id, 30, 6));
 }
 
 proptest! {

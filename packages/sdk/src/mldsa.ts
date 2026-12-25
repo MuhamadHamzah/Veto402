@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { hash } from '@stellar/stellar-sdk';
 import { ml_dsa44, ml_dsa65, ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import {
   MLDSA_ALGS,
@@ -32,7 +32,7 @@ export interface EncodeSigDataInput {
 }
 
 function sha256Bytes(data: Uint8Array): Uint8Array {
-  return new Uint8Array(createHash('sha256').update(data).digest());
+  return new Uint8Array(hash(data));
 }
 
 export function resolveAlgSpec(alg: MldsaAlgInput): MldsaAlgSpec {

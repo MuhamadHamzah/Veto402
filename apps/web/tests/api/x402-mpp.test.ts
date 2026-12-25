@@ -254,7 +254,7 @@ describe('Built-in x402 V2 & MPP API routes', () => {
   });
 
   it('/api/mpp/charge completes 402 WWW-Authenticate -> 200 Payment-Receipt and rejects malformed auth', async () => {
-    const getRes = await getMpp();
+    const getRes = await getMpp(new NextRequest('http://127.0.0.1:3000/api/mpp/charge'));
     expect(getRes.status).toBe(402);
     expect(getRes.headers.get('cache-control')).toMatch(/no-store/i);
     assertCors(getRes.headers);

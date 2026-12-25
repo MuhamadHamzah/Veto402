@@ -1,21 +1,42 @@
 import { createECDH, createHash, createPrivateKey, randomBytes, sign as ecSign } from 'node:crypto';
 import {
-  Account,
   Address,
-  Asset,
   Keypair,
   Networks,
   Operation,
   StrKey,
-  TransactionBuilder,
-  XdrLargeInt,
   rpc,
   scValToNative,
   scvSortedMap,
   xdr,
 } from '@stellar/stellar-sdk';
-import { DOMAIN_CONTEXTS, STELLAR_IDENTIFIERS, VETO_ERROR_CODES } from './constants.js';
-import { MldsaSigner } from './mldsa.js';
+import { DOMAIN_CONTEXTS, VETO_ERROR_CODES } from './constants.js';
+import {
+  DEMO_MERCHANT,
+  TESTNET_FACTORY_ID,
+  TESTNET_VERIFIER_ID,
+  TESTNET_WASM_HASHES,
+  TestnetError,
+  XLM_SAC,
+  addr,
+  buildTx,
+  contractExists,
+  fundWithFriendbot,
+  i128,
+  policyScVal,
+  readContract,
+  readEntries,
+  server,
+  simulateAndSign,
+  simulateTx,
+  sleep,
+  submitAndConfirm,
+  toTestnetError,
+  u64,
+  type SubmittedTx,
+  type TestnetVaultPolicy,
+} from './ledger.js';
+import { MldsaSigner, parseKeyCommitment } from './mldsa.js';
 import {
   buildAuthPayload,
   computeOzAuthDigest,
@@ -24,120 +45,59 @@ import {
   type PolicyConfigInput,
 } from './policy.js';
 
-/** Vault policy with amounts as decimal strings in stroops (1 XLM = 10,000,000 stroops). */
-export interface TestnetVaultPolicy {
-  perTxCap: string;
-  dailyCap: string;
-  minLedgerCooldown: number;
-  minSecCooldown: number;
-  allowlist: string[];
-  requireRiskCosig: boolean;
-}
-
-/** Native XLM Stellar Asset Contract on Testnet (Friendbot-funded, so no faucet or secret is needed). */
-export const XLM_SAC = Asset.native().contractId(Networks.TESTNET);
-
-/** Public Testnet account that receives demo payments (same merchant as the README proofs). */
-export const DEMO_MERCHANT =
-  process.env.NEXT_PUBLIC_VETO_DEMO_MERCHANT ||
-  'GBTUYIKZIZUJBEVT2HBRQ46CNKGWVAD5L7E5GMAENLE7B425EUM6U7US';
-
-/** Public Veto402 contracts on Testnet. */
-export const TESTNET_FACTORY_ID = 'CBGJO36HRMKWVLESLPEOVKO7GPBTUV7G3RFG6Z25S5QK2GWERSF4WG3D';
-export const TESTNET_VERIFIER_ID = 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC';
-
-/** SHA-256 of the contract code already uploaded to Testnet. */
-export const TESTNET_WASM_HASHES = {
-  VAULT_V1: '9d734b227b34f6cc86da504f8d56177ca5fb68780e163bd7304946cb8e8502af',
-  VAULT_V2: '68cef78e44ccea36f37ff0ed1b4f7497181a08c85585f6d2bc40076c986a8bc9',
-  FACTORY: '79b1a15f9ba1fc9349c68b12f0fd0502e3418abcf48804d0aa72408abe2cfa67',
-} as const;
+export {
+  DEMO_MERCHANT,
+  TESTNET_FACTORY_ID,
+  TESTNET_VERIFIER_ID,
+  TESTNET_WASM_HASHES,
+  TestnetError,
+  XLM_SAC,
+  explorerTxUrl,
+  parseTransferEnvelope,
+  readAssetLimit,
+  readConfirmedTransfer,
+  readTestnetVault,
+  readTokenBalance,
+  submitAndConfirm,
+  type SubmittedTx,
+  type TestnetAssetLimit,
+  type TestnetVaultPolicy,
+  type TestnetVaultSnapshot,
+  type TransferDetails,
+} from './ledger.js';
 
 const FLEET_TAG = 'veto-vault';
 const FLEET_SIZE = 2;
-const INCLUSION_FEE = '100000';
 const AUTH_TTL_LEDGERS = 100;
+const LEDGER_SECONDS = 5;
 const COOLDOWN = VETO_ERROR_CODES.VelocityCooldownActive;
 
-const ERROR_NAMES = new Map<number, string>(
-  Object.entries(VETO_ERROR_CODES).map(([name, code]) => [code, name])
-);
-
-/** Everything needed to operate one vault on Testnet. All keys are ephemeral, per-session demo keys. */
-export interface TestnetVault {
+/**
+ * What an agent's machine holds: the agent key and the risk guard's key. They can pay within the
+ * vault's rules, but cannot change those rules. See `openAgentVault`.
+ */
+export interface AgentVault {
   contractId: string;
   salt: Uint8Array;
   factoryId: string;
   verifierId: string;
   agentKeypair: Keypair;
-  rootSigner: MldsaSigner;
   riskSigner: MldsaSigner;
+  /** Commitment of the owner's ML-DSA key. The key itself is not here. */
+  ownerCommitment: Uint8Array;
+  /** Passkey that may approve payments over the limits. */
   passkeyPkHex?: string;
+  /** Policy the vault is created with. The ledger has the current one. */
   policy: TestnetVaultPolicy;
 }
 
-export interface SubmittedTx {
-  txHash: string;
-  xdr: string;
-  /** Contract return value, decoded to a native JS value. */
-  result?: unknown;
+/** A demo vault whose owner key is held in the same place as the agent's. Not for real use. */
+export interface TestnetVault extends AgentVault {
+  rootSigner: MldsaSigner;
 }
-
-export class TestnetError extends Error {
-  /** Set when the vault contract itself refused the call; unset for network trouble. */
-  readonly contractCode?: number;
-
-  constructor(message: string, contractCode?: number) {
-    super(message);
-    this.name = 'TestnetError';
-    this.contractCode = contractCode;
-  }
-}
-
-function server(): rpc.Server {
-  return new rpc.Server(
-    process.env.VETO_TESTNET_RPC ||
-      process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ||
-      STELLAR_IDENTIFIERS.DEFAULT_SOROBAN_RPC_URL
-  );
-}
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function sha256(data: Uint8Array | string): Uint8Array {
   return new Uint8Array(createHash('sha256').update(data).digest());
-}
-
-function i128(value: string | bigint): xdr.ScVal {
-  return new XdrLargeInt('i128', BigInt(value)).toScVal();
-}
-
-function addr(value: string): xdr.ScVal {
-  return Address.fromString(value).toScVal();
-}
-
-/**
- * The host reports any __check_auth refusal as Error(Auth, InvalidAction); the vault's own
- * error code is only visible in the diagnostic events.
- */
-function toTestnetError(sim: rpc.Api.SimulateTransactionErrorResponse): TestnetError {
-  const raw = sim.error;
-  const codes = [...raw.matchAll(/Error\(Contract, #(\d+)\)/g)].map((m) => Number(m[1]));
-  for (const { event } of sim.events) {
-    for (const topic of event.body.v0.topics) {
-      if (topic.type !== 'scvError') continue;
-      const native = scValToNative(topic) as { type?: string; code?: number };
-      if (native.type === 'contract' && native.code !== undefined) codes.push(native.code);
-    }
-  }
-  const code = codes.find((c) => c >= 4001 && c <= 4205);
-  if (code !== undefined) {
-    return new TestnetError(
-      `The vault contract rejected the call: ${ERROR_NAMES.get(code) ?? 'VetoError'} (#${code})`,
-      code
-    );
-  }
-  return new TestnetError(raw.split('\n')[0]!.slice(0, 240));
 }
 
 /** Address the factory will deploy to, derived offline from (deployer, salt). */
@@ -154,117 +114,6 @@ export function deriveVaultContractId(deployer: string, salt: Uint8Array): strin
     })
   );
   return StrKey.encodeContract(Buffer.from(sha256(preimage.toXDR())));
-}
-
-async function fundWithFriendbot(address: string): Promise<void> {
-  const base = (
-    process.env.VETO_FRIENDBOT_URL ||
-    process.env.NEXT_PUBLIC_FRIENDBOT_URL ||
-    'https://friendbot.stellar.org'
-  ).replace(/\/+$/, '');
-  let last = '';
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt > 0) await sleep(1000 * attempt);
-    const res = await fetch(`${base}/?addr=${encodeURIComponent(address)}`, {
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (res.ok) return;
-    last = `HTTP ${res.status} ${(await res.text()).slice(0, 200)}`;
-    if (/already/i.test(last)) return;
-  }
-  throw new TestnetError(`Friendbot could not fund ${address.slice(0, 8)}...: ${last}`);
-}
-
-function dataKey(contractId: string, key: xdr.ScVal): xdr.LedgerKey {
-  return xdr.LedgerKey.contractData(
-    new xdr.LedgerKeyContractData({
-      contract: Address.fromString(contractId).toScAddress(),
-      key,
-      durability: xdr.ContractDataDurability.persistent,
-    })
-  );
-}
-
-function instanceKey(contractId: string): xdr.LedgerKey {
-  return dataKey(contractId, xdr.ScVal.scvLedgerKeyContractInstance());
-}
-
-async function contractExists(srv: rpc.Server, contractId: string): Promise<boolean> {
-  return (await srv.getLedgerEntries(instanceKey(contractId))).entries.length > 0;
-}
-
-async function buildTx(srv: rpc.Server, source: Keypair, op: xdr.Operation) {
-  return new TransactionBuilder(await srv.getAccount(source.publicKey()), {
-    fee: INCLUSION_FEE,
-    networkPassphrase: Networks.TESTNET,
-  })
-    .addOperation(op)
-    .setTimeout(60)
-    .build();
-}
-
-async function simulateAndSign(
-  srv: rpc.Server,
-  source: Keypair,
-  op: xdr.Operation,
-  enforceAuth = false
-) {
-  const tx = await buildTx(srv, source, op);
-  const sim = enforceAuth
-    ? await srv.simulateTransaction(tx, undefined, 'enforce')
-    : await srv.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) throw toTestnetError(sim);
-  const prepared = rpc.assembleTransaction(tx, sim).build();
-  prepared.sign(source);
-  return prepared;
-}
-
-async function readContract(
-  srv: rpc.Server,
-  contract: string,
-  fn: string,
-  args: xdr.ScVal[] = []
-): Promise<unknown> {
-  // Reads are only simulated, so any well-formed source account will do.
-  const tx = new TransactionBuilder(new Account(DEMO_MERCHANT, '0'), {
-    fee: INCLUSION_FEE,
-    networkPassphrase: Networks.TESTNET,
-  })
-    .addOperation(Operation.invokeContractFunction({ contract, function: fn, args }))
-    .setTimeout(60)
-    .build();
-  const sim = await srv.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) throw toTestnetError(sim);
-  return scValToNative(sim.result!.retval);
-}
-
-/** Sends a signed envelope and waits until a ledger includes it. Never reports an unconfirmed hash. */
-export async function submitAndConfirm(
-  signedXdr: string,
-  expected: 'SUCCESS' | 'FAILED' = 'SUCCESS'
-): Promise<SubmittedTx> {
-  const srv = server();
-  const tx = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET);
-  const sent = await srv.sendTransaction(tx);
-  // DUPLICATE is refused too: a merchant must not accept one payment twice.
-  if (sent.status !== 'PENDING') {
-    throw new TestnetError(`Stellar Testnet did not accept the transaction (${sent.status})`);
-  }
-  for (let i = 0; i < 30; i += 1) {
-    await sleep(1000);
-    const res = await srv.getTransaction(sent.hash);
-    if (res.status === 'NOT_FOUND') continue;
-    if (res.status !== expected) {
-      throw new TestnetError(`Transaction ${sent.hash} finished as ${res.status}`);
-    }
-    return {
-      txHash: sent.hash,
-      xdr: signedXdr,
-      result:
-        'returnValue' in res && res.returnValue ? scValToNative(res.returnValue) : undefined,
-    };
-  }
-  throw new TestnetError(`Transaction ${sent.hash} was not confirmed within 30 seconds`);
 }
 
 const locks = new Map<string, Promise<unknown>>();
@@ -292,30 +141,27 @@ function demoPasskey(vault: TestnetVault) {
 }
 
 /** The registered WebAuthn key, or null when this vault uses its built-in demo approval key. */
-function devicePasskey(vault: TestnetVault): Buffer | null {
+function devicePasskey(vault: AgentVault): Buffer | null {
   const given = Buffer.from((vault.passkeyPkHex ?? '').replace(/^0x/, ''), 'hex');
   return given.length === 65 && given[0] === 0x04 ? given : null;
 }
 
-export function usesDevicePasskey(vault: TestnetVault): boolean {
+export function usesDevicePasskey(vault: AgentVault): boolean {
   return devicePasskey(vault) !== null;
 }
 
-function policyScVal(policy: TestnetVaultPolicy): xdr.ScVal {
-  const entry = (key: string, val: xdr.ScVal) =>
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val });
-  return scvSortedMap([
-    entry('allowlist', xdr.ScVal.scvVec(policy.allowlist.map(addr))),
-    entry('daily_cap', i128(policy.dailyCap)),
-    entry('min_ledger_cooldown', xdr.ScVal.scvU32(policy.minLedgerCooldown)),
-    entry('min_sec_cooldown', xdr.ScVal.scvU64(BigInt(policy.minSecCooldown))),
-    entry('per_tx_cap', i128(policy.perTxCap)),
-    entry('require_risk_cosig', xdr.ScVal.scvBool(policy.requireRiskCosig)),
-  ]);
+/** The passkey a new vault is created with. */
+function initialPasskey(vault: AgentVault): Buffer {
+  const device = devicePasskey(vault);
+  if (device) return device;
+  if ('rootSigner' in vault) return demoPasskey(vault as TestnetVault).publicKey;
+  // Approvals have no limit, so the agent's machine must not be able to give them. Nobody keeps
+  // the private half of this key, which turns approvals off.
+  return createECDH('prime256v1').generateKeys();
 }
 
 function deployVaultOp(
-  vault: TestnetVault,
+  vault: AgentVault,
   factoryId: string,
   tag: string,
   salt: Uint8Array
@@ -328,10 +174,10 @@ function deployVaultOp(
       agent,
       xdr.ScVal.scvBytes(Buffer.from(salt)),
       xdr.ScVal.scvString(tag),
-      xdr.ScVal.scvBytes(Buffer.from(vault.rootSigner.getCommitment())),
+      xdr.ScVal.scvBytes(Buffer.from(vault.ownerCommitment)),
       agent,
       xdr.ScVal.scvBytes(Buffer.from(vault.riskSigner.getCommitment())),
-      xdr.ScVal.scvBytes(devicePasskey(vault) ?? demoPasskey(vault).publicKey),
+      xdr.ScVal.scvBytes(initialPasskey(vault)),
       addr(vault.verifierId),
       policyScVal(vault.policy),
     ],
@@ -342,7 +188,7 @@ function deployVaultOp(
  * Makes sure the vault exists on Testnet. Funds the agent and the vault address with
  * Friendbot, then deploys through the public factory. Returns null if it already existed.
  */
-export async function ensureVaultDeployed(vault: TestnetVault): Promise<SubmittedTx | null> {
+export async function ensureVaultDeployed(vault: AgentVault): Promise<SubmittedTx | null> {
   const srv = server();
   if (await contractExists(srv, vault.contractId)) return null;
 
@@ -370,13 +216,14 @@ export async function ensureVaultDeployed(vault: TestnetVault): Promise<Submitte
 }
 
 function transferOp(
-  vault: TestnetVault,
+  vault: AgentVault,
   payTo: string,
   amount: string,
+  asset: string,
   auth: xdr.SorobanAuthorizationEntry
 ): xdr.Operation {
   return Operation.invokeContractFunction({
-    contract: XLM_SAC,
+    contract: asset,
     function: 'transfer',
     args: [addr(vault.contractId), addr(payTo), i128(amount)],
     auth: [auth],
@@ -386,14 +233,16 @@ function transferOp(
 /** Builds the vault's authorization for one transfer. `riskSigData` null means "no AI co-signature". */
 async function prepareAuthorization(
   srv: rpc.Server,
-  vault: TestnetVault,
+  vault: AgentVault,
   payTo: string,
-  amount: string
+  amount: string,
+  asset: string,
+  ttlLedgers: number
 ) {
   const invocation = new xdr.SorobanAuthorizedInvocation({
     function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
       new xdr.InvokeContractArgs({
-        contractAddress: Address.fromString(XLM_SAC).toScAddress(),
+        contractAddress: Address.fromString(asset).toScAddress(),
         functionName: 'transfer',
         args: [addr(vault.contractId), addr(payTo), i128(amount)],
       })
@@ -403,7 +252,7 @@ async function prepareAuthorization(
   const nonceBytes = randomBytes(8);
   nonceBytes[0]! &= 0x7f;
   const nonce = xdr.Int64.fromString(nonceBytes.readBigInt64BE().toString());
-  const signatureExpirationLedger = (await srv.getLatestLedger()).sequence + AUTH_TTL_LEDGERS;
+  const signatureExpirationLedger = (await srv.getLatestLedger()).sequence + ttlLedgers;
   const preimage = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(
     new xdr.HashIdPreimageSorobanAuthorization({
       networkId: Buffer.from(sha256(Networks.TESTNET)),
@@ -479,22 +328,51 @@ export type GuardedCoSigner = (digest: Uint8Array) => Promise<Uint8Array | null>
  * Returns null when the guard withheld its co-signature.
  */
 export async function prepareVaultPayment(
-  vault: TestnetVault,
+  vault: AgentVault,
   payTo: string,
   amount: string,
-  coSign: GuardedCoSigner
+  coSign: GuardedCoSigner,
+  opts: {
+    asset?: string;
+    maxTimeoutSeconds?: number;
+    /** The merchant's facilitator sends the payment and pays the network fee. */
+    feesSponsored?: boolean;
+  } = {}
 ): Promise<{ xdr: string } | null> {
   const srv = server();
-  const { digest, toEntry } = await prepareAuthorization(srv, vault, payTo, amount);
+  const asset = opts.asset ?? XLM_SAC;
+  // An x402 facilitator refuses a signature that outlives the merchant's own time limit.
+  const ttl = Math.min(
+    Math.max(2, Math.floor((opts.maxTimeoutSeconds ?? 60) / LEDGER_SECONDS)),
+    AUTH_TTL_LEDGERS
+  );
+  const { digest, toEntry } = await prepareAuthorization(srv, vault, payTo, amount, asset, ttl);
   const riskSigData = await coSign(digest);
   if (!riskSigData) return null;
-  const tx = await simulateAndSign(
-    srv,
-    vault.agentKeypair,
-    transferOp(vault, payTo, amount, toEntry(riskSigData)),
-    true
-  );
-  return { xdr: tx.toXDR() };
+  const sign = async () => {
+    const tx = await simulateTx(
+      srv,
+      vault.agentKeypair,
+      transferOp(vault, payTo, amount, asset, toEntry(riskSigData)),
+      true
+    );
+    // A facilitator needs only the vault's authorization and refuses a signed envelope. Without
+    // a facilitator, the merchant broadcasts this very transaction, and the agent pays the fee.
+    if (!opts.feesSponsored) tx.sign(vault.agentKeypair);
+    return tx.toXDR();
+  };
+  try {
+    return { xdr: await sign() };
+  } catch (err) {
+    // With sub-budgets, the vault counts new deposits only after somebody has them measured.
+    const reserved =
+      err instanceof TestnetError && err.contractCode === VETO_ERROR_CODES.SubBudgetCapExceeded;
+    if (!reserved) throw err;
+    const available = await readContract(srv, vault.contractId, 'refresh_available', [addr(asset)]);
+    if (BigInt(available as bigint) < BigInt(amount)) throw err;
+    await invoke(vault, vault.contractId, 'refresh_available', [addr(asset)]);
+    return { xdr: await sign() };
+  }
 }
 
 /**
@@ -508,14 +386,21 @@ export async function submitBypassAttempt(
   coSign: GuardedCoSigner
 ): Promise<SubmittedTx> {
   const srv = server();
-  const { digest, toEntry } = await prepareAuthorization(srv, vault, payTo, amount);
+  const { digest, toEntry } = await prepareAuthorization(
+    srv,
+    vault,
+    payTo,
+    amount,
+    XLM_SAC,
+    AUTH_TTL_LEDGERS
+  );
   const riskSigData = await coSign(digest);
   if (!riskSigData) throw new TestnetError('VetoGuard did not co-sign the reference payment');
 
   const reference = await buildTx(
     srv,
     vault.agentKeypair,
-    transferOp(vault, payTo, amount, toEntry(riskSigData))
+    transferOp(vault, payTo, amount, XLM_SAC, toEntry(riskSigData))
   );
   // A payment made seconds ago can still be in cooldown, which would hide the real reason.
   const sim = await waitOutCooldown(async () => {
@@ -527,7 +412,7 @@ export async function submitBypassAttempt(
   const raw = await buildTx(
     srv,
     vault.agentKeypair,
-    transferOp(vault, payTo, amount, toEntry(null))
+    transferOp(vault, payTo, amount, XLM_SAC, toEntry(null))
   );
   const tx = rpc.assembleTransaction(raw, sim).build();
   tx.sign(vault.agentKeypair);
@@ -566,22 +451,20 @@ export async function submitKillSwitch(
   return { ...(await submitAndConfirm(tx.toXDR())), sigData };
 }
 
-/**
- * Derives a vault (address and all keys) from one seed. Nothing is sent to the network:
- * the same seed always gives the same vault, so any process holding it can resume.
- */
-export function openTestnetVault(opts: {
+interface OpenVaultOptions {
   seed: string;
   policy?: Partial<PolicyConfigInput>;
   passkeyPkHex?: string;
   factoryId?: string;
   verifierId?: string;
-}): TestnetVault {
+}
+
+function deriveAgentSide(opts: OpenVaultOptions, saltSuffix = '') {
   const derive = (purpose: string) => sha256(`${opts.seed}:${purpose}`);
   const agentKeypair = Keypair.fromRawEd25519Seed(Buffer.from(derive('agent')));
   const factoryId = opts.factoryId ?? TESTNET_FACTORY_ID;
   // A vault keeps the contract code it was created with, so a new factory means a new address.
-  const salt = derive(`salt:${factoryId}`);
+  const salt = derive(`salt:${factoryId}${saltSuffix}`);
   const policy = validatePolicyConfig({
     perTxCap: '10000000',
     dailyCap: '50000000',
@@ -597,7 +480,6 @@ export function openTestnetVault(opts: {
     factoryId,
     verifierId: opts.verifierId ?? TESTNET_VERIFIER_ID,
     agentKeypair,
-    rootSigner: MldsaSigner.fromSeed('ML-DSA-65', derive('root')),
     riskSigner: MldsaSigner.fromSeed('ML-DSA-44', derive('risk')),
     passkeyPkHex: opts.passkeyPkHex,
     policy: {
@@ -608,24 +490,44 @@ export function openTestnetVault(opts: {
   };
 }
 
-export function explorerTxUrl(txHash: string): string {
-  return `https://stellar.expert/explorer/testnet/tx/${txHash}`;
+/**
+ * Derives a demo vault (address and all keys, including the owner's) from one seed. Nothing is
+ * sent to the network: the vault is created by `ensureVaultDeployed` or its first payment.
+ * Whoever has the seed controls everything, so use `openAgentVault` on an agent's machine.
+ */
+export function openTestnetVault(opts: OpenVaultOptions): TestnetVault {
+  const rootSigner = MldsaSigner.fromSeed('ML-DSA-65', sha256(`${opts.seed}:root`));
+  return { ...deriveAgentSide(opts), rootSigner, ownerCommitment: rootSigner.getCommitment() };
+}
+
+/**
+ * Opens an agent's vault without its owner key. `ownerPublicKey` comes from `VaultOwner`, which
+ * runs somewhere else, for example in the owner's browser. The vault address depends on it.
+ *
+ * Without `ownerPublicKey` the vault gets an owner key that nobody keeps: its merchants and
+ * limits can then never change.
+ */
+export function openAgentVault(opts: OpenVaultOptions & { ownerPublicKey?: string }): AgentVault {
+  if (!opts.ownerPublicKey) {
+    return {
+      ...deriveAgentSide(opts, ':no-owner'),
+      ownerCommitment: MldsaSigner.generate('ML-DSA-65').getCommitment(),
+    };
+  }
+  const hex = opts.ownerPublicKey.trim().toLowerCase().replace(/^0x/, '');
+  if (!/^0[23][0-9a-f]{64}$/.test(hex)) {
+    throw new Error(
+      'Invalid owner public key: expected 66 hexadecimal characters that start with 02 or 03'
+    );
+  }
+  const ownerCommitment = new Uint8Array(Buffer.from(hex, 'hex'));
+  parseKeyCommitment(ownerCommitment);
+  return { ...deriveAgentSide(opts, `:owner:${hex}`), ownerCommitment };
 }
 
 // ---------------------------------------------------------------------------
 // Reading vault state from the ledger
 // ---------------------------------------------------------------------------
-
-export interface TestnetVaultSnapshot {
-  contractId: string;
-  policy: TestnetVaultPolicy;
-  quantumLockdown: boolean;
-  sweepTarget?: string;
-  agentAddress: string;
-  paymentCount: number;
-  spentInWindow: string;
-  nextEscalationId: number;
-}
 
 export interface TestnetSubBudget {
   subId: string;
@@ -643,55 +545,6 @@ export interface TestnetEscalation {
   reason: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
 }
-
-/** Reads a vault straight from the ledger. Returns null if no contract exists at the address. */
-export async function readTestnetVault(contractId: string): Promise<TestnetVaultSnapshot | null> {
-  const { entries } = await server().getLedgerEntries(instanceKey(contractId));
-  const entry = entries[0]?.val;
-  if (!entry) return null;
-  const value = entry.type === 'contractData' ? entry.contractData.val : undefined;
-  const storage = new Map<string, any>();
-  if (value?.type === 'scvContractInstance') {
-    for (const { key, val } of value.instance.storage ?? []) {
-      const name: unknown = scValToNative(key);
-      if (Array.isArray(name)) storage.set(String(name[0]), scValToNative(val));
-    }
-  }
-  const state = storage.get('State');
-  const policy = storage.get('Policy');
-  if (!state || !policy) {
-    throw new TestnetError(`${contractId} exists on Testnet but is not a Veto402 vault`);
-  }
-  return {
-    contractId,
-    policy: {
-      perTxCap: String(policy.per_tx_cap),
-      dailyCap: String(policy.daily_cap),
-      minLedgerCooldown: Number(policy.min_ledger_cooldown),
-      minSecCooldown: Number(policy.min_sec_cooldown),
-      allowlist: policy.allowlist.map(String),
-      requireRiskCosig: Boolean(policy.require_risk_cosig),
-    },
-    quantumLockdown: Boolean(state.quantum_lockdown),
-    sweepTarget: state.sweep_target ? String(state.sweep_target) : undefined,
-    agentAddress: String(state.ai_agent_key),
-    paymentCount: Number(storage.get('TxCount') ?? 0),
-    spentInWindow: String(state.window_spent),
-    nextEscalationId: Number(storage.get('NextEscalationId') ?? 1),
-  };
-}
-
-async function readEntries(contractId: string, keys: xdr.ScVal[]): Promise<any[]> {
-  if (keys.length === 0) return [];
-  const { entries } = await server().getLedgerEntries(
-    ...keys.map((key) => dataKey(contractId, key))
-  );
-  return entries.flatMap(({ val }) =>
-    val.type === 'contractData' ? [scValToNative(val.contractData.val)] : []
-  );
-}
-
-const u64 = (value: string | number | bigint) => xdr.ScVal.scvU64(BigInt(value));
 
 export async function readSubBudgets(
   contractId: string,
@@ -779,43 +632,12 @@ export async function readAgentHistory(agentAddress: string): Promise<TestnetOpe
     .reverse();
 }
 
-export async function isConfirmedOnTestnet(txHash: string): Promise<boolean> {
-  return (await server().getTransaction(txHash)).status === 'SUCCESS';
-}
-
-export interface TransferDetails {
-  txHash: string;
-  asset: string;
-  from: string;
-  to: string;
-  amount: bigint;
-}
-
-/** Decodes a signed envelope if it is exactly one token `transfer` call; otherwise null. */
-export function parseTransferEnvelope(signedXdr: string): TransferDetails | null {
-  const tx = TransactionBuilder.fromXDR(signedXdr, Networks.TESTNET);
-  const op = tx.operations[0];
-  if (tx.operations.length !== 1 || op?.type !== 'invokeHostFunction') return null;
-  if (op.func.type !== 'hostFunctionTypeInvokeContract') return null;
-  const call = op.func.invokeContract;
-  if (call.functionName.toString() !== 'transfer' || call.args.length !== 3) return null;
-  const [from, to, amount] = call.args.map((arg) => scValToNative(arg));
-  if (typeof amount !== 'bigint') return null;
-  return {
-    txHash: Buffer.from(tx.hash()).toString('hex'),
-    asset: Address.fromScAddress(call.contractAddress).toString(),
-    from: String(from),
-    to: String(to),
-    amount,
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Human approval (Tier 1 passkey)
 // ---------------------------------------------------------------------------
 
 async function invoke(
-  vault: TestnetVault,
+  vault: AgentVault,
   contract: string,
   fn: string,
   args: xdr.ScVal[]

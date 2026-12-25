@@ -23,6 +23,17 @@ pub struct VaultPolicyConfig {
 }
 
 /// Per-agent CAP-84 `W...` muxed sub-budget ledger record.
+/// Limits and 24-hour usage of one asset. XLM keeps its limits in `VaultPolicyConfig` and its
+/// usage in `VaultState`; every other asset has its own record and is refused without one.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AssetBudget {
+    pub per_tx_cap: i128,
+    pub daily_cap: i128,
+    pub window_start_ts: u64,
+    pub window_spent: i128,
+}
+
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SubBudget {

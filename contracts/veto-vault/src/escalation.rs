@@ -5,6 +5,7 @@ use veto_types::{
 
 use crate::auth;
 use crate::events::{EscalationCancelled, EscalationExecuted, EscalationProposed};
+use crate::policy;
 use crate::storage;
 use crate::types::{EscalationApprovalPreimage, ESCALATION_DOMAIN};
 use crate::webauthn;
@@ -133,6 +134,9 @@ pub fn approve_escalation(
         &proposal.merchant,
         &proposal.amount,
     );
+    if reserved > 0 {
+        policy::refresh_available(env, &proposal.asset);
+    }
 
     EscalationExecuted {
         tx_id,

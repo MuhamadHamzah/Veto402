@@ -703,7 +703,7 @@ test.describe('Tier 1 — Contracts, Toolchain & Soroban Protocol 30 (F1-F6) @ti
     runCargoTest(['test', '--workspace'], env.workspaceRoot);
   });
 
-  test('[T1-F6-06] veto-types VetoError enum codes (3000..=3018, 4001..=4006, 4100..=4121, 4201..=4205) match compiled Wasm ABIs @tier1', () => {
+  test('[T1-F6-06] veto-types VetoError enum codes (3000..=3018, 4001..=4006, 4100..=4122, 4201..=4205) match compiled Wasm ABIs @tier1', () => {
     const env = getEnvConfig();
     const verifierAbi = inspectWasmInterface(resolveWasmArtifact('veto_mldsa_verifier', env.workspaceRoot));
     const vaultAbi = inspectWasmInterface(resolveWasmArtifact('veto_vault', env.workspaceRoot));
@@ -725,6 +725,7 @@ test.describe('Tier 1 — Contracts, Toolchain & Soroban Protocol 30 (F1-F6) @ti
     expect(vaultAbi.vetoErrors.get('VelocityCooldownActive')).toBe(4108);
     expect(vaultAbi.vetoErrors.get('SubBudgetCapExceeded')).toBe(4117);
     expect(vaultAbi.vetoErrors.get('InvalidSignerConfig')).toBe(4121);
+    expect(vaultAbi.vetoErrors.get('AssetNotAllowed')).toBe(4122);
 
     expect(factoryAbi.vetoErrors.get('UnauthorizedFactoryAdmin')).toBe(4201);
     expect(factoryAbi.vetoErrors.get('UnknownExecutableTag')).toBe(4202);
