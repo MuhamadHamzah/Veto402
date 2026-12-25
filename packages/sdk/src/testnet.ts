@@ -43,13 +43,13 @@ export const DEMO_MERCHANT =
   'GBTUYIKZIZUJBEVT2HBRQ46CNKGWVAD5L7E5GMAENLE7B425EUM6U7US';
 
 /** Public Veto402 contracts on Testnet. */
-export const TESTNET_FACTORY_ID = 'CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL';
+export const TESTNET_FACTORY_ID = 'CBGJO36HRMKWVLESLPEOVKO7GPBTUV7G3RFG6Z25S5QK2GWERSF4WG3D';
 export const TESTNET_VERIFIER_ID = 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC';
 
 /** SHA-256 of the contract code already uploaded to Testnet. */
 export const TESTNET_WASM_HASHES = {
-  VAULT_V1: '12031c8cf7d022b2bce84a3d5fda187c41867f8623b2a2fb60124fca4e3ec578',
-  VAULT_V2: '657d89b13afd8b12f8fa949d4a653093331e4f0d3d93223d68152d0f46b79ab8',
+  VAULT_V1: '9d734b227b34f6cc86da504f8d56177ca5fb68780e163bd7304946cb8e8502af',
+  VAULT_V2: '68cef78e44ccea36f37ff0ed1b4f7497181a08c85585f6d2bc40076c986a8bc9',
   FACTORY: '79b1a15f9ba1fc9349c68b12f0fd0502e3418abcf48804d0aa72408abe2cfa67',
 } as const;
 
@@ -579,7 +579,9 @@ export function openTestnetVault(opts: {
 }): TestnetVault {
   const derive = (purpose: string) => sha256(`${opts.seed}:${purpose}`);
   const agentKeypair = Keypair.fromRawEd25519Seed(Buffer.from(derive('agent')));
-  const salt = derive('salt');
+  const factoryId = opts.factoryId ?? TESTNET_FACTORY_ID;
+  // A vault keeps the contract code it was created with, so a new factory means a new address.
+  const salt = derive(`salt:${factoryId}`);
   const policy = validatePolicyConfig({
     perTxCap: '10000000',
     dailyCap: '50000000',
@@ -592,7 +594,7 @@ export function openTestnetVault(opts: {
   return {
     contractId: deriveVaultContractId(agentKeypair.publicKey(), salt),
     salt,
-    factoryId: opts.factoryId ?? TESTNET_FACTORY_ID,
+    factoryId,
     verifierId: opts.verifierId ?? TESTNET_VERIFIER_ID,
     agentKeypair,
     rootSigner: MldsaSigner.fromSeed('ML-DSA-65', derive('root')),
@@ -908,7 +910,8 @@ function signWithDemoPasskey(vault: TestnetVault, digest: Uint8Array): PasskeyAs
 }
 
 /**
- * Approves and pays an escalated request. The vault verifies the passkey signature itself.
+ * Approves and pays an escalated request. The vault itself verifies two signatures: the person's
+ * passkey, and the risk guard's ML-DSA-44 key, because a passkey alone is not quantum-safe.
  * Vaults created without a device passkey are approved with their built-in demo key.
  */
 export async function submitEscalationApproval(
@@ -919,9 +922,9 @@ export async function submitEscalationApproval(
   if (usesDevicePasskey(vault) && !assertion) {
     throw new TestnetError('This vault needs a signature from the passkey it was created with');
   }
-  const signed = usesDevicePasskey(vault)
-    ? assertion!
-    : signWithDemoPasskey(vault, await getEscalationDigest(vault, id));
+  const digest = new Uint8Array(await getEscalationDigest(vault, id));
+  const signed = usesDevicePasskey(vault) ? assertion! : signWithDemoPasskey(vault, digest);
+  const riskSigData = vault.riskSigner.signSigData(digest, DOMAIN_CONTEXTS.RISK_OK);
   const entry = (key: string, bytes: Uint8Array) =>
     new xdr.ScMapEntry({
       key: xdr.ScVal.scvSymbol(key),
@@ -935,6 +938,7 @@ export async function submitEscalationApproval(
   return invoke(vault, vault.contractId, 'approve_escalation', [
     u64(id),
     xdr.ScVal.scvBytes(Buffer.from(sigData.toXDR())),
+    xdr.ScVal.scvBytes(Buffer.from(riskSigData)),
   ]);
 }
 

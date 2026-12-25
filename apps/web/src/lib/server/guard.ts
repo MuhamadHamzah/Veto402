@@ -35,11 +35,7 @@ export async function getSharedGuardClient(): Promise<VetoGuardClient> {
     g.__vetoGuardCache.modelMtimeMs !== modelMtimeMs
   ) {
     const client = new VetoGuardClient({ artifactsDir });
-    const warmupPromise = (async () => {
-      await client.warmup();
-      // Execute dummy inference so ORT memory arena & JIT are fully warmed before real requests
-      await client.checkRisk({ intent: 'warmup', payload: {} });
-    })();
+    const warmupPromise = client.warmup();
     g.__vetoGuardCache = {
       artifactsDir,
       modelMtimeMs,
@@ -106,7 +102,10 @@ async function tryExternalByokCheck(args: {
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        await res.body?.cancel();
+        return null;
+      }
       const body = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
       };
@@ -135,7 +134,10 @@ async function tryExternalByokCheck(args: {
           signal: AbortSignal.timeout(timeoutMs),
         }
       );
-      if (!res.ok) return null;
+      if (!res.ok) {
+        await res.body?.cancel();
+        return null;
+      }
       const body = (await res.json()) as {
         candidates?: Array<{
           content?: { parts?: Array<{ text?: string }> };
@@ -159,7 +161,10 @@ async function tryExternalByokCheck(args: {
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        await res.body?.cancel();
+        return null;
+      }
       const body = (await res.json()) as { response?: string };
       rawText = body.response ?? '';
     }

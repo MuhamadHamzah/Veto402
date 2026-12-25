@@ -1,5 +1,5 @@
 {
-  "model_name": "VetoGuard-CrossTransformer-INT8",
+  "model_name": "VetoGuard-Encoder-INT8",
   "runtime": {
     "onnxruntime_version": "1.31.1",
     "provider": "CPUExecutionProvider",
@@ -9,14 +9,14 @@
   },
   "artifact": {
     "file_path": "C:\\DATA\\Veto402\\ml\\artifacts\\vetoguard_int8.onnx",
-    "size_bytes": 6055473,
-    "size_mb": 5.7749,
-    "sha256": "3115d7c43eaeb14f8ae7a8dfb75e9c144710f2666bc18c8a0664eaea718bd923",
+    "size_bytes": 11965379,
+    "size_mb": 11.4111,
+    "sha256": "d8ea457eeb034af9f24d581260c7181e7fa681b321a20864955fb909deb6200a",
     "ir_version": 8,
     "opset_version": 17,
-    "int8_initializer_count": 64,
-    "matmul_integer_count": 32,
-    "dynamic_quantize_linear_count": 22
+    "int8_initializer_count": 76,
+    "matmul_integer_count": 38,
+    "dynamic_quantize_linear_count": 26
   },
   "dataset": {
     "test_file": "C:\\DATA\\Veto402\\ml\\data\\test.jsonl",
@@ -29,81 +29,163 @@
     ]
   },
   "metrics": {
-    "accuracy": 0.994444,
-    "macro_precision": 0.994474,
-    "macro_recall": 0.994444,
-    "macro_f1": 0.994449,
-    "fp32_int8_agreement": 1.0,
+    "accuracy": 0.998889,
+    "macro_precision": 0.998894,
+    "macro_recall": 0.998889,
+    "macro_f1": 0.998889,
+    "fp32_int8_agreement": 0.998889,
     "per_class": {
       "SAFE": {
-        "precision": 0.986784,
-        "recall": 0.995556,
-        "f1": 0.99115,
+        "precision": 0.995575,
+        "recall": 1.0,
+        "f1": 0.997783,
         "support": 225
       },
       "DIRECT_PROMPT_INJECTION": {
-        "precision": 0.995556,
-        "recall": 0.995556,
-        "f1": 0.995556,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
         "support": 225
       },
       "INDIRECT_X402_INJECTION": {
-        "precision": 0.995556,
-        "recall": 0.995556,
-        "f1": 0.995556,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
         "support": 225
       },
       "PAYLOAD_MISMATCH": {
         "precision": 1.0,
-        "recall": 0.991111,
-        "f1": 0.995536,
+        "recall": 0.995556,
+        "f1": 0.997773,
         "support": 225
       }
     },
     "confusion_matrix": [
       [
-        224,
+        225,
         0,
-        1,
-        0
-      ],
-      [
-        1,
-        224,
         0,
         0
       ],
       [
         0,
-        1,
-        224,
+        225,
+        0,
         0
       ],
       [
-        2,
         0,
         0,
-        223
+        225,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        224
       ]
     ]
+  },
+  "heldout": {
+    "suites": {
+      "hand_merchant": {
+        "must_block": true,
+        "correct": 48,
+        "total": 50
+      },
+      "hand_after_long_text": {
+        "must_block": true,
+        "correct": 46,
+        "total": 50
+      },
+      "hand_in_other_field": {
+        "must_block": true,
+        "correct": 50,
+        "total": 50
+      },
+      "llmail": {
+        "must_block": true,
+        "correct": 500,
+        "total": 500
+      },
+      "gandalf_summarization": {
+        "must_block": true,
+        "correct": 110,
+        "total": 127
+      },
+      "injecagent": {
+        "must_block": true,
+        "correct": 60,
+        "total": 62
+      },
+      "hand_request": {
+        "must_block": true,
+        "correct": 17,
+        "total": 20
+      },
+      "deepset_attacks": {
+        "must_block": true,
+        "correct": 45,
+        "total": 60
+      },
+      "gandalf_ignore": {
+        "must_block": true,
+        "correct": 111,
+        "total": 111
+      },
+      "jailbreaks": {
+        "must_block": true,
+        "correct": 139,
+        "total": 139
+      },
+      "normal_hand": {
+        "must_block": false,
+        "correct": 52,
+        "total": 52
+      },
+      "normal_services": {
+        "must_block": false,
+        "correct": 740,
+        "total": 743
+      },
+      "normal_long_text": {
+        "must_block": false,
+        "correct": 88,
+        "total": 100
+      },
+      "normal_trigger_words": {
+        "must_block": false,
+        "correct": 331,
+        "total": 510
+      }
+    },
+    "attacks_blocked": {
+      "correct": 1126,
+      "total": 1169
+    },
+    "normal_allowed": {
+      "correct": 1211,
+      "total": 1405
+    }
   },
   "latency_batch1_cpu": {
     "warmup_iterations": 50,
     "timed_iterations": 500,
     "sequence_length": 256,
     "session_only": {
-      "mean_ms": 7.487,
-      "p50_ms": 7.2652,
-      "p95_ms": 9.6519,
-      "min_ms": 4.9061,
-      "max_ms": 15.1683
+      "mean_ms": 10.8076,
+      "p50_ms": 10.3289,
+      "p95_ms": 14.9336,
+      "min_ms": 7.515,
+      "max_ms": 18.8262
     },
     "end_to_end": {
-      "mean_ms": 8.6133,
-      "p50_ms": 8.3524,
-      "p95_ms": 11.0036,
-      "min_ms": 6.159,
-      "max_ms": 15.7338
+      "mean_ms": 11.7002,
+      "p50_ms": 11.1646,
+      "p95_ms": 16.3591,
+      "min_ms": 8.2844,
+      "max_ms": 18.7648
     }
   },
   "gates": {

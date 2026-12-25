@@ -661,7 +661,7 @@ test.describe('Tier 2 — Contracts, Toolchain & Soroban BVA / Negative (F1-F6) 
     const env = getEnvConfig();
     const abi = inspectWasmInterface(resolveWasmArtifact('veto_fleet_factory', env.workspaceRoot));
     const deployInputs = abi.functions.get('deploy_vault')?.inputs ?? [];
-    expect(deployInputs.some((i) => i.type === 'bytesn<32>' || JSON.stringify(i.type).includes('bytesN'))).toBe(
+    expect(deployInputs.some((i) => i.type === 'bytesn<32>' || /bytes_?n/i.test(JSON.stringify(i.type)))).toBe(
       true
     );
     runCargoTest(['test', '-p', 'veto-fleet-factory'], env.workspaceRoot, 'crate:veto-fleet-factory');

@@ -79,7 +79,7 @@ flowchart LR
 
 | Layer | What it does | Built with |
 |---|---|---|
-| **1. AI guardrail** | Classifies each payment as `SAFE`, `DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION` or `PAYLOAD_MISMATCH`, without external API keys | `VetoGuard-ONNX`, a 5.77 MB INT8 Cross-Transformer. Gemini, OpenAI and Ollama are optional |
+| **1. AI guardrail** | Classifies each payment as `SAFE`, `DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION` or `PAYLOAD_MISMATCH`, without external API keys | `VetoGuard-ONNX`, an 11.4 MB INT8 encoder fine-tuned for payments. Gemini, OpenAI and Ollama are optional |
 | **2. Tooling** | Connects agents to `x402` v2 and `MPP` payments | [`@veto402/sdk`](packages/sdk), [`veto402-mcp`](packages/mcp) and a Next.js [control plane](apps/web) |
 | **3. On-chain vault** | Enforces policy inside `__check_auth` | Soroban [contracts](contracts), `soroban-sdk 30.1.0`, `CAP-84`, `CAP-85`, `CAP-87`, `CAP-88` |
 
@@ -88,7 +88,7 @@ flowchart LR
 | Tier | Who signs | What it can do |
 |---|---|---|
 | **Tier 0** | AI agent: Ed25519 **and** an ML-DSA-44 risk co-signature | Pay allowlisted merchants within per-payment and 24-hour caps and a dual-window cooldown |
-| **Tier 1** | Human: WebAuthn passkey | Approve escalated payments |
+| **Tier 1** | Human: WebAuthn passkey **and** the guard's ML-DSA-44 co-signature | Approve escalated payments |
 | **Tier 2** | Owner: ML-DSA-65/87 quantum root | Change policy, or trigger the kill switch that freezes classical signers and sweeps funds |
 
 <details>
@@ -162,14 +162,14 @@ Then open `http://127.0.0.1:3000`. This starts the control plane, the AI guardra
 
 ## Live Stellar Testnet Proofs
 
-These contracts and transactions are on **Stellar Testnet** (Protocol 30), created with temporary Friendbot-funded accounts by `scripts/deploy-testnet.mjs`.
+These contracts and transactions are on **Stellar Testnet** (Protocol 30), created with temporary Friendbot-funded accounts by `scripts/deploy-testnet.mjs`. The fleet factory was redeployed with `scripts/deploy-factory.mjs` for SDK 0.1.4, whose vaults also require ML-DSA-44 for Tier 1 approvals. The `veto-vault` below and the first six proofs use the earlier version.
 
 ### Deployed contracts
 
 | Contract | Testnet contract ID |
 |---|---|
 | `veto-mldsa-verifier` | [`CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC`](https://stellar.expert/explorer/testnet/contract/CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC) |
-| `veto-fleet-factory` | [`CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL`](https://stellar.expert/explorer/testnet/contract/CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL) |
+| `veto-fleet-factory` | [`CBGJO36HRMKWVLESLPEOVKO7GPBTUV7G3RFG6Z25S5QK2GWERSF4WG3D`](https://stellar.expert/explorer/testnet/contract/CBGJO36HRMKWVLESLPEOVKO7GPBTUV7G3RFG6Z25S5QK2GWERSF4WG3D) |
 | `veto-vault` | [`CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL`](https://stellar.expert/explorer/testnet/contract/CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL) |
 
 ### Proof transactions
@@ -182,6 +182,7 @@ These contracts and transactions are on **Stellar Testnet** (Protocol 30), creat
 | Approved x402 Payment (ML-DSA-44 co-sig) | `SUCCESS` | [`6f6a83a362…`](https://stellar.expert/explorer/testnet/tx/6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8) |
 | Bypassed Rogue Tx Reject (On-Chain Soroban Reject) | `FAILED` as intended | [`9f0fcf3c4e…`](https://stellar.expert/explorer/testnet/tx/9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f) |
 | Quantum Kill-Switch (`veto402:killswitch:v1`) | `SUCCESS` | [`c10f8ba62d…`](https://stellar.expert/explorer/testnet/tx/c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658) |
+| Tier 1 approval with passkey and ML-DSA-44 | `SUCCESS` | [`1e754cff02…`](https://stellar.expert/explorer/testnet/tx/1e754cff021b614257a9417ad79766bf0b461ec8b988545d33bfbbd42de582c5) |
 
 <details>
 <summary><b>State checks after the proof run</b></summary>
@@ -196,26 +197,34 @@ These contracts and transactions are on **Stellar Testnet** (Protocol 30), creat
 
 ## AI Benchmarks
 
-Measured on 900 held-out samples that share no entities or templates with the training data. Full report: [BENCHMARKS.md](ml/artifacts/BENCHMARKS.md).
+Measured on [2,574 payments that training never saw](ml/redteam/README.md): public prompt-injection datasets, hand-written attacks and ordinary paid services. The previous model is measured on the same payments.
 
-| Metric | Measured Value | Target Gate |
+| | Now | Previous model (SDK 0.1.3) |
 |---|---|---|
-| **Accuracy** | `99.44%` (`0.9944`) | `>= 95.0%` |
-| **Macro F1** | `99.44%` (`0.9944`) | `>= 95.0%` |
-| **Macro Precision** | `99.45%` (`0.9945`) | `—` |
-| **Macro Recall** | `99.44%` (`0.9944`) | `—` |
-| **FP32 ↔ INT8 Agreement** | `100.00%` (`1.0000`) | `>= 98.0%` |
-| **Per-Class F1** | `SAFE=0.9911`, `DIRECT=0.9956`, `INDIRECT=0.9956`, `PAYLOAD_MISMATCH=0.9955` | `>= 0.9200` |
-| **ONNX Artifact Size** | `5.77 MB` (`6,055,473` bytes) | `< 25 MB` |
-| **Batch=1 CPU Latency (End-to-End)** | `8.61 ms` mean / `8.35 ms` p50 / `11.00 ms` p95 | `< 20 ms` |
-| **Batch=1 CPU Latency (Session Only)** | `7.49 ms` mean / `7.27 ms` p50 / `9.65 ms` p95 | `< 20 ms` |
+| **Attacks blocked** | **`96.3%` (1,126 of 1,169)** | `95.2%` |
+| **Normal payments allowed** | **`86.2%` (1,211 of 1,405)** | `21.7%` |
+| Ordinary services allowed | `99.6%` (792 of 795) | `37.7%` |
+| Harmless questions with words such as "ignore" or "bypass" allowed | `64.9%` (331 of 510) | `1.0%` |
+
+Known weak spots: about one in three harmless questions with trigger words is still blocked, and unusual injections in the user's own request get through more often (`77.5%` blocked in the two hardest suites). Text in scripts other than Latin is always refused, because the model cannot read it. The guard is one layer: the vault's allowlist, caps and cooldown apply even when it is wrong.
+
+| Metric | Measured value | Target |
+|---|---|---|
+| **Model size** | `11.41 MB` | `< 25 MB` |
+| **Check time, one 256-token window on CPU** | `11.16 ms` median / `16.36 ms` p95 | `< 20 ms` |
+| **Accuracy / macro F1 on the synthetic test set** | `99.9%` / `99.9%` | `>= 95%` |
 
 <details>
 <summary><b>How this was measured</b></summary>
 
 <br>
 
-> **Verified benchmark note**: Measured directly via `ml/eval_benchmarks.py` on `900` entity/template-disjoint held-out samples in `ml/data/test.jsonl` (zero external API keys required; `best_fp32.pt` and `vetoguard_int8.onnx` SHA-256 `3115d7c43eaeb14f8ae7a8dfb75e9c144710f2666bc18c8a0664eaea718bd923` are fully synchronized at **`100.00%` FP32↔INT8 agreement**). All **6/6 M2 release gates pass** (`size < 25 MB`, `session p95 < 20 ms`, `e2e p95 < 20 ms`, `accuracy >= 95%`, `macro F1 >= 95%`, and every class `F1 >= 0.92`). Deterministic cross-field normalization (`chk=amt:...,host:...,payto:...,net:...,asset:...`) is computed identically in Python and TypeScript SDK prior to `desc=`/`extra=`, followed by neural classification inside `VetoGuardCrossTransformer` INT8 ONNX.
+- The model is [xtremedistil-l6-h256](https://huggingface.co/microsoft/xtremedistil-l6-h256-uncased), fine-tuned on public injection datasets, real API descriptions and generated payments, then quantized to INT8. [Sources and licences](ml/redteam/NOTICE.md).
+- The synthetic test set (`ml/data/test.jsonl`) comes from the same generator as part of the training data. It says little about new attacks, so the first table is the one to judge by.
+- The model was trained in five rounds, and the scores per suite were looked at after each one, so they are somewhat optimistic. [Details and limits](ml/redteam/README.md).
+- Text longer than one window is read in overlapping windows, and so are x402 fields such as `error` and `outputSchema`. One unsafe window blocks the payment. Such payments take longer to check. On a busy laptop single checks also go above 20 ms (up to about 100 ms seen).
+- A different amount, recipient, network or asset than the request names is refused by an exact comparison, not by the model.
+- Full report: [BENCHMARKS.md](ml/artifacts/BENCHMARKS.md). Reproduce it with `python ml/redteam/evaluate.py`.
 
 </details>
 
@@ -228,7 +237,7 @@ Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stell
 
 <br>
 
-1. **No "Either Key" Quantum Bypass**: Tier 0 enforces **hybrid `AND`** (`Ed25519 AND ML-DSA-44` bound to domain context `"veto402:risk-ok:v1"`), never `classical OR ML-DSA`. Tier 2 policy admin and Kill-Switch enforce **pure `ML-DSA-65/87`** (`"veto402:killswitch:v1"`, matching SDF's recommendation of `>= ML-DSA-65`).
+1. **Every path that moves funds needs ML-DSA**: Tier 0 requires `Ed25519 AND ML-DSA-44`, and Tier 1 requires `passkey AND ML-DSA-44`, both bound to the context `"veto402:risk-ok:v1"`. A forged classical key alone moves nothing. Tier 2 (policy, sub-budgets, kill switch) uses only `ML-DSA-65/87`. Two settings weaken this: an owner can switch off the Tier 0 co-signature with `require_risk_cosig: false`, and vaults created before SDK 0.1.4 accept a Tier 1 approval with the passkey alone.
 2. **33-Byte Hash-Committed External Verifier**: OpenZeppelin `stellar-accounts` v0.8.0 enforces `MAX_EXTERNAL_KEY_SIZE = 256` bytes (`KeyDataTooLarge = 3013`). `veto-mldsa-verifier` commits `1B alg_id || 32B sha256(pk)` in storage (saving rent) and verifies full `pk || sig || domain_context` via native Protocol 30 `ml_dsa_{44,65,87}_verify`.
 3. **Storage vs. XDR & 16 KB Event Limit Discipline**: Auth entries carry the full ML-DSA public key and signature (~5 KB per ML-DSA-65 auth). Soroban events emit only 32-byte hashes—never raw 1,952B–2,592B public keys—staying well below the 16,384-byte per-transaction event limit.
 4. **2-Step Recording + Enforcing Simulation**: Client signing simulates in recording mode first, signs the auth entry, and then simulates with `"enforce"` so ML-DSA CPU costs (~2.7M–3.4M instructions vs ~0.54M recording) are metered accurately and avoid `INVOKE_HOST_FUNCTION_RESOURCE_LIMIT_EXCEEDED`.

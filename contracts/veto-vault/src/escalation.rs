@@ -3,6 +3,7 @@ use veto_types::{
     EscalationProposal, EscalationStatus, VetoError, DAY_IN_LEDGERS,
 };
 
+use crate::auth;
 use crate::events::{EscalationCancelled, EscalationExecuted, EscalationProposed};
 use crate::storage;
 use crate::types::{EscalationApprovalPreimage, ESCALATION_DOMAIN};
@@ -88,6 +89,7 @@ pub fn approve_escalation(
     env: &Env,
     tx_id: u64,
     webauthn_sig_data: Bytes,
+    risk_sig_data: Bytes,
 ) -> Result<(), VetoError> {
     let state = storage::get_state(env)?;
     if state.quantum_lockdown {
@@ -107,6 +109,9 @@ pub fn approve_escalation(
 
     let digest = build_escalation_digest(env, &proposal);
     webauthn::verify_passkey_assertion(env, &state.passkey_pk, &digest, &webauthn_sig_data)?;
+    // P-256 alone is not quantum-safe, and an escalation has no cap or allowlist. The ML-DSA-44
+    // signature is therefore required here even when `require_risk_cosig` is off.
+    auth::verify_risk_cosignature(env, &state, &digest.into(), &risk_sig_data)?;
 
     let self_addr = env.current_contract_address();
     let reserved = storage::get_reserved_sub_budget(env, &proposal.asset);

@@ -867,6 +867,8 @@ export class VetoPolicyClient {
     vaultId: string;
     txId: bigint | number | string;
     webauthnSigData?: Uint8Array;
+    /** The risk guard's ML-DSA-44 SigData over the escalation digest. */
+    riskSigData?: Uint8Array;
   }): ContractInvocation {
     if (!StrKey.isValidContract(args.vaultId)) {
       throw new Error(`Invalid vaultId C... contract address: ${args.vaultId}`);
@@ -879,6 +881,7 @@ export class VetoPolicyClient {
     const scArgs = [
       xdr.ScVal.scvU64(txId as unknown as xdr.Uint64),
       xdr.ScVal.scvBytes(webauthnSigData),
+      xdr.ScVal.scvBytes(args.riskSigData ?? new Uint8Array(0)),
     ];
 
     return {

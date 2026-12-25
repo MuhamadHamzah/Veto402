@@ -28,7 +28,7 @@ const TESTNET_CONTRACTS = [
   {
     name: 'veto-fleet-factory',
     role: 'CAP-85 ExternalRef One-Tx Fleet Factory',
-    id: 'CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL',
+    id: 'CBGJO36HRMKWVLESLPEOVKO7GPBTUV7G3RFG6Z25S5QK2GWERSF4WG3D',
   },
 ];
 
@@ -155,7 +155,7 @@ export function LandingPage() {
                   AI model size
                 </div>
                 <div className="veto-display mt-2 text-3xl text-white sm:text-[40px]">
-                  <CountUpTicker target={5.77} decimals={2} />
+                  <CountUpTicker target={11.41} decimals={2} />
                   <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">MB</span>
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
@@ -167,11 +167,11 @@ export function LandingPage() {
                   Typical check time
                 </div>
                 <div className="veto-display mt-2 text-3xl text-[#30d158] sm:text-[40px]">
-                  <CountUpTicker target={8.35} decimals={2} />
+                  <CountUpTicker target={11.16} decimals={2} />
                   <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">ms</span>
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Median on CPU; 95% finish within 11 ms
+                  Median on CPU; 95% finish within 17 ms
                 </div>
               </div>
               <div className="bg-panel p-5 sm:p-6">

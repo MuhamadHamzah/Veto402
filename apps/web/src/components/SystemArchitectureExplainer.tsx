@@ -81,7 +81,7 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
         num: 'Layer 1',
         eyebrow: 'AI GATE',
         title: 'VetoGuard-ONNX Clears Request',
-        detail: 'INT8 Cross-Transformer evaluates intent vs x402 payload locally with zero external API keys.',
+        detail: 'INT8 encoder evaluates intent vs x402 payload locally with zero external API keys.',
         meta: 'SAFE · veto402:risk-ok:v1 ML-DSA-44 co-sig',
       },
       {
@@ -186,7 +186,7 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
     checks: [
       { label: 'Tier 0 Per-Tx Cap Exceeded', stateAt: (s) => (s >= 1 ? 'active' : 'idle') },
       { label: 'Queued in Human Approval Queue', stateAt: (s) => (s >= 2 ? 'active' : 'idle') },
-      { label: 'WebAuthn Passkey (secp256r1) Sign', stateAt: (s) => (s >= 3 ? 'done' : s === 2 ? 'active' : 'idle') },
+      { label: 'Passkey + ML-DSA-44 Signatures', stateAt: (s) => (s >= 3 ? 'done' : s === 2 ? 'active' : 'idle') },
       { label: 'On-Chain Approved & Settled', stateAt: (s) => (s >= 3 ? 'done' : 'idle') },
     ],
     stages: [
@@ -211,7 +211,7 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
         num: 'Step 3',
         eyebrow: 'TIER 1 · WEBAUTHN',
         title: 'Operator Signs via Passkey',
-        detail: 'Human reviews exact merchant & stroop amount, then approves with hardware-bound secp256r1.',
+        detail: 'Human reviews exact merchant & stroop amount, then approves with a passkey. The vault also requires the guard\'s ML-DSA-44 co-signature.',
         meta: 'Seedless biometric approval · No raw key export',
       },
       {

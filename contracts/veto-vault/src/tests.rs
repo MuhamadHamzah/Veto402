@@ -165,6 +165,12 @@ impl Fixture {
     fn client(&self) -> VetoVaultClient<'_> {
         VetoVaultClient::new(&self.env, &self.vault_id)
     }
+
+    /// The risk guard's ML-DSA-44 signature for one escalation.
+    fn risk_ok(&self, tx_id: &u64) -> Bytes {
+        let digest = self.client().get_escalation_digest(tx_id).to_array();
+        mldsa_sign::<MlDsa44>(&self.env, ALG_ML_DSA_44, self.risk_seed, &digest, RISK_OK_CONTEXT)
+    }
 }
 
 fn setup_fixture(env: Env, policy_override: Option<VaultPolicyConfig>) -> Fixture {
@@ -832,7 +838,7 @@ fn test_tier1_webauthn_escalation_lifecycle() {
     );
     assert!(f
         .client()
-        .try_approve_escalation(&tx_id, &bad_flags_sig)
+        .try_approve_escalation(&tx_id, &bad_flags_sig, &f.risk_ok(&tx_id))
         .is_err());
 
     // Reject wrong type
@@ -846,7 +852,7 @@ fn test_tier1_webauthn_escalation_lifecycle() {
     );
     assert!(f
         .client()
-        .try_approve_escalation(&tx_id, &bad_type_sig)
+        .try_approve_escalation(&tx_id, &bad_type_sig, &f.risk_ok(&tx_id))
         .is_err());
 
     // Reject wrong challenge
@@ -860,7 +866,7 @@ fn test_tier1_webauthn_escalation_lifecycle() {
     );
     assert!(f
         .client()
-        .try_approve_escalation(&tx_id, &bad_challenge_sig)
+        .try_approve_escalation(&tx_id, &bad_challenge_sig, &f.risk_ok(&tx_id))
         .is_err());
 
     // Valid WebAuthn assertion approves and executes SAC transfer
@@ -872,7 +878,7 @@ fn test_tier1_webauthn_escalation_lifecycle() {
         None,
         None,
     );
-    f.client().approve_escalation(&tx_id, &valid_sig);
+    f.client().approve_escalation(&tx_id, &valid_sig, &f.risk_ok(&tx_id));
 
     assert_eq!(token_client.balance(&f.other_merchant), 5_000);
     assert_eq!(token_client.balance(&f.vault_id), 5_000);
@@ -880,7 +886,7 @@ fn test_tier1_webauthn_escalation_lifecycle() {
     assert_eq!(stored.status, EscalationStatus::Executed);
 
     // Double approval rejected
-    assert!(f.client().try_approve_escalation(&tx_id, &valid_sig).is_err());
+    assert!(f.client().try_approve_escalation(&tx_id, &valid_sig, &f.risk_ok(&tx_id)).is_err());
 
     // Expiration & Cancel tests
     let tx_id2 = f.client().propose_escalation(
@@ -903,7 +909,7 @@ fn test_tier1_webauthn_escalation_lifecycle() {
     f.env
         .ledger()
         .set_sequence_number(f.env.ledger().sequence() + 6);
-    assert!(f.client().try_approve_escalation(&tx_id2, &sig2).is_err());
+    assert!(f.client().try_approve_escalation(&tx_id2, &sig2, &f.risk_ok(&tx_id2)).is_err());
 
     // Cancel pending escalation
     f.client().cancel_escalation(&tx_id2, &f.agent_addr);
@@ -1212,7 +1218,7 @@ fn test_sub_budget_reservation_blocks_tier1_and_allows_tier0_and_killswitch() {
     );
     assert_eq!(
         f.client()
-            .try_approve_escalation(&esc_over, &esc_over_sig),
+            .try_approve_escalation(&esc_over, &esc_over_sig, &f.risk_ok(&esc_over)),
         Err(Ok(veto_types::VetoError::SubBudgetCapExceeded))
     );
     assert_eq!(
@@ -1238,7 +1244,7 @@ fn test_sub_budget_reservation_blocks_tier1_and_allows_tier0_and_killswitch() {
         None,
         None,
     );
-    f.client().approve_escalation(&esc_ok, &esc_ok_sig);
+    f.client().approve_escalation(&esc_ok, &esc_ok_sig, &f.risk_ok(&esc_ok));
     assert_eq!(token_client.balance(&f.vault_id), 450);
     assert_eq!(
         f.client().get_escalation(&esc_ok).unwrap().status,
@@ -1356,6 +1362,89 @@ fn test_ml_dsa_87_root_supported() {
 }
 
 #[test]
+fn test_escalation_needs_passkey_and_mldsa() {
+    // The ML-DSA signature is required even when the owner turned off Tier 0 co-signing.
+    for require_risk_cosig in [true, false] {
+        let env = Env::default();
+        let policy = VaultPolicyConfig {
+            per_tx_cap: 1_000,
+            daily_cap: 2_500,
+            min_ledger_cooldown: 0,
+            min_sec_cooldown: 0,
+            allowlist: vec![&env],
+            require_risk_cosig,
+        };
+        let f = setup_fixture(env, Some(policy));
+        f.env.mock_all_auths();
+        let propose = || {
+            f.client().propose_escalation(
+                &f.agent_addr,
+                &f.token_id,
+                &f.other_merchant,
+                &5_000,
+                &String::from_str(&f.env, "Invoice"),
+                &50,
+            )
+        };
+        let (tx_id, other_id) = (propose(), propose());
+        let digest = f.client().get_escalation_digest(&tx_id);
+        let passkey = sign_webauthn(
+            &f.env,
+            &f.passkey_sk,
+            &digest,
+            AUTH_DATA_FLAGS_UP | AUTH_DATA_FLAGS_UV,
+            None,
+            None,
+        );
+        let sign44 = |seed: [u8; 32], ctx: &[u8]| {
+            mldsa_sign::<MlDsa44>(&f.env, ALG_ML_DSA_44, seed, &digest.to_array(), ctx)
+        };
+        let expect_refused = |risk: &Bytes, error: veto_types::VetoError| {
+            assert_eq!(
+                f.client().try_approve_escalation(&tx_id, &passkey, risk),
+                Err(Ok(error))
+            );
+        };
+
+        // A forged passkey alone moves nothing.
+        expect_refused(&Bytes::new(&f.env), veto_types::VetoError::MissingRiskCoSignature);
+        expect_refused(
+            &sign44(f.risk_seed, POLICY_UPDATE_CONTEXT),
+            veto_types::VetoError::InvalidDomainContext,
+        );
+        // Another key, another algorithm, or a signature for another escalation.
+        assert!(f
+            .client()
+            .try_approve_escalation(&tx_id, &passkey, &sign44([45u8; 32], RISK_OK_CONTEXT))
+            .is_err());
+        expect_refused(
+            &mldsa_sign::<MlDsa65>(
+                &f.env,
+                ALG_ML_DSA_65,
+                f.owner_seed,
+                &digest.to_array(),
+                RISK_OK_CONTEXT,
+            ),
+            veto_types::VetoError::InvalidRiskCoSignature,
+        );
+        assert!(f
+            .client()
+            .try_approve_escalation(&tx_id, &passkey, &f.risk_ok(&other_id))
+            .is_err());
+        // The ML-DSA signature alone moves nothing either.
+        assert!(f
+            .client()
+            .try_approve_escalation(&tx_id, &Bytes::new(&f.env), &f.risk_ok(&tx_id))
+            .is_err());
+        let token_client = token::Client::new(&f.env, &f.token_id);
+        assert_eq!(token_client.balance(&f.vault_id), 10_000);
+
+        f.client().approve_escalation(&tx_id, &passkey, &f.risk_ok(&tx_id));
+        assert_eq!(token_client.balance(&f.other_merchant), 5_000);
+    }
+}
+
+#[test]
 fn test_webauthn_nested_json_spoofing_and_duplicate_keys_rejected() {
     let env = Env::default();
     let f = setup_fixture(env, None);
@@ -1400,7 +1489,7 @@ fn test_webauthn_nested_json_spoofing_and_duplicate_keys_rejected() {
     );
     assert!(f
         .client()
-        .try_approve_escalation(&tx_id, &sign_custom_json(&spoofed_nested))
+        .try_approve_escalation(&tx_id, &sign_custom_json(&spoofed_nested), &f.risk_ok(&tx_id))
         .is_err());
 
     // Duplicate challenge key
@@ -1410,7 +1499,7 @@ fn test_webauthn_nested_json_spoofing_and_duplicate_keys_rejected() {
     );
     assert!(f
         .client()
-        .try_approve_escalation(&tx_id, &sign_custom_json(&dup_ch))
+        .try_approve_escalation(&tx_id, &sign_custom_json(&dup_ch), &f.risk_ok(&tx_id))
         .is_err());
 
     // Valid JSON with nested object and spaces passes
@@ -1419,7 +1508,7 @@ fn test_webauthn_nested_json_spoofing_and_duplicate_keys_rejected() {
         real_ch
     );
     f.client()
-        .approve_escalation(&tx_id, &sign_custom_json(&valid_with_nested));
+        .approve_escalation(&tx_id, &sign_custom_json(&valid_with_nested), &f.risk_ok(&tx_id));
     assert_eq!(
         f.client().get_escalation(&tx_id).unwrap().status,
         EscalationStatus::Executed

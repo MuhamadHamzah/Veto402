@@ -1,9 +1,9 @@
 use soroban_sdk::{token, Address, Bytes, BytesN, Env, IntoVal, MuxedAddress};
 use veto_types::{
-    is_tier2_alg, parse_sig_data, SubBudget, VerifierClient, VetoError, ALG_ML_DSA_44,
-    POLICY_UPDATE_CONTEXT, RISK_OK_CONTEXT,
+    is_tier2_alg, parse_sig_data, SubBudget, VerifierClient, VetoError, POLICY_UPDATE_CONTEXT,
 };
 
+use crate::auth;
 use crate::events::{SubBudgetConfigured, SubBudgetDeposited, SubBudgetSpent};
 use crate::policy;
 use crate::storage;
@@ -245,28 +245,10 @@ pub fn spend_sub_budget(
         policy::compute_tier0_spend_update(env, &mut state, &policy_cfg, tx_count, amount)?;
 
     let next_nonce = if policy_cfg.require_risk_cosig {
-        if risk_sig_data.is_empty() {
-            return Err(VetoError::MissingRiskCoSignature);
-        }
-        let parsed = parse_sig_data(&risk_sig_data)?;
-        if parsed.alg_id != ALG_ML_DSA_44 {
-            return Err(VetoError::InvalidRiskCoSignature);
-        }
-        if parsed.context != Bytes::from_slice(env, RISK_OK_CONTEXT) {
-            return Err(VetoError::InvalidDomainContext);
-        }
-
         let pq_nonce = storage::get_nonce(env);
         let digest =
             build_sub_budget_spend_digest(env, pq_nonce, sub_id, &asset, &merchant, amount);
-        let ok = VerifierClient::new(env, &state.verifier_contract).verify(
-            &digest.into(),
-            &state.risk_cosigner_key.into_val(env),
-            &risk_sig_data.into_val(env),
-        );
-        if !ok {
-            return Err(VetoError::InvalidRiskCoSignature);
-        }
+        auth::verify_risk_cosignature(env, &state, &digest.into(), &risk_sig_data)?;
         Some(pq_nonce.checked_add(1).ok_or(VetoError::MathOverflow)?)
     } else {
         None

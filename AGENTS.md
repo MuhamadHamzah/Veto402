@@ -16,6 +16,7 @@ Veto402 is a 3-tier agentic payment firewall and quantum-safe smart vault on **S
 │   └── veto-fleet-factory/     # CAP-85 ExternalRef factory (init, deploy_vault, upgrade_fleet)
 ├── ml/                         # Sovereign VetoGuard-ONNX dataset, training, INT8 export & eval
 │   ├── .venv/                  # Python 3.12 virtualenv (gitignored)
+│   ├── redteam/                # Held-out attacks and normal payments; never used for training
 │   └── artifacts/              # vetoguard_int8.onnx (<25 MB), vocab/tokenizer, BENCHMARKS.md
 ├── packages/
 │   ├── sdk/                    # @veto402/sdk TypeScript SDK
@@ -70,11 +71,16 @@ cargo test --workspace
 
 ```bash
 # Activate ml/.venv first (Windows: ml\.venv\Scripts\activate, POSIX: source ml/.venv/bin/activate)
-python ml/generate_dataset.py
-python ml/train.py
-python ml/eval_benchmarks.py
+python ml/generate_dataset.py          # synthetic train/val/test sets, deterministic
+node ml/fetch_corpora.mjs              # public corpora + pretrained base model (see its header for the one-time install)
+python ml/train.py                     # CUDA or DirectML recommended; writes ml/checkpoints
+python ml/export.py                    # INT8 model, parity and window vectors, BENCHMARKS.md
+python ml/redteam/evaluate.py          # held-out attacks and normal payments
 pytest ml/tests/test_vetoguard.py
 ```
+
+- `ml/guard_runtime.py` and `packages/sdk/src/guard.ts` implement the same windowing and verdict. Change both together; `ml/tests/window_vectors.json` checks them against each other.
+- Never train on `ml/redteam/` or `ml/dev_payments.json`, and do not tune on individual errors of `ml/redteam/`. How the published model was trained: `ml/redteam/README.md`.
 
 ### 3.3 TypeScript Workspace (`packages/` & `apps/web/`)
 
@@ -127,5 +133,5 @@ Registered MCP tools:
 
 1. **Zero Secrets in Git**: Never commit or embed Stellar secret seeds (`S...`), BYOK API keys, or `.stellar/` key files into tracked source, tests, `.env.example`, `README.md`, or `AGENTS.md`.
 2. **Preserve Frozen Contracts & Selectors**: Keep `VetoError` codes strictly within `4001..=4205`, preserve CAP-85 `v1`/`v2` `DataKey` storage compatibility, and never alter frozen `TEST_IDS` in `tests/e2e/fixtures/selectors.ts`.
-3. **Fail-Closed Guardrails**: Never bypass Tier 0 allowlists, per-tx/daily caps, CAP-88 dual-window cooldowns (`ledger_delta` AND `sec_delta`), CAP-84 `ReservedSubBudget` isolation, or CAP-87 domain-context checks.
+3. **Fail-Closed Guardrails**: Never bypass Tier 0 allowlists, per-tx/daily caps, CAP-88 dual-window cooldowns (`ledger_delta` AND `sec_delta`), CAP-84 `ReservedSubBudget` isolation, or CAP-87 domain-context checks. Tier 1 `approve_escalation` must keep requiring both the passkey and the ML-DSA-44 risk signature.
 4. **Honest Scope**: Veto402 targets Stellar Testnet (Protocol 28 & 30) and local zero-secret demonstration; it has not undergone a third-party mainnet security audit.

@@ -3,8 +3,8 @@ use soroban_sdk::{
     MuxedAddress, Symbol, TryFromVal, Vec,
 };
 use veto_types::{
-    is_tier2_alg, parse_sig_data, AuthDigestPreimage, AuthPayload, Signer, VerifierClient,
-    VetoError, ALG_ML_DSA_44, POLICY_UPDATE_CONTEXT, RISK_OK_CONTEXT,
+    is_tier2_alg, parse_sig_data, AuthDigestPreimage, AuthPayload, Signer, VaultState,
+    VerifierClient, VetoError, ALG_ML_DSA_44, POLICY_UPDATE_CONTEXT, RISK_OK_CONTEXT,
 };
 
 use crate::events::{Tier0PaymentAuthorized, Tier2RootAuthorized};
@@ -17,6 +17,34 @@ fn unpack_create_executable(exec: &ContractExecutable) {
         ContractExecutable::Wasm(_) => {}
         ContractExecutable::ExternalRef(_) => {}
     }
+}
+
+/// Verifies the risk guard's ML-DSA-44 signature over `digest`.
+pub fn verify_risk_cosignature(
+    env: &Env,
+    state: &VaultState,
+    digest: &Bytes,
+    risk_sig_data: &Bytes,
+) -> Result<(), VetoError> {
+    if risk_sig_data.is_empty() {
+        return Err(VetoError::MissingRiskCoSignature);
+    }
+    let parsed = parse_sig_data(risk_sig_data)?;
+    if parsed.alg_id != ALG_ML_DSA_44 {
+        return Err(VetoError::InvalidRiskCoSignature);
+    }
+    if parsed.context != Bytes::from_slice(env, RISK_OK_CONTEXT) {
+        return Err(VetoError::InvalidDomainContext);
+    }
+    let ok = VerifierClient::new(env, &state.verifier_contract).verify(
+        digest,
+        &state.risk_cosigner_key.into_val(env),
+        &risk_sig_data.into_val(env),
+    );
+    if !ok {
+        return Err(VetoError::InvalidRiskCoSignature);
+    }
+    Ok(())
 }
 
 pub fn check_auth(
@@ -130,22 +158,7 @@ pub fn check_auth(
             .get(risk_signer)
             .ok_or(VetoError::MissingRiskCoSignature)?;
 
-        let parsed_risk = parse_sig_data(&risk_sig)?;
-        if parsed_risk.alg_id != ALG_ML_DSA_44 {
-            return Err(VetoError::InvalidRiskCoSignature);
-        }
-        if parsed_risk.context != Bytes::from_slice(&env, RISK_OK_CONTEXT) {
-            return Err(VetoError::InvalidDomainContext);
-        }
-
-        let ok = VerifierClient::new(&env, &state.verifier_contract).verify(
-            &auth_digest_bytes,
-            &state.risk_cosigner_key.into_val(&env),
-            &risk_sig.into_val(&env),
-        );
-        if !ok {
-            return Err(VetoError::InvalidRiskCoSignature);
-        }
+        verify_risk_cosignature(&env, &state, &auth_digest_bytes, &risk_sig)?;
     }
 
     let transfer_sym = Symbol::new(&env, "transfer");

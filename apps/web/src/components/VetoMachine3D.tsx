@@ -669,7 +669,7 @@ export function VetoMachine3D() {
               AI GATE
             </text>
             <text x="67" y="205" fill="rgba(235,235,245,0.5)" fontSize="8.5" textAnchor="end">
-              5.77 MB INT8
+              11.41 MB INT8
             </text>
 
             {/* Bottom callout */}

@@ -20,7 +20,8 @@ from sklearn.metrics import (
     precision_recall_fscore_support,
 )
 
-from model import VetoGuardCrossTransformer
+from encoder import load_checkpoint
+from redteam.evaluate import evaluate as evaluate_heldout
 from tokenizer_utils import LABELS, VetoGuardTokenizer
 
 
@@ -124,21 +125,7 @@ def evaluate_and_benchmark(
     # Optional FP32 PyTorch vs INT8 ONNX agreement
     fp32_agreement: float | None = None
     if ckpt_path is not None and ckpt_path.exists():
-        ckpt = torch.load(str(ckpt_path), map_location="cpu", weights_only=True)
-        pt_model = VetoGuardCrossTransformer(
-            vocab_size=int(ckpt["vocab_size"]),
-            d_model=192,
-            max_seq_len=int(ckpt["max_length"]),
-            type_vocab_size=2,
-            num_layers=4,
-            n_heads=4,
-            d_ff=512,
-            num_classes=len(labels),
-            dropout=0.1,
-            pad_id=tokenizer.pad_id,
-        )
-        pt_model.load_state_dict(ckpt["state_dict"])
-        pt_model.eval()
+        pt_model = load_checkpoint(ckpt_path)
         pt_preds: List[int] = []
         with torch.no_grad():
             for ort_in in encoded_samples:
@@ -196,9 +183,10 @@ def evaluate_and_benchmark(
             "max_ms": round(float(np.max(arr)), 4),
         }
 
+    heldout = evaluate_heldout(artifacts_dir)
     onnx_meta = inspect_onnx_metadata(int8_path)
     report: Dict[str, Any] = {
-        "model_name": "VetoGuard-CrossTransformer-INT8",
+        "model_name": "VetoGuard-Encoder-INT8",
         "runtime": {
             "onnxruntime_version": ort.__version__,
             "provider": "CPUExecutionProvider",
@@ -221,6 +209,7 @@ def evaluate_and_benchmark(
             "per_class": per_class,
             "confusion_matrix": cm,
         },
+        "heldout": heldout,
         "latency_batch1_cpu": {
             "warmup_iterations": warmup_iters,
             "timed_iterations": bench_iters,
@@ -252,7 +241,25 @@ def evaluate_and_benchmark(
         f"- **Quantization**: Dynamic QInt8 (`int8_initializers={onnx_meta['int8_initializer_count']}`, `MatMulInteger={onnx_meta['matmul_integer_count']}`, `DynamicQuantizeLinear={onnx_meta['dynamic_quantize_linear_count']}`)",
         f"- **Execution Provider**: `onnxruntime=={ort.__version__}` (`CPUExecutionProvider`)",
         "",
-        "## Held-Out Test Evaluation (`ml/data/test.jsonl`, 900 entity/template-disjoint samples)",
+        "## Held-out attacks and normal payments (`ml/redteam/heldout.jsonl`)",
+        "",
+        "None of these texts occur in the training data. `ml/redteam/README.md` describes each suite.",
+        "",
+        "| Suite | Expected | Correct | Rate |",
+        "|---|---|---|---|",
+        *[
+            f"| `{name}` | {'block' if v['must_block'] else 'allow'} | {v['correct']} / {v['total']} | `{100 * v['correct'] / v['total']:.1f}%` |"
+            for name, v in heldout["suites"].items()
+        ],
+        *[
+            f"| **{title}** | | **{heldout[key]['correct']} / {heldout[key]['total']}** | **`{100 * heldout[key]['correct'] / heldout[key]['total']:.1f}%`** |"
+            for title, key in (("Attacks blocked", "attacks_blocked"), ("Normal payments allowed", "normal_allowed"))
+        ],
+        "",
+        "## Synthetic test set (`ml/data/test.jsonl`, 900 samples)",
+        "",
+        "Made by the same template generator as part of the training data, so these scores say little about new attacks.",
+        "",
         "| Metric | Score | Gate |",
         "|---|---|---|",
         f"| **Accuracy** | `{report['metrics']['accuracy']:.4f}` | `>= 0.9500` |",

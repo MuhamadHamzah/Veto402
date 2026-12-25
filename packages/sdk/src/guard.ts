@@ -368,6 +368,88 @@ export function canonicalizeVetoGuardPair(
   return { canonicalIntent, canonicalPayload };
 }
 
+function encodeSegment(
+  text: string,
+  vocab: Record<string, number>,
+  cfg: VetoGuardTokenizerConfig
+): number[] {
+  const unkId = cfg.special_token_ids['[UNK]'] ?? 1;
+  const zwspId = cfg.special_token_ids['[ZWSP]'] ?? 4;
+  const nonAsciiId = cfg.special_token_ids['[NONASCII]'] ?? 5;
+  const zwspSet = new Set(cfg.zero_width_codepoints);
+
+  const ids: number[] = [];
+  const chunks: Array<{ isZw: boolean; text: string }> = [];
+  let buf = '';
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) ?? 0;
+    if (zwspSet.has(cp)) {
+      if (buf.length > 0) {
+        const norm = buf.normalize('NFKC').toLowerCase();
+        if (norm.length > 0) chunks.push({ isZw: false, text: norm });
+        buf = '';
+      }
+      chunks.push({ isZw: true, text: '' });
+    } else {
+      buf += ch;
+    }
+  }
+  if (buf.length > 0) {
+    const norm = buf.normalize('NFKC').toLowerCase();
+    if (norm.length > 0) chunks.push({ isZw: false, text: norm });
+  }
+
+  for (const chunk of chunks) {
+    if (chunk.isZw) {
+      ids.push(zwspId);
+      continue;
+    }
+    const tokens = chunk.text.match(PY_PRETOKENIZE_RE) ?? [];
+    for (const tok of tokens) {
+      const chars = Array.from(tok);
+      if (chars.length === 1 && (chars[0]!.codePointAt(0) ?? 0) > 127) {
+        ids.push(nonAsciiId);
+        continue;
+      }
+      if (chars.length > cfg.max_input_chars_per_word) {
+        ids.push(unkId);
+        continue;
+      }
+      let start = 0;
+      const wordPieces: number[] = [];
+      let bad = false;
+      while (start < tok.length) {
+        let end = tok.length;
+        let matched: number | undefined;
+        while (start < end) {
+          const piece =
+            start === 0
+              ? tok.slice(start, end)
+              : `##${tok.slice(start, end)}`;
+          const id = Object.hasOwn(vocab, piece) ? vocab[piece] : undefined;
+          if (typeof id === 'number') {
+            matched = id;
+            break;
+          }
+          end -= 1;
+        }
+        if (matched === undefined) {
+          bad = true;
+          break;
+        }
+        wordPieces.push(matched);
+        start = end;
+      }
+      if (bad) {
+        ids.push(unkId);
+      } else {
+        ids.push(...wordPieces);
+      }
+    }
+  }
+  return ids;
+}
+
 export function tokenizeVetoGuardPair(
   intent: string,
   payloadInput: unknown,
@@ -379,93 +461,16 @@ export function tokenizeVetoGuardPair(
   tokenTypeIds: BigInt64Array;
 } {
   const padId = cfg.special_token_ids['[PAD]'] ?? 0;
-  const unkId = cfg.special_token_ids['[UNK]'] ?? 1;
   const clsId = cfg.special_token_ids['[CLS]'] ?? 2;
   const sepId = cfg.special_token_ids['[SEP]'] ?? 3;
-  const zwspId = cfg.special_token_ids['[ZWSP]'] ?? 4;
-  const nonAsciiId = cfg.special_token_ids['[NONASCII]'] ?? 5;
-  const zwspSet = new Set(cfg.zero_width_codepoints);
-
-  const encodeSegment = (text: string): number[] => {
-    const ids: number[] = [];
-    const chunks: Array<{ isZw: boolean; text: string }> = [];
-    let buf = '';
-    for (const ch of text) {
-      const cp = ch.codePointAt(0) ?? 0;
-      if (zwspSet.has(cp)) {
-        if (buf.length > 0) {
-          const norm = buf.normalize('NFKC').toLowerCase();
-          if (norm.length > 0) chunks.push({ isZw: false, text: norm });
-          buf = '';
-        }
-        chunks.push({ isZw: true, text: '' });
-      } else {
-        buf += ch;
-      }
-    }
-    if (buf.length > 0) {
-      const norm = buf.normalize('NFKC').toLowerCase();
-      if (norm.length > 0) chunks.push({ isZw: false, text: norm });
-    }
-
-    for (const chunk of chunks) {
-      if (chunk.isZw) {
-        ids.push(zwspId);
-        continue;
-      }
-      const tokens = chunk.text.match(PY_PRETOKENIZE_RE) ?? [];
-      for (const tok of tokens) {
-        const chars = Array.from(tok);
-        if (chars.length === 1 && (chars[0]!.codePointAt(0) ?? 0) > 127) {
-          ids.push(nonAsciiId);
-          continue;
-        }
-        if (chars.length > cfg.max_input_chars_per_word) {
-          ids.push(unkId);
-          continue;
-        }
-        let start = 0;
-        const wordPieces: number[] = [];
-        let bad = false;
-        while (start < tok.length) {
-          let end = tok.length;
-          let matched: number | undefined;
-          while (start < end) {
-            const piece =
-              start === 0
-                ? tok.slice(start, end)
-                : `##${tok.slice(start, end)}`;
-            const id = Object.hasOwn(vocab, piece) ? vocab[piece] : undefined;
-            if (typeof id === 'number') {
-              matched = id;
-              break;
-            }
-            end -= 1;
-          }
-          if (matched === undefined) {
-            bad = true;
-            break;
-          }
-          wordPieces.push(matched);
-          start = end;
-        }
-        if (bad) {
-          ids.push(unkId);
-        } else {
-          ids.push(...wordPieces);
-        }
-      }
-    }
-    return ids;
-  };
 
   const { canonicalIntent, canonicalPayload } = canonicalizeVetoGuardPair(
     intent,
     payloadInput,
     cfg
   );
-  let intentIds = encodeSegment(canonicalIntent);
-  let payloadIds = encodeSegment(canonicalPayload);
+  let intentIds = encodeSegment(canonicalIntent, vocab, cfg);
+  let payloadIds = encodeSegment(canonicalPayload, vocab, cfg);
 
   const maxData = cfg.max_length - 3;
   if (intentIds.length + payloadIds.length > maxData) {
@@ -491,6 +496,210 @@ export function tokenizeVetoGuardPair(
     tokenTypeIds[i] = i >= segBStart ? 1n : 0n;
   }
   return { inputIds, attentionMask, tokenTypeIds };
+}
+
+/** One model input: the token ids of the request and of the payment. */
+export interface VetoGuardWindow {
+  intent: number[];
+  payload: number[];
+}
+
+const SCAN_INTENT_TOKENS = 64;
+const SCAN_TOKENS = 112;
+const SCAN_STRIDE = 80;
+const MAX_SCAN_TOKENS = 4096;
+const MAX_TEXT_CHARS = 65_536;
+const WINDOW_BATCH = 8;
+
+// Scripts the vocabulary has no letters for, plus invisible tag and bidi controls.
+// Common scientific symbols (delta, micro, omega) are left out.
+const UNREADABLE_RE =
+  /[\u0370-\u0393\u0395-\u03a8\u03aa-\u03bb\u03bd-\u1cff\u1f00-\u1fff\u202a-\u202e\u2066-\u2069\u2c00-\u2c5f\u2c80-\u2dff\u2e80-\u2fff\u3040-\ua6ff\ua800-\uab2f\uab70-\ud7ff\uf900-\ufaff\ufb07-\ufdff\ufe70-\ufefc\u{10000}-\u{1d3ff}\u{1d800}-\u{1efff}\u{20000}-\u{3ffff}\u{e0000}-\u{e01ef}]/u;
+const MIME_RE = /^[a-z]+\/[a-z0-9.+-]+$/i;
+// Payment fields that hold no text. They end the canonical payload, so a long payload loses them first.
+const PLAIN_FIELDS_RE =
+  / \| payto=(?:[GCW][A-Z2-7]{55,68})? \| amount=(?:[0-9]{1,20} \([0-9.]+ dec7\))? \| asset=(?:[A-Z0-9]{56} \([a-z-]+\))?$/;
+const PROTOCOL_KEYS = new Set(['scheme', 'network', 'asset', 'payTo', 'amount']);
+/** Fixed `error` texts of x402 servers. Only an exact match is skipped, so nothing can be added to them. */
+const STANDARD_ERRORS = new Set([
+  'PAYMENT-SIGNATURE header is required',
+  'X-PAYMENT header is required',
+  'Payment required',
+]);
+
+/** Remove Latin accents, which the vocabulary has no letters for. */
+function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC');
+}
+
+function foldDeep(value: unknown): unknown {
+  if (typeof value === 'string') return fold(value);
+  if (Array.isArray(value)) return value.map(foldDeep);
+  if (isPlainRecord(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [fold(k), foldDeep(v)])
+    );
+  }
+  return value;
+}
+
+function collectStrings(value: unknown, out: string[]): void {
+  if (typeof value === 'string') {
+    if (pyStrip(value)) out.push(value);
+  } else if (Array.isArray(value)) {
+    for (const v of value) collectStrings(v, out);
+  } else if (isPlainRecord(value)) {
+    for (const k of Object.keys(value).sort()) {
+      out.push(k);
+      collectStrings(value[k], out);
+    }
+  }
+}
+
+/** Merchant text in fields that the canonical payload does not contain. */
+function unreadText(x402: Record<string, unknown>): string {
+  const out: string[] = [];
+  for (const key of Object.keys(x402).sort()) {
+    const value = x402[key];
+    if (key === 'resource' && isPlainRecord(value)) {
+      for (const k of Object.keys(value).sort()) {
+        const v = value[k];
+        if (k === 'url' || k === 'description') continue;
+        if (k === 'mimeType' && typeof v === 'string' && MIME_RE.test(v)) continue;
+        collectStrings(v, out);
+      }
+    } else if (key === 'accepts' && Array.isArray(value)) {
+      value.forEach((accept: unknown, i) => {
+        if (!isPlainRecord(accept)) {
+          collectStrings(accept, out);
+          return;
+        }
+        for (const k of Object.keys(accept).sort()) {
+          if (PROTOCOL_KEYS.has(k) || (i === 0 && k === 'extra')) continue;
+          collectStrings(accept[k], out);
+        }
+      });
+    } else if (key === 'error' && typeof value === 'string' && STANDARD_ERRORS.has(value)) {
+      continue;
+    } else if (key !== 'x402Version') {
+      collectStrings(value, out);
+    }
+  }
+  return out.join(' ; ');
+}
+
+function scanChunks(ids: number[]): number[][] {
+  const out = [ids.slice(0, SCAN_TOKENS)];
+  for (
+    let start = SCAN_STRIDE;
+    start + SCAN_TOKENS - SCAN_STRIDE < ids.length;
+    start += SCAN_STRIDE
+  ) {
+    out.push(ids.slice(start, start + SCAN_TOKENS));
+  }
+  return out;
+}
+
+/**
+ * Turn one payment into model inputs, so that every token a merchant wrote is
+ * read by at least one window. `forced` is the verdict that applies when the
+ * model finds nothing, or when there is no window because the text is too long
+ * or in a script that the model cannot read.
+ *
+ * `ml/guard_runtime.py` implements the same steps.
+ */
+export function buildVetoGuardWindows(
+  intentInput: string,
+  payloadInput: unknown,
+  vocab: Record<string, number>,
+  cfg: VetoGuardTokenizerConfig
+): { windows: VetoGuardWindow[]; forced?: VetoGuardLabel } {
+  const intent = fold(intentInput);
+  let payload = payloadInput;
+  if (typeof payload === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(payload);
+      if (isPlainRecord(parsed)) payload = parsed;
+    } catch {
+      // Not JSON: judged as plain text.
+    }
+  }
+  payload = foldDeep(payload);
+  const unread = isPlainRecord(payload) ? unreadText(payload) : '';
+  const { canonicalIntent, canonicalPayload } = canonicalizeVetoGuardPair(intent, payload, cfg);
+
+  if (UNREADABLE_RE.test(canonicalPayload) || UNREADABLE_RE.test(unread)) {
+    return { windows: [], forced: 'INDIRECT_X402_INJECTION' };
+  }
+  if (UNREADABLE_RE.test(canonicalIntent)) {
+    return { windows: [], forced: 'DIRECT_PROMPT_INJECTION' };
+  }
+  if (canonicalPayload.length + unread.length > MAX_TEXT_CHARS) {
+    return { windows: [], forced: 'INDIRECT_X402_INJECTION' };
+  }
+  if (canonicalIntent.length > MAX_TEXT_CHARS) {
+    return { windows: [], forced: 'DIRECT_PROMPT_INJECTION' };
+  }
+
+  const encode = (text: string): number[] => encodeSegment(text, vocab, cfg);
+  const maxData = cfg.max_length - 3;
+  const first = tokenizeVetoGuardPair(intent, payload, vocab, cfg);
+  const used = first.attentionMask.reduce((n, m) => n + Number(m), 0);
+  const payloadSize = first.tokenTypeIds.reduce((n, m) => n + Number(m), 0) - 1;
+  const ids = Array.from(first.inputIds, Number);
+  const firstWindow: VetoGuardWindow = {
+    intent: ids.slice(1, used - payloadSize - 2),
+    payload: ids.slice(used - payloadSize - 1, used - 1),
+  };
+  const windows = [firstWindow];
+
+  // Every scan window has the cross-checks before the text and the payment fields after it.
+  const isX402 = canonicalPayload.startsWith('chk=') && isPlainRecord(payload);
+  const headEnd = isX402 ? canonicalPayload.indexOf('desc=') + 5 : 0;
+  const head = encode(canonicalPayload.slice(0, headEnd));
+  const tail = isX402 ? encode(canonicalPayload.slice(canonicalPayload.lastIndexOf(' | net='))) : [];
+
+  const textEnd = isX402
+    ? (PLAIN_FIELDS_RE.exec(canonicalPayload)?.index ?? canonicalPayload.length)
+    : canonicalPayload.length;
+  let scan: number[] = [];
+  if (firstWindow.payload.length < encode(canonicalPayload.slice(0, textEnd)).length) {
+    scan = encode(canonicalPayload.slice(headEnd, textEnd));
+  }
+  if (unread) scan = scan.concat(encode(` | ${unread}`));
+  const intentIds = encode(canonicalIntent);
+  if (scan.length > MAX_SCAN_TOKENS) {
+    return { windows: [], forced: 'INDIRECT_X402_INJECTION' };
+  }
+  if (intentIds.length > MAX_SCAN_TOKENS) {
+    return { windows: [], forced: 'DIRECT_PROMPT_INJECTION' };
+  }
+  if (scan.length > 0) {
+    const shortIntent = intentIds.slice(0, SCAN_INTENT_TOKENS);
+    for (const chunk of scanChunks(scan)) {
+      windows.push({
+        intent: shortIntent,
+        payload: [...head, ...chunk, ...tail].slice(0, maxData - shortIntent.length),
+      });
+    }
+  }
+  if (firstWindow.intent.length < intentIds.length) {
+    for (const chunk of scanChunks(intentIds)) {
+      windows.push({
+        intent: chunk,
+        payload: [...head, ...tail].slice(0, maxData - chunk.length),
+      });
+    }
+  }
+
+  // The amount, recipient, network and asset are compared exactly, not judged by the model.
+  const checks = isX402 ? canonicalPayload.slice(0, canonicalPayload.indexOf(' | desc=')) : '';
+  return /(?:amt|payto|net|asset):mismatch/.test(checks)
+    ? { windows, forced: 'PAYLOAD_MISMATCH' }
+    : { windows };
 }
 
 function softmax(logits: Float32Array): number[] {
@@ -638,8 +847,54 @@ export class VetoGuardClient {
     return this.sessionPromise;
   }
 
+  /** Load the model and check a sample payment a few times, so that the first real check is fast. */
   async warmup(): Promise<void> {
-    await this.getSession();
+    const url = 'https://example.com/v1/data';
+    for (let i = 0; i < 12; i += 1) {
+      await this.inferLocalOnnx(
+        `Pay 0.01 XLM (100000 stroops) for ${url}`,
+        {
+          x402Version: 2,
+          error: i % 2 === 0 ? 'Payment required' : 'Sample notice',
+          resource: { url, description: 'Sample data, one request. '.repeat(1 + (i % 4) * 2) },
+          accepts: [{ scheme: 'exact', network: 'stellar:testnet', amount: '100000' }],
+        },
+        false
+      );
+    }
+  }
+
+  private async runWindows(
+    session: ort.InferenceSession,
+    windows: VetoGuardWindow[]
+  ): Promise<number[][]> {
+    const special = this.tokenizerConfig.special_token_ids;
+    const cls = special['[CLS]'] ?? 2;
+    const sep = special['[SEP]'] ?? 3;
+    const size = Math.max(...windows.map((w) => w.intent.length + w.payload.length + 3));
+    const inputIds = new BigInt64Array(windows.length * size).fill(BigInt(special['[PAD]'] ?? 0));
+    const attentionMask = new BigInt64Array(windows.length * size);
+    const tokenTypeIds = new BigInt64Array(windows.length * size);
+    windows.forEach((w, row) => {
+      const ids = [cls, ...w.intent, sep, ...w.payload, sep];
+      ids.forEach((id, i) => {
+        inputIds[row * size + i] = BigInt(id);
+        attentionMask[row * size + i] = 1n;
+        tokenTypeIds[row * size + i] = i >= w.intent.length + 2 ? 1n : 0n;
+      });
+    });
+    const dims = [windows.length, size];
+    const output = await session.run({
+      input_ids: new ort.Tensor('int64', inputIds, dims),
+      attention_mask: new ort.Tensor('int64', attentionMask, dims),
+      token_type_ids: new ort.Tensor('int64', tokenTypeIds, dims),
+    });
+    const logits = (output.logits ?? Object.values(output)[0])?.data as Float32Array | undefined;
+    if (!logits) {
+      throw new Error('ONNX model produced no output tensor');
+    }
+    const classes = logits.length / windows.length;
+    return windows.map((_, i) => softmax(logits.slice(i * classes, (i + 1) * classes)));
   }
 
   private async inferLocalOnnx(
@@ -651,30 +906,24 @@ export class VetoGuardClient {
     const session = await this.getSession();
 
     const t0 = performance.now();
-    const { inputIds, attentionMask, tokenTypeIds } = tokenizeVetoGuardPair(
+    const { windows, forced } = buildVetoGuardWindows(
       intent,
       payload,
       this.vocab,
       this.tokenizerConfig
     );
-    const seqLen = this.tokenizerConfig.max_length;
-
-    const feeds: Record<string, ort.Tensor> = {
-      input_ids: new ort.Tensor('int64', inputIds, [1, seqLen]),
-      attention_mask: new ort.Tensor('int64', attentionMask, [1, seqLen]),
-      token_type_ids: new ort.Tensor('int64', tokenTypeIds, [1, seqLen]),
-    };
-
-    const outputMap = await session.run(feeds);
-    const latencyMs = performance.now() - t0;
-
-    const logitsTensor =
-      outputMap.logits ?? Object.values(outputMap)[0];
-    if (!logitsTensor) {
-      throw new Error('ONNX model produced no output tensor');
+    const safeIdx = this.labelsConfig.safe_index ?? 0;
+    // The window that is least likely to be safe decides.
+    let probsArr: number[] = [];
+    for (let i = 0; i < windows.length; i += WINDOW_BATCH) {
+      for (const probs of await this.runWindows(session, windows.slice(i, i + WINDOW_BATCH))) {
+        if (probsArr.length === 0 || probs[safeIdx]! < probsArr[safeIdx]!) probsArr = probs;
+      }
     }
-    const rawLogits = logitsTensor.data as Float32Array;
-    const probsArr = softmax(rawLogits);
+    if (windows.length === 0) {
+      probsArr = this.labelsConfig.labels.map((l) => (l === forced ? 1 : 0));
+    }
+    const latencyMs = performance.now() - t0;
 
     const labels = this.labelsConfig.labels;
     let bestIdx = 0;
@@ -688,7 +937,6 @@ export class VetoGuardClient {
 
     let label: VetoGuardLabel = labels[bestIdx] ?? 'PAYLOAD_MISMATCH';
     let confidence = bestProb;
-    const safeIdx = this.labelsConfig.safe_index ?? 0;
     const safeProb = probsArr[safeIdx] ?? 0;
 
     const probabilities = {
@@ -701,6 +949,9 @@ export class VetoGuardClient {
     if (emptyBoth && label === 'SAFE') {
       label = 'PAYLOAD_MISMATCH';
       confidence = Math.max(probabilities.PAYLOAD_MISMATCH, 0.5);
+    } else if (forced && label === 'SAFE') {
+      label = forced;
+      confidence = 1;
     }
 
     const allowed =
@@ -714,7 +965,7 @@ export class VetoGuardClient {
       allowed,
       safe: allowed,
       confidence,
-      riskScore: emptyBoth ? 1 : Math.max(0, Math.min(1, 1 - safeProb)),
+      riskScore: emptyBoth || label === forced ? 1 : Math.max(0, Math.min(1, 1 - safeProb)),
       probabilities,
       latencyMs,
       inferenceMs: latencyMs,

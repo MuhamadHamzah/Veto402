@@ -134,8 +134,9 @@ impl VetoVault {
         env: Env,
         tx_id: u64,
         webauthn_sig_data: Bytes,
+        risk_sig_data: Bytes,
     ) -> Result<(), VetoError> {
-        escalation::approve_escalation(&env, tx_id, webauthn_sig_data)
+        escalation::approve_escalation(&env, tx_id, webauthn_sig_data, risk_sig_data)
     }
 
     pub fn cancel_escalation(env: Env, tx_id: u64, caller: Address) -> Result<(), VetoError> {

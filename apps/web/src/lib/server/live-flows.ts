@@ -399,7 +399,7 @@ export async function resolveOnTestnet(
       {
         detail: `Paid ${formatXlm(target.amount)} once. The limit per payment stays ${formatXlm(vault.policy.perTxCap)}`,
         signature: target.signature,
-        riskSummary: 'Approved by a person; the vault verified the passkey signature',
+        riskSummary: 'Approved by a person; the vault verified the passkey and the ML-DSA-44 co-signature',
       }
     );
     return { escalation: target };
