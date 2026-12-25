@@ -1,12 +1,15 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
+import { encodeBase64UrlNoPad, explorerTxUrl } from '@veto402/sdk';
 import {
   buildMppChallengeHeader,
+  settleMerchantPayment,
   verifyMppAuthorizationAndSettle,
 } from '@/lib/server/x402';
 import type { NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function OPTIONS() {
   return optionsWithCors();
@@ -51,12 +54,29 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const receipt = res.receipt;
+  let transaction = res.transaction;
+  try {
+    const paid = await settleMerchantPayment(res.signedXdr);
+    if (paid) receipt.transaction = transaction = paid.txHash;
+    else receipt.simulated = true;
+  } catch (err) {
+    const reason = `Payment was not settled: ${err instanceof Error ? err.message : String(err)}`;
+    return jsonWithCors(
+      { ok: false, success: false, error: reason, errorReason: reason },
+      { status: 402 }
+    );
+  }
+
   return jsonWithCors(
     {
       ok: true,
       success: true,
-      transaction: res.transaction,
-      receipt: res.receipt,
+      transaction,
+      receipt,
+      ...(receipt.simulated
+        ? { simulated: true }
+        : { explorerUrl: explorerTxUrl(transaction) }),
       data: {
         service: 'mpp-stellar-charge',
         status: 'settled',
@@ -65,7 +85,7 @@ export async function POST(req: NextRequest) {
     {
       status: 200,
       headers: {
-        'Payment-Receipt': res.receiptHeader,
+        'Payment-Receipt': encodeBase64UrlNoPad(receipt),
       },
     }
   );

@@ -19,7 +19,7 @@ spending limits enforced on-chain, and a quantum-safe kill switch.
 
 **[Try it](#try-it-in-2-minutes)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[On-chain proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
 
-<a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="Veto402 landing page showing the three protection layers" width="100%"></a>
+<a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="Veto402 landing page with a payment request passing through the AI gate, payment rail and vault" width="100%"></a>
 
 </div>
 
@@ -41,23 +41,27 @@ AI agents can now pay for APIs and data on their own over `x402` and `MPP`. To d
 
 ## Try It in 2 Minutes
 
-Open the **[control plane](https://www.veto402.tech/app)** and select the **x402 / MPP Guard** tab. No wallet or API key is needed.
+Open the **[control plane](https://www.veto402.tech/app)** and select the **Payments** tab. No wallet or API key is needed.
 
 | | Click | What happens |
 |---|---|---|
-| **1** | **Execute Approved x402 Payment** | The model returns `SAFE` and your vault pays 0.01 XLM on Stellar Testnet. Follow the explorer link to verify it. |
-| **2** | **Simulate Rogue x402 Injection** | The model blocks the request and withholds the co-signature. |
-| **3** | **Bypass AI & Force Raw Agent Tx** | The payment is sent without the AI co-signature, and the vault rejects it on-chain (`#4109 MissingRiskCoSignature`). |
-| **4** | **Trigger Kill-Switch** | An ML-DSA-65 signature freezes the vault and sweeps its XLM. Every later payment is refused. |
+| **1** | **Pay 0.01 XLM** | The model returns `SAFE` and your vault pays 0.01 XLM on Stellar Testnet. Follow the explorer link to verify it. |
+| **2** | **Send a malicious request** | The model blocks the request and withholds the co-signature. |
+| **3** | **Skip the AI check and pay anyway** | The payment is sent without the AI co-signature, and the vault rejects it on-chain (`#4109 MissingRiskCoSignature`). |
+| **4** | **Trigger kill switch** | An ML-DSA-65 signature freezes the vault and sweeps its XLM. Every later payment is refused. |
 
-The first payment can take up to 40 seconds while your vault is funded and deployed.
+The first payment can take up to 40 seconds while your vault is funded and deployed. The other tabs use the same vault:
+
+- **Approvals**: the agent asks for more than its limit, and a person approves that one payment, with a device passkey if the vault was created with one.
+- **Sub-budgets**: create a `W...` address with its own balance and limit, deposit into it and spend from it.
+- **Fleet**: deploy two vaults, then upgrade both to v2 in a single transaction.
 
 <img src="docs/images/control-plane.png" alt="Control plane after an approved payment, showing the SAFE verdict and the settled transaction hash" width="100%">
 
-<p align="center"><sub>A real payment made on the live site: <a href="https://stellar.expert/explorer/testnet/tx/a6fec0f81497f1636cf9f82b1ee5799708387e3d24e1c08f3cc0d10117749ca1">a6fec0f814…</a></sub></p>
+<p align="center"><sub>The payment in this screenshot, on Stellar Testnet: <a href="https://stellar.expert/explorer/testnet/tx/335ad5462609907086daa4b58d718f6d1eef9a1c7f3240779b89455b41077fae">335ad54626…</a></sub></p>
 
 > [!NOTE]
-> **What is live and what is simulated.** Vault deployment, approved payments, the bypass attempt and the kill switch are real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The escalation, sub-budget and fleet tabs are local simulations and are labeled that way in the inspector. The standalone `/api/x402/*` and `/api/mpp/charge` merchant endpoints validate payment envelopes but do not broadcast them. The contract features behind the simulated tabs have separate [on-chain proofs](#live-stellar-testnet-proofs) or contract tests.
+> **What is real here.** Every tab sends real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The demo merchant endpoints (`/api/x402/approved` and `/api/mpp/charge`) broadcast the XLM payment they receive and return its explorer link. Two things are not settled: the USDC option of the x402 endpoint, and test envelopes that do not pay the demo merchant. Those are only checked for format and are answered with `simulated: true`. In the hosted demo the server holds the agent, risk and owner keys, so use it for testing only.
 
 ## How It Works
 
@@ -134,7 +138,13 @@ console.log(result.verdict, result.allowed); // allowed is false: the payment is
 }
 ```
 
-The server exposes three tools: `veto402_get_policy`, `veto402_check_risk` and `veto402_pay_x402`.
+| Tool | What it does |
+|---|---|
+| `veto402_get_policy` | Reads a vault's limits, allowlist and lockdown status from the Testnet ledger. An address without a vault returns an error |
+| `veto402_check_risk` | Runs the AI check on a payment request |
+| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link |
+
+On the first payment the server creates and funds its own Testnet vault. The vault's seed is stored in `~/.veto402/testnet-vault-seed`, and it may only pay the demo merchant. Try it with `https://veto402.tech/api/x402/approved`.
 
 ## Run Locally
 
@@ -230,6 +240,6 @@ Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stell
 ## Scope and License
 
 > [!IMPORTANT]
-> Veto402 is a **Stellar Testnet and local demonstration** system built for Protocol 28 & 30 evaluation. The Soroban smart contracts and proof transactions above were executed live on Stellar Testnet, while the Next.js control plane, both hosted and local (`scripts/start-local.mjs`), submits vault deployments, approved payments, bypass attempts and kill switches to Testnet with ephemeral Friendbot-funded keys. Its escalation, sub-budget and fleet tabs are local simulations. Set `VETO_LIVE_TESTNET=0` to keep every flow offline. This repository has not undergone a third-party mainnet security audit and is not intended for mainnet custody without an independent audit.
+> Veto402 is a **Stellar Testnet and local demonstration** system built for Protocol 28 & 30 evaluation. The control plane, both hosted and local (`scripts/start-local.mjs`), sends its transactions to Stellar Testnet with Friendbot-funded demo keys. Set `VETO_LIVE_TESTNET=0` to keep every flow offline. This repository has not undergone a third-party mainnet security audit and is not intended for mainnet custody without an independent audit.
 
 Released under the [MIT License](LICENSE).

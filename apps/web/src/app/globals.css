@@ -1,7 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #000000;
+  --bg: #050706;
+  --panel: #0a0d0c;
+  --line: rgba(214, 228, 221, 0.11);
+  --line-strong: rgba(214, 228, 221, 0.24);
+  --silver: #e8edeb;
+  --muted: #98a39e;
+  --emerald: #30d158;
   --bg-elevated: #0b0b0c;
   --surface: #1c1c1e;
   --surface-2: #2c2c2e;
@@ -20,7 +26,13 @@
 }
 
 @theme {
-  --color-canvas: #000000;
+  --color-canvas: #050706;
+  --color-panel: #0a0d0c;
+  --color-line: rgba(214, 228, 221, 0.11);
+  --color-silver: #e8edeb;
+  --color-muted: #98a39e;
+  --color-emerald: #30d158;
+  --font-display: var(--font-archivo), var(--font-inter), sans-serif;
   --color-surface: #1c1c1e;
   --color-elevated: #0b0b0c;
   --color-border: rgba(84, 84, 88, 0.55);
@@ -35,7 +47,7 @@
     background-color: var(--bg);
     color: var(--label);
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
   }
 }
@@ -91,6 +103,14 @@
   animation: veto-spin-slow 12s linear infinite;
 }
 
+.veto-dash-orbit {
+  animation: veto-dash-orbit 3s linear infinite;
+}
+
+@keyframes veto-dash-orbit {
+  to { stroke-dashoffset: -48; }
+}
+
 .veto-circuit-dash {
   stroke-dasharray: 8 12;
   animation: veto-dash-flow 3.2s linear infinite;
@@ -101,68 +121,15 @@
 }
 
 /* --- Modern Text, Scroll & Borderless Transition Animations --- */
-@keyframes veto-aurora {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-@keyframes veto-shiny {
-  0% { background-position: -180% 0; }
-  100% { background-position: 220% 0; }
-}
-
-@keyframes veto-spotlight {
-  0%, 100% { opacity: 0.65; transform: translate(-50%, -50%) scale(0.95); }
-  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
-}
-
 @keyframes veto-hero-enter {
   from {
     opacity: 0;
-    filter: blur(8px);
     transform: translateY(14px);
   }
   to {
     opacity: 1;
-    filter: blur(0px);
     transform: translateY(0);
   }
-}
-
-.veto-aurora-text {
-  background-image: linear-gradient(
-    120deg,
-    #f8fafc 0%,
-    #30d158 28%,
-    #38bdf8 55%,
-    #c4b5fd 78%,
-    #f8fafc 100%
-  );
-  background-size: 260% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: veto-aurora 9s ease-in-out infinite;
-}
-
-.veto-shiny-text {
-  background-image: linear-gradient(
-    110deg,
-    rgba(235, 235, 245, 0.72) 20%,
-    #ffffff 48%,
-    #7dd3fc 56%,
-    rgba(235, 235, 245, 0.72) 80%
-  );
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: veto-shiny 4.2s linear infinite;
-}
-
-.veto-spotlight-drift {
-  animation: veto-spotlight 8s ease-in-out infinite;
 }
 
 .veto-hero-enter {
@@ -171,36 +138,21 @@
 
 .veto-reveal {
   opacity: 0;
-  filter: blur(6px);
   transform: translateY(20px);
   transition:
     opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.7s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform, filter;
+  will-change: opacity, transform;
 }
 
 .veto-reveal-visible {
   opacity: 1;
-  filter: blur(0px);
   transform: translateY(0px);
-}
-
-.veto-dot-masked {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
-  background-size: 20px 20px;
-  -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000 18%, transparent 74%);
-  mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000 18%, transparent 74%);
 }
 
 @keyframes veto-marquee-left {
   0% { transform: translateX(0%); }
   100% { transform: translateX(-50%); }
-}
-
-@keyframes veto-marquee-right {
-  0% { transform: translateX(-50%); }
-  100% { transform: translateX(0%); }
 }
 
 .veto-marquee-mask {
@@ -211,17 +163,10 @@
 .veto-marquee-track-left {
   display: flex;
   width: max-content;
-  animation: veto-marquee-left 34s linear infinite;
+  animation: veto-marquee-left 60s linear infinite;
 }
 
-.veto-marquee-track-right {
-  display: flex;
-  width: max-content;
-  animation: veto-marquee-right 38s linear infinite;
-}
-
-.veto-marquee-mask:hover .veto-marquee-track-left,
-.veto-marquee-mask:hover .veto-marquee-track-right {
+.veto-marquee-mask:hover .veto-marquee-track-left {
   animation-play-state: paused;
 }
 
@@ -229,23 +174,150 @@ html {
   scroll-behavior: smooth;
 }
 
+::selection {
+  background: var(--emerald);
+  color: #03130a;
+}
+
+:where(a, button, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 3px;
+}
+
+/* --- Scrollbars: a silver bar in a dark channel that turns emerald on use.
+   Chrome styles the page scrollbar from body, so html and body share the page rules. --- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 13px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: #050706;
+  border-left: 1px solid rgba(214, 228, 221, 0.11);
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: #46504b padding-box;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  min-height: 56px;
+  border: 3px solid transparent;
+  border-left-width: 4px;
+  background: linear-gradient(180deg, #cfd8d4 0%, #69756f 100%) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #30d158 padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:active,
+body::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #7df0a3 0%, #138a45 100%) padding-box;
+}
+
+/* Firefox has no ::-webkit-scrollbar; setting this in Chrome would disable the rules above */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #69756f transparent;
+  }
+}
+
+/* --- Brand: brushed silver and emerald, with the logo's cut corners --- */
+.veto-display {
+  font-family: var(--font-display);
+  font-stretch: 116%;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.veto-silver-text,
+.veto-emerald-text {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.veto-silver-text {
+  background-image: linear-gradient(178deg, #ffffff 25%, #a9b4af 88%);
+}
+
+.veto-emerald-text {
+  background-image: linear-gradient(178deg, #86f2a9 18%, #1fae58 88%);
+}
+
+.veto-panel {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.veto-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #07110c;
+  background: linear-gradient(178deg, #ffffff 0%, #c4cecb 100%);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: background 0.2s;
+}
+
+.veto-btn:hover {
+  background: linear-gradient(178deg, #8df5af 0%, #30d158 100%);
+}
+
+.veto-btn:focus-visible {
+  outline: 2px solid #07110c;
+  outline-offset: -5px;
+}
+
+.veto-grid {
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 72px 72px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 46%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(ellipse 70% 62% at 50% 46%, #000 0%, transparent 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .veto-machine-float,
   .veto-scan-line,
   .veto-ring-spin,
+  .veto-dash-orbit,
   .veto-circuit-dash,
   .veto-pulse-soft,
-  .veto-aurora-text,
-  .veto-shiny-text,
-  .veto-spotlight-drift,
   .veto-hero-enter,
-  .veto-marquee-track-left,
-  .veto-marquee-track-right {
+  .veto-marquee-track-left {
     animation: none !important;
   }
   .veto-reveal {
     opacity: 1 !important;
-    filter: none !important;
     transform: none !important;
     transition: none !important;
   }

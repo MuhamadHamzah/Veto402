@@ -2,6 +2,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { getEnvConfig } from './env.ts';
 
+/** A real, locked Veto402 vault on Stellar Testnet (linked from the README). */
+export const PUBLIC_TESTNET_VAULT = 'CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL';
+
 export interface McpConnectOptions {
   command?: string;
   args?: string[];

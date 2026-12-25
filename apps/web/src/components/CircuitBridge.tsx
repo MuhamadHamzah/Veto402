@@ -1,16 +1,16 @@
 'use client';
 
+// x positions match the centres of the three layer cards below
 const BRANCHES = [
-  { id: 'cb-p1', x: 145, color: '#38bdf8', dur: '3.0s', begin: '0s', d: 'M 580 14 C 580 76, 145 48, 145 148' },
-  { id: 'cb-p2', x: 435, color: '#30d158', dur: '2.5s', begin: '0.5s', d: 'M 580 14 C 580 68, 435 72, 435 148' },
-  { id: 'cb-p3', x: 725, color: '#ff9f0a', dur: '2.5s', begin: '1.0s', d: 'M 580 14 C 580 68, 725 72, 725 148' },
-  { id: 'cb-p4', x: 1015, color: '#a78bfa', dur: '3.0s', begin: '1.5s', d: 'M 580 14 C 580 76, 1015 48, 1015 148' },
+  { id: 'cb-p1', x: 188, color: '#30d158', dur: '2.8s', begin: '0s', d: 'M 580 14 C 580 82, 188 44, 188 148' },
+  { id: 'cb-p2', x: 580, color: '#38bdf8', dur: '2.2s', begin: '0.6s', d: 'M 580 14 L 580 148' },
+  { id: 'cb-p3', x: 972, color: '#a78bfa', dur: '2.8s', begin: '1.2s', d: 'M 580 14 C 580 82, 972 44, 972 148' },
 ] as const;
 
 export function CircuitBridge() {
   return (
     <div
-      className="relative mx-auto -mb-px w-full max-w-[1160px] overflow-hidden px-4 sm:px-6"
+      className="relative mx-auto -mb-px hidden w-full max-w-[1240px] overflow-hidden px-6 lg:block"
       aria-hidden="true"
     >
       <svg
@@ -35,14 +35,14 @@ export function CircuitBridge() {
         {/* Upper stem meeting the vertical line under the centered 3D machine */}
         <line x1="580" y1="0" x2="580" y2="14" stroke="#30d158" strokeWidth="2" />
 
-        {/* 4 curved branching traces landing straight on the 4 mini machines in Page 2 */}
+        {/* Branching traces landing on the three layer cards */}
         {BRANCHES.map((b) => (
           <g key={`trace-${b.id}`}>
             <use href={`#${b.id}`} stroke={b.color} strokeOpacity="0.24" strokeWidth="1.6" />
             <use
               href={`#${b.id}`}
-              stroke="#30d158"
-              strokeOpacity="0.55"
+              stroke={b.color}
+              strokeOpacity="0.6"
               strokeWidth="1.4"
               className="veto-circuit-dash"
             />
@@ -60,7 +60,7 @@ export function CircuitBridge() {
           className="veto-pulse-soft"
         />
 
-        {/* Destination terminal pins aligned 1:1 with the 4 stage machines below */}
+        {/* Destination terminal pins aligned 1:1 with the layer cards below */}
         {BRANCHES.map((b) => (
           <g key={`end-${b.id}`}>
             <line
@@ -91,9 +91,9 @@ export function CircuitBridge() {
           </g>
         ))}
 
-        {/* Animated glowing orbs traveling from the main machine into all 4 stage machines */}
+        {/* Animated glowing orbs traveling from the main machine into the layer cards */}
         {BRANCHES.map((b) => (
-          <circle key={`orb-${b.id}`} r="4" fill="#30d158" filter="url(#cb-orb-glow)">
+          <circle key={`orb-${b.id}`} r="4" fill={b.color} filter="url(#cb-orb-glow)">
             <animateMotion dur={b.dur} begin={b.begin} repeatCount="indefinite">
               <mpath href={`#${b.id}`} />
             </animateMotion>

@@ -20,7 +20,7 @@ import {
   requireArtifact,
   type VetoEnvConfig,
 } from '../fixtures/env.ts';
-import { connectVetoMcp } from '../fixtures/mcp.ts';
+import { PUBLIC_TESTNET_VAULT, connectVetoMcp } from '../fixtures/mcp.ts';
 import { TEST_IDS, locateControl } from '../fixtures/selectors.ts';
 
 async function assertWebReady(webUrl: string): Promise<void> {
@@ -526,7 +526,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
       );
 
       const policyRes = await mcp.callGetPolicy({
-        vaultAddress: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
+        vaultAddress: PUBLIC_TESTNET_VAULT,
       });
       expect(policyRes.isError).not.toBe(true);
       const policyText = JSON.stringify(policyRes.structuredContent ?? policyRes.content);

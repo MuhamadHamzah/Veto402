@@ -1,5 +1,5 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
-import { killSwitchOnTestnet } from '@/lib/server/live-flows';
+import { describeActionError, killSwitchOnTestnet } from '@/lib/server/live-flows';
 import { liveTestnetEnabled } from '@/lib/server/testnet';
 import {
   resolveSessionIdFromRequest,
@@ -33,9 +33,7 @@ export async function POST(req: NextRequest) {
     );
     return jsonWithCors({ ok: true, ...res });
   } catch (err) {
-    return jsonWithCors(
-      { error: err instanceof Error ? err.message : String(err) },
-      { status: 400 }
-    );
+    const { status, body } = describeActionError(err);
+    return jsonWithCors(body, { status });
   }
 }

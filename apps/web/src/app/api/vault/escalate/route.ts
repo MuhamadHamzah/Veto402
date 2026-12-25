@@ -1,6 +1,12 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
 import {
-  QuantumLockdownError,
+  describeActionError,
+  escalationChallenge,
+  proposeOnTestnet,
+  resolveOnTestnet,
+} from '@/lib/server/live-flows';
+import { liveTestnetEnabled } from '@/lib/server/testnet';
+import {
   proposeEscalation,
   resolveEscalation,
   resolveSessionIdFromRequest,
@@ -9,6 +15,7 @@ import type { NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function OPTIONS() {
   return optionsWithCors();
@@ -18,7 +25,7 @@ export async function POST(req: NextRequest) {
   try {
     const sessionId = resolveSessionIdFromRequest(req);
     const body = (await req.json()) as {
-      action: 'propose' | 'approve' | 'reject';
+      action: 'propose' | 'challenge' | 'approve' | 'reject';
       vaultId?: string;
       escalationId?: string;
       merchant?: string;
@@ -31,6 +38,27 @@ export async function POST(req: NextRequest) {
         authenticatorDataHex?: string;
       };
     };
+
+    if (liveTestnetEnabled()) {
+      switch (body.action) {
+        case 'propose':
+          return jsonWithCors({ ok: true, ...(await proposeOnTestnet(body.vaultId, body, sessionId)) });
+        case 'challenge':
+          return jsonWithCors(
+            await escalationChallenge(body.vaultId, body.escalationId, sessionId)
+          );
+        case 'approve':
+        case 'reject':
+          return jsonWithCors({
+            ok: true,
+            ...(await resolveOnTestnet(
+              body.vaultId,
+              { ...body, decision: body.action },
+              sessionId
+            )),
+          });
+      }
+    }
 
     if (body.action === 'propose') {
       const res = proposeEscalation(
@@ -63,20 +91,7 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   } catch (err) {
-    if (err instanceof QuantumLockdownError) {
-      return jsonWithCors(
-        {
-          ok: false,
-          errorCode: err.errorCode,
-          error: err.message,
-          errorReason: err.message,
-        },
-        { status: 403 }
-      );
-    }
-    return jsonWithCors(
-      { error: err instanceof Error ? err.message : String(err) },
-      { status: 400 }
-    );
+    const { status, body } = describeActionError(err);
+    return jsonWithCors(body, { status });
   }
 }

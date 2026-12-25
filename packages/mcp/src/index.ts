@@ -1,13 +1,19 @@
 #!/usr/bin/env node
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StrKey } from '@stellar/stellar-sdk';
 import {
   STELLAR_IDENTIFIERS,
   VetoGuardClient,
-  VetoPolicyClient,
   VetoX402Client,
   decodeMuxedAddress,
+  openTestnetVault,
+  readTestnetVault,
+  type TestnetVault,
 } from '@veto402/sdk';
 import { z } from 'zod';
 
@@ -20,7 +26,49 @@ function isValidVaultIdentifier(addr: string): boolean {
 
 let sharedGuard: VetoGuardClient | undefined;
 let sharedX402: VetoX402Client | undefined;
-let sharedPolicy: VetoPolicyClient | undefined;
+let sharedVault: TestnetVault | undefined;
+
+/**
+ * Seed of this machine's Testnet demo vault. Kept on disk so that spending limits and the
+ * vault address survive restarts. It only ever controls free Friendbot XLM.
+ */
+function loadVaultSeed(): string {
+  if (process.env.VETO_VAULT_SEED) return process.env.VETO_VAULT_SEED;
+  const dir = process.env.VETO402_HOME ?? join(homedir(), '.veto402');
+  const file = join(dir, 'testnet-vault-seed');
+  try {
+    const saved = readFileSync(file, 'utf8').trim();
+    if (saved) return saved;
+  } catch {
+    // First run: create it below.
+  }
+  const seed = randomBytes(32).toString('hex');
+  try {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, seed, { mode: 0o600 });
+  } catch (err) {
+    process.stderr.write(
+      `[veto402-mcp] could not save the vault seed, so this vault lasts for one session: ${errorMessage(err)}\n`
+    );
+  }
+  return seed;
+}
+
+function getVault(): TestnetVault {
+  sharedVault ??= openTestnetVault({ seed: loadVaultSeed() });
+  return sharedVault;
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+function toolError(body: Record<string, unknown>) {
+  return {
+    isError: true,
+    content: [{ type: 'text' as const, text: JSON.stringify(body) }],
+  };
+}
 
 function getGuard(): VetoGuardClient {
   if (!sharedGuard) {
@@ -39,27 +87,15 @@ function getX402Client(): VetoX402Client {
         process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ??
         STELLAR_IDENTIFIERS.DEFAULT_SOROBAN_RPC_URL,
       network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+      testnetVault: process.env.VETO_LIVE_TESTNET === '0' ? undefined : getVault(),
     });
   }
   return sharedX402;
 }
 
-function getPolicyClient(): VetoPolicyClient {
-  if (!sharedPolicy) {
-    sharedPolicy = new VetoPolicyClient({
-      rpcUrl:
-        process.env.VETO_TESTNET_RPC ??
-        process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ??
-        STELLAR_IDENTIFIERS.DEFAULT_SOROBAN_RPC_URL,
-      network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
-    });
-  }
-  return sharedPolicy;
-}
-
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.1.1',
+  version: '0.1.2',
 });
 
 server.registerTool(
@@ -67,82 +103,56 @@ server.registerTool(
   {
     title: 'Get Veto402 Vault Policy',
     description:
-      'Retrieve Tier 0/1/2 firewall policy metadata for a Veto402 vault contract (C...) or CAP-84 muxed sub-budget address (W...).',
+      'Read the spending limits, allowlist and lockdown status of a Veto402 vault directly from the Stellar Testnet ledger. Accepts a contract address (C...) or a sub-budget address (W...). Omit vaultAddress to inspect the vault this server pays from.',
     inputSchema: {
-      vaultAddress: z.string().min(1),
+      vaultAddress: z.string().min(1).optional(),
     },
   },
-  async ({ vaultAddress }) => {
+  async ({ vaultAddress: requested }) => {
+    const vaultAddress = requested ?? getVault().contractId;
     if (!isValidVaultIdentifier(vaultAddress)) {
-      const errObj = {
+      return toolError({
         error: `Invalid Stellar vault address "${vaultAddress}": expected a valid C... contract or W... muxed contract StrKey.`,
-      };
-      return {
-        isError: true,
-        content: [{ type: 'text' as const, text: JSON.stringify(errObj) }],
-      };
+      });
     }
-
     const baseVaultAddress = StrKey.isValidMuxedContract(vaultAddress)
       ? decodeMuxedAddress(vaultAddress).baseAddress
       : vaultAddress;
 
-    const webUrl = (
-      process.env.VETO_WEB_URL ?? 'http://127.0.0.1:3000'
-    ).replace(/\/+$/, '');
+    // Never fall back to default limits: a wrong policy is worse than no answer.
     try {
-      const res = await fetch(
-        `${webUrl}/api/vault/state?vaultId=${encodeURIComponent(baseVaultAddress)}`,
-        { signal: AbortSignal.timeout(1200) }
-      );
-      if (res.ok) {
-        const remote = (await res.json()) as Record<string, unknown>;
-        const out: Record<string, unknown> = {
+      const vault = await readTestnetVault(baseVaultAddress);
+      if (!vault) {
+        return toolError({
           vaultAddress,
-          baseVaultAddress,
-          perTxCap: remote.perTxCap ?? remote.per_tx_cap ?? '10000000',
-          dailyCap: remote.dailyCap ?? remote.daily_cap ?? '100000000',
-          allowlist: remote.allowlist ?? [STELLAR_IDENTIFIERS.TESTNET_USDC_SAC],
-          lockdown: Boolean(
-            remote.quantumLockdown ?? remote.quantum_lockdown ?? remote.lockdown ?? false
-          ),
-          cooldownLedgers: remote.minLedgerCooldown ?? remote.cooldownLedgers ?? 5,
-          requireRiskCosig: Boolean(remote.requireRiskCosig ?? true),
-          source: 'control-plane',
-          ...remote,
-        };
-        return {
-          content: [{ type: 'text' as const, text: JSON.stringify(out) }],
-          structuredContent: out,
-        };
+          error: requested
+            ? `No contract exists at ${baseVaultAddress} on Stellar Testnet.`
+            : `This server's vault ${baseVaultAddress} is not deployed yet. It is funded and deployed on the first veto402_pay_x402 call.`,
+        });
       }
-    } catch {
-      // Offline/synthetic vault fallback below
+      const out: Record<string, unknown> = {
+        vaultAddress,
+        baseVaultAddress,
+        network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+        ...vault.policy,
+        lockdown: vault.quantumLockdown,
+        sweepTarget: vault.sweepTarget,
+        agentAddress: vault.agentAddress,
+        paymentCount: vault.paymentCount,
+        spentInCurrentWindow: vault.spentInWindow,
+        amountsIn: 'stroops (1 XLM = 10000000)',
+        source: 'stellar-testnet-ledger',
+      };
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify(out) }],
+        structuredContent: out,
+      };
+    } catch (err) {
+      return toolError({
+        vaultAddress,
+        error: `Could not read the vault from Stellar Testnet: ${errorMessage(err)}`,
+      });
     }
-
-    const policyClient = getPolicyClient();
-    const inv = policyClient.buildGetPolicyInvocation({
-      vaultId: baseVaultAddress,
-    });
-    const fallbackOut: Record<string, unknown> = {
-      vaultAddress,
-      baseVaultAddress,
-      network: policyClient.network,
-      rpcUrl: policyClient.rpcUrl,
-      perTxCap: '10000000',
-      dailyCap: '100000000',
-      allowlist: [STELLAR_IDENTIFIERS.TESTNET_USDC_SAC],
-      lockdown: false,
-      cooldownLedgers: 5,
-      cooldownSeconds: 25,
-      requireRiskCosig: true,
-      invocationFn: inv.fnName,
-      source: 'offline-default',
-    };
-    return {
-      content: [{ type: 'text' as const, text: JSON.stringify(fallbackOut) }],
-      structuredContent: fallbackOut,
-    };
   }
 );
 
@@ -208,7 +218,7 @@ server.registerTool(
   {
     title: 'Execute Guarded x402 / MPP Payment',
     description:
-      'Fetch HTTP 402 payment challenge, evaluate risk locally via VetoGuard-ONNX before signing, and settle approved x402 or MPP endpoints.',
+      'Pay an x402 or MPP endpoint with real Stellar Testnet XLM from this server\'s Veto402 vault. VetoGuard checks the payment locally first, and the vault contract enforces its limits. The first payment also funds and deploys the vault, which can take 20 seconds.',
     inputSchema: {
       url: z.string().url(),
       vaultAddress: z.string().optional(),
@@ -243,7 +253,9 @@ server.registerTool(
           blocked: true,
           status: result.status,
           label: result.risk.label,
-          error: `Settlement failed with HTTP ${result.status}`,
+          settledOnChain: result.settledOnChain,
+          explorerUrl: result.explorerUrl,
+          error: `The merchant answered HTTP ${result.status}`,
         };
         return {
           isError: true,
@@ -253,7 +265,10 @@ server.registerTool(
 
       const out: Record<string, unknown> = {
         success: true,
-        settled: true,
+        settled: result.settledOnChain,
+        ...(result.settledOnChain
+          ? { explorerUrl: result.explorerUrl }
+          : { note: 'The merchant accepted the request, but no payment was confirmed on Stellar Testnet.' }),
         status: result.status,
         transaction: result.transaction ?? '',
         network:

@@ -29,43 +29,43 @@ const NAV_ITEMS: Array<{
   {
     id: 'overview',
     testId: TEST_IDS.NAV_OVERVIEW,
-    label: 'Overview & Vault',
-    subtitle: 'Flow 1 · Genesis',
+    label: 'Vault',
+    subtitle: 'Address and limits',
     icon: Shield,
   },
   {
     id: 'x402',
     testId: TEST_IDS.NAV_X402,
-    label: 'x402 / MPP Guard',
-    subtitle: 'Flows 2 & 3',
+    label: 'Payments',
+    subtitle: 'Pay, or try an attack',
     icon: Activity,
   },
   {
     id: 'escalations',
     testId: TEST_IDS.NAV_ESCALATIONS,
-    label: 'Passkey Queue',
-    subtitle: 'Flow 4 · Tier 1',
+    label: 'Approvals',
+    subtitle: 'Larger payments',
     icon: KeyRound,
   },
   {
     id: 'subbudgets',
     testId: TEST_IDS.NAV_SUBBUDGETS,
-    label: 'W... Sub-Budgets',
-    subtitle: 'Flow 7 · CAP-84',
+    label: 'Sub-budgets',
+    subtitle: 'One budget per agent',
     icon: Layers,
   },
   {
     id: 'fleet',
     testId: TEST_IDS.NAV_FLEET,
-    label: 'CAP-85 Fleet',
-    subtitle: 'Flow 6 · ExternalRef',
+    label: 'Fleet',
+    subtitle: 'Update many vaults',
     icon: GitBranch,
   },
   {
     id: 'audit',
     testId: TEST_IDS.NAV_AUDIT,
-    label: 'Audit & Proofs',
-    subtitle: 'Telemetry Log',
+    label: 'Activity',
+    subtitle: 'Every event and proof',
     icon: ScrollText,
   },
 ];
@@ -104,27 +104,27 @@ export function NavRail({
               aria-label={item.label}
               onClick={() => onSelectTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex shrink-0 items-center justify-between gap-2.5 rounded-[12px] border px-3 py-2.5 text-left transition-colors ${
+              className={`flex shrink-0 items-center justify-between gap-2.5 rounded-[5px] border px-3 py-2.5 text-left transition-colors ${
                 active
-                  ? 'border-[rgba(255,255,255,0.2)] bg-[#1c1c1e] text-white'
-                  : 'border-[rgba(255,255,255,0.06)] bg-[#0b0b0c] text-[rgba(235,235,245,0.62)] hover:border-[rgba(255,255,255,0.14)] hover:text-white'
+                  ? 'border-line bg-white/[0.07] text-white shadow-[inset_2px_0_0_#30d158]'
+                  : 'border-transparent text-muted hover:bg-white/[0.04] hover:text-white'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
-                    active ? 'text-[#a78bfa]' : 'text-[rgba(235,235,245,0.34)]'
+                    active ? 'text-emerald' : 'text-[rgba(235,235,245,0.34)]'
                   }`}
                 />
                 <div className="min-w-0">
                   <div className="truncate text-xs font-medium">{item.label}</div>
-                  <div className="hidden lg:block truncate font-mono text-[10px] text-[#71717A]">
+                  <div className="hidden lg:block truncate text-[11px] text-muted">
                     {item.subtitle}
                   </div>
                 </div>
               </div>
               {badge ? (
-                <span className="rounded bg-[#27272A] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#A1A1AA]">
+                <span className="rounded bg-[#27272A] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted">
                   {badge}
                 </span>
               ) : null}

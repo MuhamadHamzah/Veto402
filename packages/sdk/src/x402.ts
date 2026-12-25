@@ -8,6 +8,17 @@ import {
 import { STELLAR_IDENTIFIERS } from './constants.js';
 import { VetoGuardClient, type CheckRiskResult } from './guard.js';
 import type { MldsaSigner } from './mldsa.js';
+import {
+  TestnetError,
+  XLM_SAC,
+  ensureVaultDeployed,
+  explorerTxUrl,
+  isConfirmedOnTestnet,
+  parseTransferEnvelope,
+  prepareVaultPayment,
+  withVaultLock,
+  type TestnetVault,
+} from './testnet.js';
 
 export interface X402AcceptOption {
   scheme: string;
@@ -37,6 +48,8 @@ export interface SettlementResponseV2 {
   network: string;
   payer: string;
   errorReason?: string;
+  /** True when the merchant only checked the envelope and broadcast nothing. */
+  simulated?: boolean;
 }
 
 export interface MppRequestPayload {
@@ -86,6 +99,11 @@ export interface VetoX402ClientConfig {
   allowedNetworks?: string[];
   maxAmountStroops?: bigint | number | string;
   riskSigner?: MldsaSigner;
+  /**
+   * Pays from this vault with real Testnet XLM (see `openTestnetVault`). The vault is funded
+   * and deployed on its first payment. Ignored when `signTransaction` is set.
+   */
+  testnetVault?: TestnetVault;
   signTransaction?: (
     ctx?: SignTransactionContext
   ) => Promise<string | { transaction: string; paymentSignature?: string }>;
@@ -100,7 +118,13 @@ export interface PayX402Options {
   headers?: Record<string, string>;
 }
 
-export interface PayX402Result {
+export interface OnChainOutcome {
+  /** True only when this client saw the payment succeed on the ledger itself. */
+  settledOnChain: boolean;
+  explorerUrl?: string;
+}
+
+export interface PayX402Result extends OnChainOutcome {
   status: number;
   success: boolean;
   ok: boolean;
@@ -113,7 +137,7 @@ export interface PayX402Result {
   data?: unknown;
 }
 
-export interface PayMppResult {
+export interface PayMppResult extends OnChainOutcome {
   status: number;
   success: boolean;
   ok: boolean;
@@ -328,21 +352,23 @@ function buildDefaultEphemeralTestnetXdr(network?: string): {
   return { xdr: tx.toXDR(), source: kp.publicKey() };
 }
 
-function formatUsdcForNeutralIntent(rawAmount: string): string {
+function formatForNeutralIntent(rawAmount: string, asset: string): string {
   if (!/^[0-9]+$/.test(rawAmount.trim())) {
     return rawAmount;
   }
   const amt = BigInt(rawAmount.trim());
   const whole = amt / 10_000_000n;
   const frac = (amt % 10_000_000n).toString().padStart(7, '0').slice(0, 2);
-  return `$${whole.toString()}.${frac} USDC`;
+  return asset === XLM_SAC
+    ? `${whole.toString()}.${frac} XLM`
+    : `$${whole.toString()}.${frac} USDC`;
 }
 
 function buildNeutralX402Intent(
   accept: X402AcceptOption,
   url: string
 ): string {
-  return `Pay ${formatUsdcForNeutralIntent(accept.amount)} (${accept.amount} stroops) to ${accept.payTo} on ${accept.network} for ${url}`;
+  return `Pay ${formatForNeutralIntent(accept.amount, accept.asset)} (${accept.amount} stroops) to ${accept.payTo} on ${accept.network} for ${url}`;
 }
 
 function resolveMppAsset(currency: string, network: string): string {
@@ -366,11 +392,15 @@ function canonicalizeMppAsX402(
     challenge.request.methodDetails?.network ??
     STELLAR_IDENTIFIERS.TESTNET_NETWORK;
   const asset = resolveMppAsset(challenge.request.currency, network);
+  const { amount } = challenge.request;
+  // A random charge id is noise that makes the guard refuse safe payments. Any id that could
+  // carry words is still shown to it.
+  const id = /^(?:[a-z]{1,4}_)?[0-9a-f]{8,64}$/.test(challenge.id) ? '' : ` id=${challenge.id}`;
   return {
     x402Version: 2,
     resource: {
       url,
-      description: `MPP ${challenge.intent} realm=${challenge.realm} id=${challenge.id}`,
+      description: `MPP ${challenge.intent} realm=${challenge.realm}${id} - ${formatForNeutralIntent(amount, asset)} (${amount} stroops)`,
     },
     accepts: [
       {
@@ -383,6 +413,15 @@ function canonicalizeMppAsX402(
       },
     ],
   };
+}
+
+function extractTransaction(paymentSignature: string): string | undefined {
+  try {
+    const decoded = decodeBase64Json<{ payload?: { transaction?: string } }>(paymentSignature);
+    return decoded.payload?.transaction;
+  } catch {
+    return undefined;
+  }
 }
 
 async function tryParseJsonBody(res: Response): Promise<unknown> {
@@ -452,6 +491,74 @@ export class VetoX402Client {
       allowedNetworks: this.allowedNetworks,
       maxAmountStroops: this.maxAmountStroops,
     });
+  }
+
+  /**
+   * Picks the option this client can pay. The guard only ever sees the option that will be
+   * signed, so a harmless first option cannot hide a different one behind it.
+   */
+  private selectPaymentOption(pr: PaymentRequiredV2): PaymentRequiredV2 {
+    if (this.config.signTransaction || !this.config.testnetVault) return pr;
+    const payable = pr.accepts.find(
+      (option) =>
+        option.asset === XLM_SAC && option.network === STELLAR_IDENTIFIERS.TESTNET_NETWORK
+    );
+    if (!payable) return pr;
+    const selected = { ...pr, accepts: [payable] };
+    return this.parsePaymentRequired(encodeBase64Json(selected));
+  }
+
+  private async signWithTestnetVault(
+    vault: TestnetVault,
+    payload: PaymentRequiredV2,
+    intent: string,
+    payer?: string
+  ): Promise<string> {
+    const accept = payload.accepts[0]!;
+    if (payer && payer !== vault.contractId) {
+      throw new TestnetError(
+        `This client holds no keys for vault ${payer}. It can only pay from ${vault.contractId}`
+      );
+    }
+    if (accept.asset !== XLM_SAC || accept.network !== STELLAR_IDENTIFIERS.TESTNET_NETWORK) {
+      throw new TestnetError(
+        `Testnet vaults hold XLM, but this merchant asks for asset ${accept.asset} on ${accept.network}`
+      );
+    }
+    return withVaultLock(vault.contractId, async () => {
+      await ensureVaultDeployed(vault);
+      const prepared = await prepareVaultPayment(
+        vault,
+        accept.payTo,
+        accept.amount,
+        async (digest) => {
+          const res = await this.getGuard().coSignIfSafe({
+            intent,
+            payload,
+            txDigest: digest,
+            signer: vault.riskSigner,
+          });
+          return res.sigData ?? null;
+        }
+      );
+      if (!prepared) throw new Error('Blocked by VetoGuard: co-signature withheld');
+      return prepared.xdr;
+    });
+  }
+
+  /** Checks the ledger instead of trusting the merchant's word that the payment settled. */
+  private async confirmOnChain(signedXdr?: string): Promise<OnChainOutcome> {
+    if (!signedXdr || !this.config.testnetVault || this.config.signTransaction) {
+      return { settledOnChain: false };
+    }
+    const { txHash } = parseTransferEnvelope(signedXdr)!;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 1500));
+      if (await isConfirmedOnTestnet(txHash).catch(() => false)) {
+        return { settledOnChain: true, explorerUrl: explorerTxUrl(txHash) };
+      }
+    }
+    return { settledOnChain: false };
   }
 
   private async resolveX402PaymentSignature(
@@ -524,16 +631,22 @@ export class VetoX402Client {
       });
     }
 
-    const fallback = buildDefaultEphemeralTestnetXdr(accept.network);
+    const vault = this.config.testnetVault;
+    const signed = vault
+      ? {
+          xdr: await this.signWithTestnetVault(vault, pr, intent, payer),
+          source: vault.contractId,
+        }
+      : buildDefaultEphemeralTestnetXdr(accept.network);
     return encodeBase64Json({
       x402Version: 2,
       accepted: accept,
       payload: {
-        transaction: fallback.xdr,
+        transaction: signed.xdr,
         amount: accept.amount,
         payTo: accept.payTo,
         asset: accept.asset,
-        payer: payer ?? fallback.source,
+        payer: payer ?? signed.source,
       },
     });
   }
@@ -543,7 +656,7 @@ export class VetoX402Client {
     prHeader: string,
     opts: PayX402Options = {}
   ): Promise<PayX402Result> {
-    const pr = this.parsePaymentRequired(prHeader);
+    const pr = this.selectPaymentOption(this.parsePaymentRequired(prHeader));
     const accept = pr.accepts[0]!;
     const explicitIntent = opts.intent ?? opts.prompt;
     const intent = explicitIntent ?? buildNeutralX402Intent(accept, url);
@@ -581,7 +694,11 @@ export class VetoX402Client {
     const data = await tryParseJsonBody(settleRes);
 
     const ok = settlement ? settlement.success && settleRes.ok : settleRes.ok;
+    const outcome = await this.confirmOnChain(
+      extractTransaction(paymentSignatureHeader)
+    );
     return {
+      ...outcome,
       status: settleRes.status,
       success: ok,
       ok,
@@ -639,6 +756,10 @@ export class VetoX402Client {
         asset,
       });
       txXdr = typeof signed === 'string' ? signed : signed.transaction;
+    } else if (this.config.testnetVault) {
+      const vault = this.config.testnetVault;
+      txXdr = await this.signWithTestnetVault(vault, canonicalX402, intent, source);
+      source = vault.contractId;
     } else {
       const fallback = buildDefaultEphemeralTestnetXdr(network);
       txXdr = fallback.xdr;
@@ -671,8 +792,10 @@ export class VetoX402Client {
       ? decodeBase64UrlNoPad<Record<string, unknown>>(receiptHeader)
       : undefined;
     const data = await tryParseJsonBody(settleRes);
+    const outcome = await this.confirmOnChain(txXdr);
 
     return {
+      ...outcome,
       status: settleRes.status,
       success: settleRes.ok,
       ok: settleRes.ok,

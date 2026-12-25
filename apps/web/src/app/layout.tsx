@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Archivo, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
+  display: 'swap',
+});
+
+const archivo = Archivo({
+  subsets: ['latin'],
+  axes: ['wdth'],
+  variable: '--font-archivo',
   display: 'swap',
 });
 
@@ -14,10 +21,16 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const title = 'Veto402 · Payment firewall for AI agents on Stellar';
+const description =
+  'Let AI agents pay on Stellar without handing them the whole wallet. An AI guard checks every payment and the vault contract enforces your limits.';
+
 export const metadata: Metadata = {
-  title: 'Veto402 · Enterprise Agentic Payment Firewall & Quantum Vault',
-  description:
-    'Give AI agents a wallet. Keep the quantum-safe veto. Stellar Protocol 28 & 30 ML-DSA, CAP-84, CAP-85, and VetoGuard-ONNX Control Plane.',
+  metadataBase: new URL('https://veto402.tech'),
+  title,
+  description,
+  openGraph: { type: 'website', siteName: 'Veto402', url: '/', title, description },
+  twitter: { card: 'summary_large_image', title, description },
   icons: {
     icon: '/logo-veto-clean.png',
     apple: '/logo-veto-clean.png',
@@ -30,8 +43,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} dark`}>
-      <body className="min-h-screen bg-[#09090B] text-[#FAFAFA] antialiased selection:bg-violet-500/30 selection:text-violet-100">
+    <html lang="en" className={`${inter.variable} ${archivo.variable} ${jetbrainsMono.variable} dark`}>
+      <body className="min-h-screen antialiased">
         {children}
       </body>
     </html>

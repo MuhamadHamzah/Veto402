@@ -1,13 +1,16 @@
 import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import { Networks, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
-import { DEMO_MERCHANT, XLM_SAC } from './testnet';
+import { DEMO_MERCHANT, liveTestnetEnabled } from './testnet';
 import {
+  XLM_SAC,
   STELLAR_IDENTIFIERS,
   decodeBase64Json,
   encodeBase64Json,
   encodeBase64UrlNoPad,
   parseAuthorizationPayment,
+  parseTransferEnvelope,
+  submitAndConfirm,
   type MppRequestPayload,
   type PaymentRequiredV2,
   type SettlementResponseV2,
@@ -24,7 +27,7 @@ export function buildApprovedChallenge(origin?: string): PaymentRequiredV2 {
     resource: {
       url: `${base}/api/x402/approved`,
       description:
-        'Approved Stellar weather telemetry API call - 0.01 USDC (100000 stroops)',
+        'Approved Stellar weather telemetry API call - 0.01 USDC or 0.01 XLM (100000 stroops)',
       mimeType: 'application/json',
     },
     accepts: [
@@ -36,8 +39,34 @@ export function buildApprovedChallenge(origin?: string): PaymentRequiredV2 {
         payTo: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
         maxTimeoutSeconds: 60,
       },
+      {
+        scheme: 'exact',
+        network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+        amount: '100000',
+        asset: XLM_SAC,
+        payTo: DEMO_MERCHANT,
+        maxTimeoutSeconds: 60,
+      },
     ],
   };
+}
+
+/**
+ * Broadcasts a payment made with the XLM option and waits for the ledger to confirm it.
+ * Returns null for envelopes that are not a transfer to this merchant; those only exercise
+ * the protocol handshake and are reported as simulated.
+ */
+export async function settleMerchantPayment(
+  signedXdr: string
+): Promise<{ txHash: string; payer: string } | null> {
+  if (!liveTestnetEnabled()) return null;
+  const transfer = parseTransferEnvelope(signedXdr);
+  if (!transfer || transfer.asset !== XLM_SAC || transfer.to !== DEMO_MERCHANT) return null;
+  if (transfer.amount < 100_000n) {
+    throw new Error(`Underpaid transfer of ${transfer.amount} stroops: 100000 required`);
+  }
+  const { txHash } = await submitAndConfirm(signedXdr);
+  return { txHash, payer: transfer.from };
 }
 
 /**
@@ -113,8 +142,8 @@ export function buildMppChallengeHeader(): {
   const expires = new Date(Date.now() + 5 * 60 * 1000).toISOString();
   const requestPayload: MppRequestPayload = {
     amount: '100000',
-    currency: 'USDC',
-    recipient: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
+    currency: 'XLM',
+    recipient: DEMO_MERCHANT,
     methodDetails: {
       network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
       feePayer: true,
@@ -189,7 +218,8 @@ export type VerifyX402Result =
       ok: true;
       status: 200;
       settlement: SettlementResponseV2;
-      paymentResponseHeader: string;
+      signedXdr: string;
+      paidAsset: string;
     }
   | {
       ok: false;
@@ -228,7 +258,10 @@ export function verifyX402SignatureAndSettle(
     };
   }
 
-  const expected = challenge.accepts[0]!;
+  // The buyer may pay any offered option; everything else is checked against that option.
+  const expected =
+    challenge.accepts.find((option) => option.asset === decoded.accepted?.asset) ??
+    challenge.accepts[0]!;
   if (
     !decoded.accepted ||
     typeof decoded.accepted !== 'object' ||
@@ -368,7 +401,8 @@ export function verifyX402SignatureAndSettle(
     ok: true,
     status: 200,
     settlement,
-    paymentResponseHeader: encodeBase64Json(settlement),
+    signedXdr: txXdr.trim(),
+    paidAsset: expected.asset,
   };
 }
 
@@ -377,7 +411,7 @@ export type VerifyMppResult =
       ok: true;
       status: 200;
       receipt: Record<string, unknown>;
-      receiptHeader: string;
+      signedXdr: string;
       transaction: string;
     }
   | {
@@ -463,7 +497,7 @@ export function verifyMppAuthorizationAndSettle(
     ok: true,
     status: 200,
     receipt,
-    receiptHeader: encodeBase64UrlNoPad(receipt),
+    signedXdr: txXdr.trim(),
     transaction: txHashHex,
   };
 }

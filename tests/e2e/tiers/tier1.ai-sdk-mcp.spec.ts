@@ -38,7 +38,7 @@ import {
   requireArtifact,
   WORKSPACE_PATHS,
 } from '../fixtures/env.ts';
-import { connectVetoMcp } from '../fixtures/mcp.ts';
+import { PUBLIC_TESTNET_VAULT, connectVetoMcp } from '../fixtures/mcp.ts';
 
 interface TokenizerConfigJson extends VetoGuardTokenizerConfig {}
 
@@ -1072,13 +1072,17 @@ test.describe('Tier 1 — Sovereign AI, @veto402/sdk & veto402-mcp (F7-F11) @tie
     requireArtifact('packages/mcp/dist/index.js', env.workspaceRoot);
     const mcp = await connectVetoMcp();
     try {
-      const vaultAddr = StrKey.encodeContract(createHash('sha256').update('mcp-policy-vault').digest());
-      const res = await mcp.callGetPolicy({ vaultAddress: vaultAddr });
+      const res = await mcp.callGetPolicy({ vaultAddress: PUBLIC_TESTNET_VAULT });
       expect(res.isError).not.toBe(true);
       const serialized = JSON.stringify(res);
       expect(serialized).toMatch(/perTxCap|per_tx_cap/i);
       expect(serialized).toMatch(/dailyCap|daily_cap/i);
       expect(serialized).toMatch(/allowlist/i);
+      expect(JSON.parse(res.content[0]!.text!).lockdown).toBe(true);
+
+      // An address without a vault is an error, never a made-up policy
+      const missing = StrKey.encodeContract(createHash('sha256').update('mcp-policy-vault').digest());
+      expect((await mcp.callGetPolicy({ vaultAddress: missing })).isError).toBe(true);
     } finally {
       await mcp.close();
     }
@@ -1091,12 +1095,8 @@ test.describe('Tier 1 — Sovereign AI, @veto402/sdk & veto402-mcp (F7-F11) @tie
 
     const mcp = await connectVetoMcp();
     try {
-      const vaultAddr = StrKey.encodeContract(createHash('sha256').update('mcp-pay-vault').digest());
-      const res = await mcp.callPayX402({
-        url: `${env.webUrl}/api/x402/approved`,
-        vaultAddress: vaultAddr,
-      });
-      expect(res.isError).not.toBe(true);
+      const res = await mcp.callPayX402({ url: `${env.webUrl}/api/x402/approved` });
+      expect(res.isError, JSON.stringify(res)).not.toBe(true);
       const text = JSON.stringify(res);
       expect(text).toMatch(/success|transaction|settled/i);
     } finally {

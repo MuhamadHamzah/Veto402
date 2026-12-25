@@ -93,8 +93,8 @@ export async function POST(req: NextRequest) {
       .digest('hex');
 
     appendAudit(vault, {
-      flow: 'Flow 3 · Bypass Proof',
-      title: 'Simulated __check_auth reject of raw Agent bypass (#4109)',
+      flow: 'Payment',
+      title: 'Vault rejected a payment (simulated)',
       status: 'REJECTED',
       detail: rejectError,
       xdr: rawAgentXdr,

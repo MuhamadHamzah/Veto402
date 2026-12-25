@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StrKey } from '@stellar/stellar-sdk';
@@ -23,6 +25,8 @@ function zeroSecretEnv(): Record<string, string> {
     }
     out[k] = v;
   }
+  // Keep the test's vault seed out of the developer's home folder
+  out.VETO402_HOME = mkdtempSync(join(tmpdir(), 'veto402-mcp-test-'));
   return out;
 }
 
@@ -70,16 +74,16 @@ describe('veto402-mcp Stdio Server', () => {
         ])
       );
 
-      // Valid C... vault policy lookup
+      // An address without a vault must be an error, never a made-up policy
       const vaultAddr = StrKey.encodeContract(
         createHash('sha256').update('mcp-unit-vault').digest()
       );
-      const validPolicy = await client.callTool({
+      const missingPolicy = await client.callTool({
         name: 'veto402_get_policy',
         arguments: { vaultAddress: vaultAddr },
       });
-      expect(validPolicy.isError).not.toBe(true);
-      expect(JSON.stringify(validPolicy)).toMatch(/perTxCap/);
+      expect(missingPolicy.isError).toBe(true);
+      expect(JSON.stringify(missingPolicy)).not.toMatch(/perTxCap/);
 
       // Invalid StrKey rejection
       const invalidPolicy = await client.callTool({

@@ -105,6 +105,11 @@ export interface VaultState {
   fleetTag: string;
   fleetVersion: 'v1' | 'v2';
   fleetWasmHash: string;
+  /** The session's own fleet: its factory and the vaults that upgrade together. */
+  fleetFactoryId?: string;
+  fleetVaultIds?: string[];
+  /** Whether approvals need the visitor's device passkey instead of the demo key. */
+  devicePasskey?: boolean;
   fleetDeployTxHash?: string;
   fleetUpgradeTxHash?: string;
   policy: VaultPolicyView;

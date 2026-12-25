@@ -106,6 +106,7 @@ Core exports:
 - `MldsaSigner` — FIPS 204 ML-DSA-44/65/87 keygen, 33-byte hash commitment (`1B alg_id || 32B sha256(pk)`), and CAP-87 domain-context `SigData` framing (`veto402:risk-ok:v1`, `veto402:policy-update:v1`, `veto402:killswitch:v1`).
 - `VetoPolicyClient` — Soroban transaction & OZ `AuthPayload` / `AuthDigestPreimage` builders, CAP-84 `W...` muxed address helpers (`encodeMuxedAddress`, `decodeMuxedAddress`), and CAP-85 fleet factory invocations (`deploy_vault`, `upgrade_fleet`).
 - `VetoGuardClient` — Local `VetoGuard-ONNX` INT8 inference (`ml/artifacts/vetoguard_int8.onnx`) with optional BYOK fallback, classifying `SAFE`, `DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION`, and `PAYLOAD_MISMATCH`.
+- `openTestnetVault`, `readTestnetVault`, `submitEscalation*`, `submitSubBudget*`, `submitFleet*`, `submitKillSwitch` (`src/testnet.ts`) — Real Stellar Testnet vault operations shared by the web app and the MCP server. All keys derive from one seed.
 - `VetoX402Client` — Spec-compliant HTTP `402` client supporting `PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE` (`x402` v2) and `WWW-Authenticate` / `Authorization` / `Payment-Receipt` (`MPP`).
 
 ### `veto402-mcp` (`packages/mcp`)
@@ -116,9 +117,9 @@ node packages/mcp/dist/index.js
 ```
 
 Registered MCP tools:
-- `veto402_get_policy` (`{ vaultAddress }`) — inspects vault Tier 0–2 policy rules and caps.
+- `veto402_get_policy` (`{ vaultAddress? }`) — reads the policy and lockdown status from the Testnet ledger; returns an error when no vault exists. Never return default limits instead.
 - `veto402_check_risk` (`{ payload, prompt?, intent? }`) — runs `VetoGuard-ONNX` prompt-injection & payload-mismatch verification.
-- `veto402_pay_x402` (`{ url, vaultAddress?, intent?, prompt? }`) — executes guarded HTTP `402` checkout with ML-DSA-44 risk co-signing on `SAFE` verdicts and fail-closed rejection on injection/mismatch.
+- `veto402_pay_x402` (`{ url, vaultAddress?, intent?, prompt? }`) — executes guarded HTTP `402` checkout from the server's own Testnet vault (seed in `~/.veto402`, override with `VETO402_HOME` or `VETO_VAULT_SEED`) with ML-DSA-44 risk co-signing on `SAFE` verdicts and fail-closed rejection on injection/mismatch.
 
 ---
 

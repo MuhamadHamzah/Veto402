@@ -20,11 +20,11 @@ export async function OPTIONS() {
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as { vaultId?: string };
   const sessionId = resolveSessionIdFromRequest(req);
-  if (!liveTestnetEnabled()) {
-    const { vault, store } = getActiveVault(body.vaultId, sessionId);
-    return jsonWithCors(serializeVault(vault, store));
-  }
   try {
+    if (!liveTestnetEnabled()) {
+      const { vault, store } = getActiveVault(body.vaultId, sessionId);
+      return jsonWithCors(serializeVault(vault, store));
+    }
     return jsonWithCors(await provisionVault(body.vaultId, sessionId));
   } catch (err) {
     return jsonWithCors(

@@ -10,19 +10,23 @@ import {
 } from '@stellar/stellar-sdk';
 import {
   DOMAIN_CONTEXTS,
-  MldsaSigner,
   STELLAR_IDENTIFIERS,
+  TESTNET_FACTORY_ID,
+  TESTNET_VERIFIER_ID,
+  TESTNET_WASM_HASHES,
   VetoPolicyClient,
   encodeMuxedAddress,
-  validatePolicyConfig,
+  openTestnetVault,
+  usesDevicePasskey,
+  type TestnetVault,
 } from '@veto402/sdk';
-import type { NextRequest } from 'next/server';
-import { DEMO_MERCHANT, deriveVaultContractId, liveTestnetEnabled } from './testnet';
+import type { NextRequest, NextResponse } from 'next/server';
+import { formatXlm, shortAddress } from '../format';
+import { DEMO_MERCHANT, liveTestnetEnabled } from './testnet';
 import type {
   AuditEntry,
   EscalationItem,
   SubBudgetItem,
-  VaultPolicyView,
   VaultState,
   VaultSummary,
 } from '../types';
@@ -39,37 +43,55 @@ export class QuantumLockdownError extends Error {
   }
 }
 
-export interface InternalVault {
+export interface InternalVault extends TestnetVault {
   vaultId: string;
-  contractId: string;
-  salt: Uint8Array;
   liveOnTestnet: boolean;
+  /** When the state below was last rebuilt from the ledger. */
+  syncedAt?: number;
+  /** How to recreate a user-made vault; unset for the session's default vault. */
+  spec?: VaultSpec;
   label: string;
   network: string;
-  factoryId: string;
-  verifierId: string;
-  rootSigner: MldsaSigner;
-  riskSigner: MldsaSigner;
-  agentKeypair: Keypair;
   pqKeyCommitment: string;
   riskKeyCommitment: string;
   passkeyStatus: string;
   passkeyCredentialId?: string;
-  passkeyPkHex?: string;
   friendbotStatus: string;
-  policy: VaultPolicyView;
   quantumLockdown: boolean;
   killSwitchSweepTo?: string;
   killSwitchTxHash?: string;
   fleetTag: string;
   fleetVersion: 'v1' | 'v2';
   fleetWasmHash: string;
+  fleetFactoryId?: string;
+  fleetVaultIds?: string[];
   fleetDeployTxHash?: string;
   fleetUpgradeTxHash?: string;
   subBudgets: Record<string, SubBudgetItem>;
   escalations: EscalationItem[];
   auditLog: AuditEntry[];
 }
+
+/** Compact recipe for a user-made vault. The keys are derived from the session and `n`. */
+interface VaultSpec {
+  /** Random part of the key seed. */
+  n: string;
+  /** Number shown in the vault's label. */
+  i: number;
+  p: string;
+  d: string;
+  l: number;
+  s: number;
+  /** Allowlist, omitted when it is the default one. */
+  a?: string[];
+  /** Device passkey: public key and credential id, base64url. */
+  k?: string;
+  c?: string;
+}
+
+const VAULTS_COOKIE = 'veto_vaults';
+/** Browsers cap a cookie at 4 KB, which fits about this many vaults. */
+const MAX_REMEMBERED_VAULTS = 8;
 
 export interface VaultStore {
   vaults: Map<string, InternalVault>;
@@ -96,7 +118,66 @@ export function normalizeSessionId(raw?: string | null): string {
 export function resolveSessionIdFromRequest(req: NextRequest): string {
   const headerVal = req.headers.get('x-veto-session');
   const cookieVal = req.cookies.get('veto_session')?.value;
-  return normalizeSessionId(headerVal || cookieVal || 'default');
+  const sessionId = normalizeSessionId(headerVal || cookieVal || 'default');
+  restoreVaults(sessionId, req.cookies.get(VAULTS_COOKIE)?.value);
+  return sessionId;
+}
+
+/**
+ * Recreates the vaults this browser made earlier. Their funds and rules live on-chain; the
+ * cookie only remembers which vaults to look for, so another server can pick them up.
+ */
+export function restoreVaults(sessionId: string, cookie?: string): void {
+  if (!cookie || sessionId === 'default') return;
+  let saved: { sid?: string; active?: string; vaults?: VaultSpec[] };
+  try {
+    saved = JSON.parse(Buffer.from(cookie, 'base64url').toString('utf8'));
+  } catch {
+    return;
+  }
+  if (saved.sid !== sessionId || !Array.isArray(saved.vaults)) return;
+  const store = getStore(sessionId);
+  let active = store.order[0]!;
+  for (const spec of saved.vaults.slice(0, MAX_REMEMBERED_VAULTS)) {
+    let vault = [...store.vaults.values()].find((v) => v.spec?.n === spec.n);
+    try {
+      vault ??= createVaultRecord(store, vaultSeed(sessionId, spec.n), spec);
+    } catch {
+      continue; // A damaged entry must not lock the visitor out of the other vaults.
+    }
+    if (spec.n === saved.active) active = vault.contractId;
+  }
+  store.activeVaultId = active;
+}
+
+/** Stores the session's vault list in the browser. */
+export function rememberVaults(
+  req: NextRequest,
+  res: NextResponse,
+  sessionId: string
+): NextResponse {
+  if (sessionId === 'default') return res;
+  const store = getStore(sessionId);
+  const specs = store.order.flatMap((id) => store.vaults.get(id)?.spec ?? []);
+  const value = Buffer.from(
+    JSON.stringify({
+      sid: sessionId,
+      active: store.vaults.get(store.activeVaultId)?.spec?.n,
+      vaults: specs.slice(-MAX_REMEMBERED_VAULTS),
+    })
+  ).toString('base64url');
+  res.cookies.set(VAULTS_COOKIE, value, {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: req.nextUrl.protocol === 'https:',
+    maxAge: 30 * 24 * 60 * 60,
+  });
+  return res;
+}
+
+function vaultSeed(sessionId: string, nonce: string): string {
+  return `veto402-vault-${sessionId}-${nonce}`;
 }
 
 function toHex(bytes: Uint8Array): string {
@@ -112,7 +193,7 @@ function defaultFactoryId(): string {
   if (envId && StrKey.isValidContract(envId)) {
     return envId;
   }
-  return 'CAYCFB6FEERVPUH742HHABA4QGL3PBEKUHKEZTJHMDMA26QEOR3W5UBL';
+  return TESTNET_FACTORY_ID;
 }
 
 function defaultVerifierId(): string {
@@ -120,7 +201,7 @@ function defaultVerifierId(): string {
   if (envId && StrKey.isValidContract(envId)) {
     return envId;
   }
-  return 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC';
+  return TESTNET_VERIFIER_ID;
 }
 
 export function explorerTxUrl(txHash: string): string {
@@ -161,67 +242,28 @@ function defaultAllowlist(): string[] {
 
 function createVaultRecord(
   store: VaultStore,
-  opts: {
-    label?: string;
-    perTxCap?: string | number;
-    dailyCap?: string | number;
-    cooldownLedgers?: number;
-    minSecCooldown?: number;
-    allowlist?: string[];
-    passkeyPkHex?: string;
-    passkeyCredentialId?: string;
-    deterministicSeedTag?: string;
-  } = {}
+  seed: string,
+  spec?: VaultSpec
 ): InternalVault {
-  store.seq += 1;
-  const idx = store.seq;
-
-  const rootSigner = opts.deterministicSeedTag
-    ? MldsaSigner.fromSeed(
-        'ML-DSA-65',
-        createHash('sha256')
-          .update(`${opts.deterministicSeedTag}:root`)
-          .digest()
-      )
-    : MldsaSigner.generate('ML-DSA-65');
-
-  const riskSigner = opts.deterministicSeedTag
-    ? MldsaSigner.fromSeed(
-        'ML-DSA-44',
-        createHash('sha256')
-          .update(`${opts.deterministicSeedTag}:risk`)
-          .digest()
-      )
-    : MldsaSigner.generate('ML-DSA-44');
-
-  const agentKeypair = opts.deterministicSeedTag
-    ? Keypair.fromRawEd25519Seed(
-        createHash('sha256')
-          .update(`${opts.deterministicSeedTag}:agent`)
-          .digest()
-      )
-    : Keypair.random();
-
+  store.seq = Math.max(store.seq + 1, spec?.i ?? 0);
   const factoryId = defaultFactoryId();
   const verifierId = defaultVerifierId();
-
-  const salt = opts.deterministicSeedTag
-    ? createHash('sha256').update(`${opts.deterministicSeedTag}:salt`).digest()
-    : randomBytes(32);
-
-  const contractId = deriveVaultContractId(agentKeypair.publicKey(), salt);
-
-  const validated = validatePolicyConfig({
-    perTxCap: opts.perTxCap ?? '10000000',
-    dailyCap: opts.dailyCap ?? '50000000',
-    minLedgerCooldown: opts.cooldownLedgers ?? 1,
-    minSecCooldown: opts.minSecCooldown ?? 5,
-    allowlist:
-      opts.allowlist && opts.allowlist.length > 0
-        ? opts.allowlist
-        : defaultAllowlist(),
-    requireRiskCosig: true,
+  const keys = openTestnetVault({
+    seed,
+    factoryId,
+    verifierId,
+    passkeyPkHex: spec?.k ? Buffer.from(spec.k, 'base64url').toString('hex') : undefined,
+    policy: {
+      allowlist: spec?.a ?? defaultAllowlist(),
+      ...(spec && {
+        perTxCap: spec.p,
+        dailyCap: spec.d,
+        minLedgerCooldown: spec.l,
+        minSecCooldown: spec.s,
+      }),
+    },
   });
+  const { contractId, salt, agentKeypair, rootSigner, riskSigner } = keys;
 
   const policyClient = new VetoPolicyClient({
     vaultId: contractId,
@@ -246,50 +288,35 @@ function createVaultRecord(
   );
 
   const vault: InternalVault = {
+    ...keys,
     vaultId: contractId,
-    contractId,
-    salt: new Uint8Array(salt),
     liveOnTestnet: false,
-    label: opts.label ?? `Vault #${idx}`,
+    spec,
+    label: spec ? `Vault #${spec.i}` : 'Primary Agent Vault',
     network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
-    factoryId,
-    verifierId,
-    rootSigner,
-    riskSigner,
-    agentKeypair,
     pqKeyCommitment: toHex(rootSigner.getCommitment()),
     riskKeyCommitment: toHex(riskSigner.getCommitment()),
-    passkeyStatus: opts.passkeyPkHex
-      ? `Passkey secp256r1 Registered (${opts.passkeyPkHex.slice(0, 14)}...)`
-      : 'Passkey secp256r1 Active (Tier 1 Ready)',
-    passkeyCredentialId: opts.passkeyCredentialId,
-    passkeyPkHex: opts.passkeyPkHex,
+    passkeyStatus: usesDevicePasskey(keys)
+      ? 'Device passkey registered'
+      : 'Demo approval key (no device passkey)',
+    passkeyCredentialId: spec?.c,
     friendbotStatus: liveTestnetEnabled()
       ? 'Waiting for Testnet Friendbot'
       : 'Local simulation (Testnet disabled)',
-    policy: {
-      perTxCap: validated.perTxCap.toString(),
-      dailyCap: validated.dailyCap.toString(),
-      minLedgerCooldown: validated.minLedgerCooldown,
-      minSecCooldown: validated.minSecCooldown,
-      allowlist: validated.allowlist,
-      requireRiskCosig: validated.requireRiskCosig,
-    },
     quantumLockdown: false,
     fleetTag: 'veto-vault',
     fleetVersion: 'v1',
-    fleetWasmHash: sha256Hex('veto-vault-v2-wasm'),
-    fleetDeployTxHash: deployTx.txHash,
+    fleetWasmHash: TESTNET_WASM_HASHES.VAULT_V2,
     subBudgets: {},
     escalations: [],
     auditLog: [
       {
         id: `aud_${randomUUID().slice(0, 8)}`,
         timestamp: new Date().toISOString(),
-        flow: 'Flow 1 · Vault Init',
-        title: `Prepared ${contractId.slice(0, 8)}... for CAP-85 Factory`,
+        flow: 'Vault',
+        title: liveTestnetEnabled() ? 'Vault is being created' : 'Vault created (simulated)',
         status: 'CREATED',
-        detail: `perTxCap=${validated.perTxCap.toString()} stroops · ML-DSA-65 Root + ML-DSA-44 Risk + Ed25519 Agent`,
+        detail: `Up to ${formatXlm(keys.policy.perTxCap)} per payment · ${formatXlm(keys.policy.dailyCap)} per day`,
         xdr: deployTx.xdr,
         signature: toHex(rootSig.slice(0, 96)),
         riskSummary: 'SAFE (Vault Genesis · Tier 0/1/2 Bound)',
@@ -318,18 +345,10 @@ function getStore(sessionId = 'default'): VaultStore {
       activeVaultId: '',
       seq: 0,
     };
-    createVaultRecord(store, {
-      label: 'Primary Agent Vault',
-      perTxCap: '10000000',
-      dailyCap: '50000000',
-      cooldownLedgers: 1,
-      minSecCooldown: 5,
-      allowlist: defaultAllowlist(),
-      deterministicSeedTag:
-        sid === 'default'
-          ? 'veto402-default-vault-v1'
-          : `veto402-session-${sid}-v1`,
-    });
+    createVaultRecord(
+      store,
+      sid === 'default' ? 'veto402-default-vault-v1' : `veto402-session-${sid}-v1`
+    );
     if (g.__vetoVaultStores.size >= 256) {
       for (const existingKey of g.__vetoVaultStores.keys()) {
         if (existingKey !== 'default') {
@@ -383,6 +402,9 @@ export function serializeVault(vault: InternalVault, store: VaultStore): VaultSt
     fleetTag: vault.fleetTag,
     fleetVersion: vault.fleetVersion,
     fleetWasmHash: vault.fleetWasmHash,
+    fleetFactoryId: vault.fleetFactoryId,
+    fleetVaultIds: vault.fleetVaultIds,
+    devicePasskey: usesDevicePasskey(vault),
     fleetDeployTxHash: vault.fleetDeployTxHash,
     fleetUpgradeTxHash: vault.fleetUpgradeTxHash,
     policy: {
@@ -404,20 +426,11 @@ export function getActiveVault(
   store: VaultStore;
 } {
   const store = getStore(sessionId);
-  if (requestedVaultId && store.vaults.has(requestedVaultId)) {
-    return { vault: store.vaults.get(requestedVaultId)!, store };
-  }
-  const active = store.vaults.get(store.activeVaultId);
-  if (active) {
-    return { vault: active, store };
-  }
-  const firstId = store.order[0];
-  if (firstId && store.vaults.has(firstId)) {
-    store.activeVaultId = firstId;
-    return { vault: store.vaults.get(firstId)!, store };
-  }
-  const created = createVaultRecord(store);
-  return { vault: created, store };
+  // Never answer for a different vault than the one asked about.
+  const id = requestedVaultId || store.activeVaultId;
+  const vault = store.vaults.get(id);
+  if (!vault) throw new Error(`Unknown vault: ${id}. It does not belong to this session.`);
+  return { vault, store };
 }
 
 export function selectActiveVault(
@@ -459,14 +472,18 @@ export async function createVault(
     if (cleaned.length > 0) allowlistArr = cleaned;
   }
 
-  const vault = createVaultRecord(store, {
-    perTxCap: input.perTxCap,
-    dailyCap: input.dailyCap,
-    cooldownLedgers: input.cooldownLedgers ?? input.minLedgerCooldown,
-    minSecCooldown: input.minSecCooldown,
-    allowlist: allowlistArr,
-    passkeyPkHex: input.passkeyPkHex,
-    passkeyCredentialId: input.passkeyCredentialId,
+  const passkey = Buffer.from((input.passkeyPkHex ?? '').replace(/^0x/, ''), 'hex');
+  const nonce = randomBytes(12).toString('base64url');
+  const vault = createVaultRecord(store, vaultSeed(normalizeSessionId(sessionId), nonce), {
+    n: nonce,
+    i: store.seq + 1,
+    p: String(input.perTxCap ?? '10000000'),
+    d: String(input.dailyCap ?? '50000000'),
+    l: input.cooldownLedgers ?? input.minLedgerCooldown ?? 1,
+    s: input.minSecCooldown ?? 5,
+    a: allowlistArr.join() === defaultAllowlist().join() ? undefined : allowlistArr,
+    k: passkey.length === 65 ? passkey.toString('base64url') : undefined,
+    c: input.passkeyCredentialId,
   });
 
   return serializeVault(vault, store);
@@ -538,10 +555,10 @@ export function proposeEscalation(
 
   vault.escalations.unshift(item);
   appendAudit(vault, {
-    flow: 'Flow 4 · Escalation',
-    title: `Proposed over-cap escalation #${item.txId} (${overCapAmount} stroops)`,
+    flow: 'Escalation',
+    title: `Asked a human to approve ${formatXlm(overCapAmount)}`,
     status: 'PROPOSED',
-    detail: `Exceeds Tier 0 perTxCap=${vault.policy.perTxCap}; awaiting Tier 1 secp256r1 Passkey`,
+    detail: `Above the ${formatXlm(vault.policy.perTxCap)} limit per payment, so it needs a passkey`,
     xdr: tx.xdr,
     signature: 'Pending Tier 1 WebAuthn secp256r1 assertion',
     riskSummary: 'TIER_1_ESCALATION_PENDING',
@@ -586,10 +603,10 @@ export function resolveEscalation(
     target.status = 'REJECTED';
     target.passkeyVerified = false;
     appendAudit(vault, {
-      flow: 'Flow 4 · Escalation',
-      title: `Escalation #${target.txId} REJECTED by human reviewer`,
+      flow: 'Escalation',
+      title: `Request #${target.txId} rejected, nothing paid`,
       status: 'REJECTED',
-      detail: `Over-cap transfer (${target.amount} stroops) denied; zero funds moved`,
+      detail: `${formatXlm(target.amount)} was not paid`,
       xdr: target.xdr ?? 'rejected-no-settlement-xdr',
       signature: 'Human Tier 1 Reject (no settlement signature emitted)',
       riskSummary: 'REJECTED_BY_HUMAN',
@@ -627,10 +644,10 @@ export function resolveEscalation(
   target.signature = `secp256r1:${Buffer.from(webauthnSigBytes).toString('hex').slice(0, 64)}...`;
 
   appendAudit(vault, {
-    flow: 'Flow 4 · Passkey Approve',
-    title: `Escalation #${target.txId} APPROVED via Passkey secp256r1`,
+    flow: 'Escalation',
+    title: `Request #${target.txId} approved and paid`,
     status: 'APPROVED',
-    detail: `Settled ${target.amount} stroops; Tier 0 perTxCap remains ${vault.policy.perTxCap}`,
+    detail: `Paid ${formatXlm(target.amount)} once. The limit per payment stays ${formatXlm(vault.policy.perTxCap)}`,
     xdr: tx.xdr,
     signature: target.signature,
     riskSummary: 'TIER_1_PASSKEY_VERIFIED',
@@ -694,8 +711,8 @@ export function triggerKillSwitch(
   vault.killSwitchTxHash = tx.txHash;
 
   appendAudit(vault, {
-    flow: 'Flow 5 · Kill-Switch',
-    title: `Quantum Kill-Switch LOCKDOWN & Sweep to ${sweepTo.slice(0, 8)}...`,
+    flow: 'Kill switch',
+    title: `Vault in permanent lockdown, funds swept to ${shortAddress(sweepTo)}`,
     status: 'LOCKDOWN',
     detail: `ML-DSA-65 signed context="${DOMAIN_CONTEXTS.KILLSWITCH}"; Ed25519 & Passkey permanently frozen`,
     xdr: tx.xdr,
@@ -747,8 +764,8 @@ export function runFleetAction(
     vault.fleetDeployTxHash = tx.txHash;
 
     appendAudit(vault, {
-      flow: 'Flow 6 · CAP-85 Fleet',
-      title: `Deployed fleet vault v1 under tag "${tag}"`,
+      flow: 'Fleet',
+      title: `Fleet "${tag}": v1 vault deployed`,
       status: 'CREATED',
       detail: `ExternalRef tag="${tag}" bound to factory ${vault.factoryId.slice(0, 8)}...`,
       xdr: tx.xdr,
@@ -788,8 +805,8 @@ export function runFleetAction(
   vault.fleetUpgradeTxHash = tx.txHash;
 
   appendAudit(vault, {
-    flow: 'Flow 6 · CAP-85 Fleet',
-    title: `Upgraded fleet tag "${tag}" to v2 (1-tx ExternalRef)`,
+    flow: 'Fleet',
+    title: `Fleet "${tag}" upgraded to v2`,
     status: 'UPGRADED',
     detail: `wasmHash=${cleanHash.slice(0, 16)}... · Tier 0/1/2 vault policy preserved`,
     xdr: tx.xdr,
@@ -800,6 +817,24 @@ export function runFleetAction(
   });
 
   return { txHash: tx.txHash, state: serializeVault(vault, store) };
+}
+
+export function parseSubBudgetInput(input: { subId: string; amount?: string }): {
+  subId: string;
+  amount: string;
+} {
+  const subId = String(input.subId ?? '').trim();
+  if (!/^\d+$/.test(subId)) {
+    throw new Error(`Invalid sub-budget ID "${subId}": must be a non-negative u64 integer`);
+  }
+  if (BigInt(subId) > 0xffff_ffff_ffff_ffffn) {
+    throw new Error(`Sub-budget ID "${subId}" is out of u64 range`);
+  }
+  const amount = String(input.amount ?? '').trim();
+  if (!/^\d+$/.test(amount) || BigInt(amount) <= 0n) {
+    throw new Error(`Invalid sub-budget amount "${amount}": must be a positive integer`);
+  }
+  return { subId: BigInt(subId).toString(), amount: BigInt(amount).toString() };
 }
 
 export function runSubBudgetAction(
@@ -817,20 +852,9 @@ export function runSubBudgetAction(
       'QuantumLockdownActive (#4102): CAP-84 sub-budget mutations are frozen under Quantum Lockdown'
     );
   }
-  const rawId = String(input.subId ?? '').trim();
-  if (!/^\d+$/.test(rawId)) {
-    throw new Error(`Invalid sub-budget ID "${rawId}": must be a non-negative u64 integer`);
-  }
+  const { subId: rawId, amount } = parseSubBudgetInput(input);
   const subIdBig = BigInt(rawId);
-  if (subIdBig < 0n || subIdBig > 0xffff_ffff_ffff_ffffn) {
-    throw new Error(`Sub-budget ID "${rawId}" is out of u64 range`);
-  }
-
-  const rawAmt = String(input.amount ?? '').trim();
-  if (!/^\d+$/.test(rawAmt) || BigInt(rawAmt) <= 0n) {
-    throw new Error(`Invalid sub-budget amount "${rawAmt}": must be a positive integer`);
-  }
-  const amtBig = BigInt(rawAmt);
+  const amtBig = BigInt(amount);
   const muxedAddress = encodeMuxedAddress(vault.contractId, subIdBig);
 
   if (input.action === 'create') {
@@ -855,8 +879,8 @@ export function runSubBudgetAction(
     vault.subBudgets[rawId] = item;
 
     appendAudit(vault, {
-      flow: 'Flow 7 · CAP-84 Muxed',
-      title: `Created sub-budget #${rawId} (${muxedAddress.slice(0, 12)}...)`,
+      flow: 'Sub-budget',
+      title: `Sub-budget ${rawId} limited to ${formatXlm(item.cap)}`,
       status: 'CREATED',
       detail: `CAP-84 W... address ${muxedAddress} · cap=${item.cap} stroops`,
       xdr: tx.xdr,
@@ -898,8 +922,8 @@ export function runSubBudgetAction(
     vault.subBudgets[rawId] = updated;
 
     appendAudit(vault, {
-      flow: 'Flow 7 · CAP-84 Deposit',
-      title: `Deposited ${amtBig.toString()} to sub-budget #${rawId} (to_muxed_id)`,
+      flow: 'Sub-budget',
+      title: `Deposited ${formatXlm(amtBig)} into sub-budget ${rawId}`,
       status: 'DEPOSITED',
       detail: `muxed=${muxedAddress} · balance=${updated.balance}`,
       xdr: depositXdr,
@@ -936,8 +960,8 @@ export function runSubBudgetAction(
   vault.subBudgets[rawId] = updated;
 
   appendAudit(vault, {
-    flow: 'Flow 7 · CAP-84 Spend',
-    title: `Spent ${amtBig.toString()} from isolated sub-budget #${rawId}`,
+    flow: 'Sub-budget',
+    title: `Sub-budget ${rawId} paid ${formatXlm(amtBig)}`,
     status: 'SPENT',
     detail: `muxed=${muxedAddress} · remaining=${updated.balance}`,
     xdr: spendTx.xdr,

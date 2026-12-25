@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { ControlPlaneApp } from '@/components/ControlPlaneApp';
+import { trySyncVault } from '@/lib/server/chain-sync';
 import {
   getActiveVault,
   normalizeSessionId,
+  restoreVaults,
   serializeVault,
 } from '@/lib/server/vault-store';
 
@@ -17,7 +19,10 @@ export default async function ControlPlanePage() {
   const sessionId =
     rawCookie && normalized !== 'default' ? normalized : randomUUID();
 
+  restoreVaults(sessionId, cookieStore.get('veto_vaults')?.value);
   const { vault, store } = getActiveVault(undefined, sessionId);
+  // A returning visitor may land on a server that has never seen this vault.
+  if (rawCookie) await trySyncVault(vault, 2500);
   const initialVault = serializeVault(vault, store);
 
   return (

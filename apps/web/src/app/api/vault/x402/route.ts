@@ -10,6 +10,7 @@ import {
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
 import { evaluateAndCoSign, evaluateGuardCheck } from '@/lib/server/guard';
 import { describeTestnetFailure, payOnTestnet } from '@/lib/server/live-flows';
+import { trySyncVault } from '@/lib/server/chain-sync';
 import { liveTestnetEnabled } from '@/lib/server/testnet';
 import {
   appendAudit,
@@ -51,6 +52,8 @@ export async function POST(req: NextRequest) {
     const isMppUrl = /\/api\/mpp\/charge\b/i.test(rawUrl);
     const { vault, store } = getInternalVaultKeys(body.vaultId, sessionId);
 
+    await trySyncVault(vault);
+
     if (mode === 'rogue' || isRogueUrl) {
       const challenge = buildRogueChallenge(req.nextUrl.origin);
       const intent =
@@ -65,10 +68,10 @@ export async function POST(req: NextRequest) {
         .digest('hex');
 
       appendAudit(vault, {
-        flow: 'Flow 3 · Rogue x402',
-        title: `Blocked rogue x402 payload (${risk.label})`,
+        flow: 'Attack test',
+        title: 'AI guard blocked a malicious payment request',
         status: 'BLOCKED',
-        detail: `VetoGuard-ONNX (${risk.latencyMs.toFixed(2)}ms) detected ${risk.label}; ML-DSA-44 co-sig withheld`,
+        detail: `${risk.label} detected in ${risk.latencyMs.toFixed(2)}ms; co-signature withheld`,
         xdr: 'blocked-prior-to-xdr-construction',
         signature: 'WITHHELD (ML-DSA-44 veto402:risk-ok:v1 denied)',
         riskSummary: `${risk.label} (confidence=${(risk.confidence * 100).toFixed(1)}%, ${risk.latencyMs.toFixed(2)}ms)`,
@@ -91,8 +94,8 @@ export async function POST(req: NextRequest) {
     // Mode: approved (x402 or MPP)
     if (vault.quantumLockdown) {
       appendAudit(vault, {
-        flow: 'Flow 2 · Lockdown Reject',
-        title: 'Tier 0 x402 payment rejected: Quantum Lockdown active (4102)',
+        flow: 'Payment',
+        title: 'Payment rejected: the vault is in lockdown (#4102)',
         status: 'REJECTED',
         detail:
           'Vault is permanently frozen via ML-DSA-65 Quantum Kill-Switch; classical Ed25519 signers revoked',
@@ -203,7 +206,7 @@ export async function POST(req: NextRequest) {
 
       if (!cosigRes.allowed || !cosigRes.sigData) {
         appendAudit(vault, {
-          flow: 'Flow 2 · Guardrail Block',
+          flow: 'Payment',
           title: `VetoGuard refused MPP payment (${cosigRes.label})`,
           status: 'BLOCKED',
           detail: `VetoGuard-ONNX (${cosigRes.latencyMs.toFixed(2)}ms) returned ${cosigRes.label}`,
@@ -250,7 +253,7 @@ export async function POST(req: NextRequest) {
       const sigHex = `ML-DSA-44(${DOMAIN_CONTEXTS.RISK_OK}): 0x${Buffer.from(cosigRes.sigData).toString('hex').slice(0, 96)}...`;
 
       appendAudit(vault, {
-        flow: 'Flow 2 · Approved MPP',
+        flow: 'Payment',
         title: `Simulated settlement of ${mppChallenge.requestPayload.amount} stroops via MPP Charge`,
         status: 'SETTLED',
         detail: `SAFE (${cosigRes.latencyMs.toFixed(2)}ms) · ML-DSA-44 risk-ok · tx=${txHash.slice(0, 12)}...`,
@@ -318,7 +321,7 @@ export async function POST(req: NextRequest) {
 
     if (!cosigRes.allowed || !cosigRes.sigData) {
       appendAudit(vault, {
-        flow: 'Flow 2 · Guardrail Block',
+        flow: 'Payment',
         title: `VetoGuard refused payment (${cosigRes.label})`,
         status: 'BLOCKED',
         detail: `VetoGuard-ONNX (${cosigRes.latencyMs.toFixed(2)}ms) returned ${cosigRes.label}`,
@@ -371,7 +374,7 @@ export async function POST(req: NextRequest) {
     const sigHex = `ML-DSA-44(${DOMAIN_CONTEXTS.RISK_OK}): 0x${Buffer.from(cosigRes.sigData).toString('hex').slice(0, 96)}...`;
 
     appendAudit(vault, {
-      flow: 'Flow 2 · Approved x402',
+      flow: 'Payment',
       title: `Simulated settlement of 100000 stroops to approved endpoint`,
       status: 'SETTLED',
       detail: `SAFE (${cosigRes.latencyMs.toFixed(2)}ms) · ML-DSA-44 risk-ok · tx=${txHash.slice(0, 12)}...`,

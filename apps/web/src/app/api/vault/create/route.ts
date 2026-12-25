@@ -1,5 +1,5 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
-import { createVault, resolveSessionIdFromRequest } from '@/lib/server/vault-store';
+import { createVault, rememberVaults, resolveSessionIdFromRequest } from '@/lib/server/vault-store';
 import type { NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
 
     const sessionId = resolveSessionIdFromRequest(req);
     const state = await createVault(body, sessionId);
-    return jsonWithCors(state, { status: 201 });
+    return rememberVaults(req, jsonWithCors(state, { status: 201 }), sessionId);
   } catch (err) {
     return jsonWithCors(
       {

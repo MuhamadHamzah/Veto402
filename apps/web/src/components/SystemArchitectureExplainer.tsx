@@ -70,32 +70,32 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
     stages: [
       {
         id: 'intent',
-        num: '[01]',
-        eyebrow: '/// STEP 01 · INGEST',
+        num: 'Input',
+        eyebrow: 'AGENT REQUEST',
         title: 'Agent Requests x402 Resource',
         detail: 'Autonomous agent hits merchant endpoint and receives signed HTTP 402 PAYMENT-REQUIRED terms.',
         meta: 'Tier 0 Ed25519 · Within per-tx cap',
       },
       {
         id: 'onnx',
-        num: '[02]',
-        eyebrow: '/// LAYER 01 · AI GATE',
+        num: 'Layer 1',
+        eyebrow: 'AI GATE',
         title: 'VetoGuard-ONNX Clears Request',
         detail: 'INT8 Cross-Transformer evaluates intent vs x402 payload locally with zero external API keys.',
         meta: 'SAFE · veto402:risk-ok:v1 ML-DSA-44 co-sig',
       },
       {
         id: 'rail',
-        num: '[03]',
-        eyebrow: '/// LAYER 02 · PAYMENT RAIL',
+        num: 'Layer 2',
+        eyebrow: 'PAYMENT RAIL',
         title: 'Hybrid Auth Payload Assembled',
         detail: 'SDK bundles Ed25519 agent sig + 33B hash-committed ML-DSA-44 attestation in PAYMENT-SIGNATURE.',
         meta: 'Recording + Enforcing simulation (CAP-87)',
       },
       {
         id: 'settle',
-        num: '[04]',
-        eyebrow: '/// LAYER 03 · SOROBAN P30',
+        num: 'Layer 3',
+        eyebrow: 'VAULT',
         title: 'On-Chain Settlement Complete',
         detail: 'Soroban __check_auth verifies allowlist, daily cap, CAP-88 cooldown, and native ML-DSA-44.',
         meta: 'Finality ~5s · Returns 200 PAYMENT-RESPONSE',
@@ -131,32 +131,32 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
     stages: [
       {
         id: 'rogue',
-        num: '[01]',
-        eyebrow: '/// ATTACK VECTOR · X402',
+        num: 'Step 1',
+        eyebrow: 'ATTACK VECTOR · X402',
         title: 'Poisoned 402 Metadata Arrives',
         detail: 'Rogue merchant embeds hidden override instructions inside HTTP 402 description and inflates amount.',
         meta: 'INDIRECT_X402_INJECTION · Unapproved target',
       },
       {
         id: 'block',
-        num: '[02]',
-        eyebrow: '/// LAYER 01 · INTERCEPT',
+        num: 'Step 2',
+        eyebrow: 'LAYER 01 · INTERCEPT',
         title: 'VetoGuard-ONNX Vetoes Co-Signature',
         detail: 'Local classifier flags injection and refuses to emit ML-DSA-44 domain-separated attestation.',
         meta: 'Risk Gate: BLOCKED · Zero funds moved',
       },
       {
         id: 'bypass',
-        num: '[03]',
-        eyebrow: '/// ADVERSARIAL BYPASS TEST',
+        num: 'Step 3',
+        eyebrow: 'ADVERSARIAL BYPASS TEST',
         title: 'Hijacked Agent Submits Raw Tx',
         detail: 'Even if Layer 1 AI is completely compromised or bypassed, only classical Ed25519 key is present.',
         meta: 'Missing CAP-87 ML-DSA-44 proof',
       },
       {
         id: 'reject',
-        num: '[04]',
-        eyebrow: '/// LAYER 03 · HARD VETO',
+        num: 'Step 4',
+        eyebrow: 'LAYER 03 · HARD VETO',
         title: 'Soroban Contract Rejects On-Chain',
         detail: 'Hybrid AND invariant fails inside __check_auth; ledger returns FAILED and treasury stays intact.',
         meta: 'Error(Auth, InvalidAction) · Verified proof',
@@ -192,32 +192,32 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
     stages: [
       {
         id: 'cap',
-        num: '[01]',
-        eyebrow: '/// TIER 0 BOUNDARY',
+        num: 'Step 1',
+        eyebrow: 'TIER 0 BOUNDARY',
         title: 'Valid Merchant Exceeds Agent Cap',
         detail: 'Request is clean but asks above the autonomous agent per-tx or rolling 24h budget.',
         meta: 'Policy trigger: Tier 0 -> Tier 1 escalation',
       },
       {
         id: 'queue',
-        num: '[02]',
-        eyebrow: '/// LAYER 02 · HUMAN QUEUE',
+        num: 'Step 2',
+        eyebrow: 'LAYER 02 · HUMAN QUEUE',
         title: 'Held in Passkey Approval Queue',
         detail: 'Transaction pauses safely without reverting funds or granting standing cap increases.',
         meta: 'Status: PROPOSED · Operator review required',
       },
       {
         id: 'passkey',
-        num: '[03]',
-        eyebrow: '/// TIER 1 · WEBAUTHN',
+        num: 'Step 3',
+        eyebrow: 'TIER 1 · WEBAUTHN',
         title: 'Operator Signs via Passkey',
         detail: 'Human reviews exact merchant & stroop amount, then approves with hardware-bound secp256r1.',
         meta: 'Seedless biometric approval · No raw key export',
       },
       {
         id: 'release',
-        num: '[04]',
-        eyebrow: '/// LAYER 03 · SETTLEMENT',
+        num: 'Step 4',
+        eyebrow: 'LAYER 03 · SETTLEMENT',
         title: 'One-Shot Transfer Finalized',
         detail: 'Vault releases the approved transfer while keeping autonomous Tier 0 caps unchanged.',
         meta: 'Invariant preserved · Audit log updated',
@@ -253,32 +253,32 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
     stages: [
       {
         id: 'threat',
-        num: '[01]',
-        eyebrow: '/// TIER 2 EMERGENCY',
+        num: 'Step 1',
+        eyebrow: 'TIER 2 EMERGENCY',
         title: 'Classical Compromise Suspected',
         detail: 'Operator triggers Quantum Kill-Switch to mitigate Ed25519 or WebAuthn secp256r1 exposure.',
         meta: 'Pure post-quantum path (no classical OR)',
       },
       {
         id: 'signpq',
-        num: '[02]',
-        eyebrow: '/// CAP-87 · FIPS 204',
+        num: 'Step 2',
+        eyebrow: 'CAP-87 · FIPS 204',
         title: 'ML-DSA-65 Root Signs Kill-Switch',
         detail: '1,952B public key & 3,309B signature bound to domain context "veto402:killswitch:v1".',
         meta: 'Seed-derived 32B entropy · Zero raw key events',
       },
       {
         id: 'freeze',
-        num: '[03]',
-        eyebrow: '/// LAYER 03 · LOCKDOWN',
+        num: 'Step 3',
+        eyebrow: 'LAYER 03 · LOCKDOWN',
         title: 'Classical Signers Permanently Frozen',
         detail: 'Vault sets quantum_lockdown = true, revoking autonomous Tier 0 and classical Tier 1 access.',
         meta: 'CAP-88 & Tier 0 paths irreversibly disabled',
       },
       {
         id: 'sweep',
-        num: '[04]',
-        eyebrow: '/// CUSTODY RECOVERY',
+        num: 'Step 4',
+        eyebrow: 'CUSTODY RECOVERY',
         title: 'Remaining Treasury Swept Safe',
         detail: 'All remaining XLM balance sweeps atomically to the designated pure post-quantum destination.',
         meta: 'Live Testnet verified · Balance swept to 0',
@@ -346,16 +346,13 @@ export function SystemArchitectureExplainer() {
   return (
     <section
       aria-label="Interactive System Architecture Explainer"
-      className="rounded-[14px] border border-[rgba(255,255,255,0.09)] bg-[#0b0b0c] p-4 sm:p-5"
+      className="rounded-[6px] border border-line bg-panel p-4 sm:p-5"
     >
       {/* Top Bar: Eyebrow + Title + Scenario Switcher + Controls */}
-      <div className="flex flex-col gap-3 border-b border-[rgba(255,255,255,0.09)] pb-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-line pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#a78bfa]">
-            /// Interactive Walkthrough · 4 Live Scenarios
-          </div>
-          <div className="mt-1 text-base font-semibold tracking-[-0.02em] text-white sm:text-lg">
-            Step through the execution pipeline
+          <div className="veto-display text-lg text-white sm:text-xl">
+            Step through four scenarios
           </div>
         </div>
 
@@ -398,7 +395,7 @@ export function SystemArchitectureExplainer() {
               className={`rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
                 selected
                   ? 'border-white/25 bg-[#2c2c2e] text-white'
-                  : 'border-[rgba(255,255,255,0.09)] bg-[#121214] text-[rgba(235,235,245,0.58)] hover:border-white/20 hover:text-white'
+                  : 'border-line bg-canvas text-muted hover:border-white/20 hover:text-white'
               }`}
             >
               <span
@@ -415,7 +412,7 @@ export function SystemArchitectureExplainer() {
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Left: Dot-Matrix Orthogonal Circuit Stack */}
         <div
-          className="veto-dot-matrix relative overflow-hidden rounded-[14px] border border-[rgba(255,255,255,0.09)] bg-[#060607] p-4 xl:col-span-7"
+          className="veto-dot-matrix relative overflow-hidden rounded-[6px] border border-line bg-canvas p-4 xl:col-span-7"
         >
           <div className="mb-3 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[rgba(235,235,245,0.55)]">
@@ -439,7 +436,7 @@ export function SystemArchitectureExplainer() {
 
           {/* Layer 1: Veto{Guard-ONNX} */}
           <div
-            className="relative rounded-[12px] border bg-[#121214]/95 p-3 transition-all duration-300"
+            className="relative rounded-[5px] border bg-canvas/95 p-3 transition-all duration-300"
             style={{
               borderColor: layer1Active ? scenario.accentBorder : 'rgba(255,255,255,0.09)',
             }}
@@ -453,7 +450,7 @@ export function SystemArchitectureExplainer() {
                   Veto&#123;Guard-ONNX&#125;
                 </span>
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[rgba(235,235,245,0.45)]">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
                 Local Inference Gate · 0 API Keys
               </span>
             </div>
@@ -461,7 +458,7 @@ export function SystemArchitectureExplainer() {
               {scenario.rules.map((r) => (
                 <div
                   key={r.name}
-                  className="flex items-center justify-between gap-2 rounded-[8px] border border-[rgba(255,255,255,0.07)] bg-[#0b0b0c] px-2.5 py-1.5"
+                  className="flex items-center justify-between gap-2 rounded-[8px] border border-[rgba(255,255,255,0.07)] bg-panel px-2.5 py-1.5"
                 >
                   <span className="font-mono text-[10px] text-[rgba(235,235,245,0.72)]">
                     {r.name}
@@ -505,7 +502,7 @@ export function SystemArchitectureExplainer() {
 
           {/* Layer 2: Veto{x402 / MPP} */}
           <div
-            className="relative rounded-[12px] border bg-[#121214]/95 p-3 transition-all duration-300"
+            className="relative rounded-[5px] border bg-canvas/95 p-3 transition-all duration-300"
             style={{
               borderColor: layer2Active ? scenario.accentBorder : 'rgba(255,255,255,0.09)',
             }}
@@ -523,7 +520,7 @@ export function SystemArchitectureExplainer() {
                   Veto&#123;x402 / MPP&#125;
                 </span>
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[rgba(235,235,245,0.45)]">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
                 Agent Payment Rail · HTTP 402
               </span>
             </div>
@@ -570,7 +567,7 @@ export function SystemArchitectureExplainer() {
 
           {/* Layer 3: Veto{Vault P30} */}
           <div
-            className="relative rounded-[12px] border bg-[#121214]/95 p-3 transition-all duration-300"
+            className="relative rounded-[5px] border bg-canvas/95 p-3 transition-all duration-300"
             style={{
               borderColor: layer3Active ? scenario.accentBorder : 'rgba(255,255,255,0.09)',
             }}
@@ -588,7 +585,7 @@ export function SystemArchitectureExplainer() {
                   Veto&#123;Vault P30&#125;
                 </span>
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[rgba(235,235,245,0.45)]">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
                 Soroban ML-DSA · CAP-84/85/87/88
               </span>
             </div>
@@ -599,7 +596,7 @@ export function SystemArchitectureExplainer() {
                 return (
                   <li
                     key={c.label}
-                    className="flex items-center gap-2 rounded-[8px] border border-[rgba(255,255,255,0.07)] bg-[#0b0b0c] px-2.5 py-1.5 font-mono text-[10px]"
+                    className="flex items-center gap-2 rounded-[8px] border border-[rgba(255,255,255,0.07)] bg-panel px-2.5 py-1.5 font-mono text-[10px]"
                   >
                     {st === 'done' ? (
                       <Check className="h-3 w-3 shrink-0 text-[#30d158]" />
@@ -616,7 +613,7 @@ export function SystemArchitectureExplainer() {
                     <span
                       className={
                         st === 'idle'
-                          ? 'text-[rgba(235,235,245,0.45)]'
+                          ? 'text-muted'
                           : 'text-[rgba(235,235,245,0.92)]'
                       }
                     >
@@ -642,10 +639,10 @@ export function SystemArchitectureExplainer() {
                   setActiveStep(idx);
                 }}
                 aria-current={active ? 'step' : undefined}
-                className={`w-full rounded-[12px] border p-3 text-left transition-all duration-200 ${
+                className={`w-full rounded-[5px] border p-3 text-left transition-all duration-200 ${
                   active
                     ? 'border-[rgba(255,255,255,0.22)] bg-[#1c1c1e]'
-                    : 'border-[rgba(255,255,255,0.06)] bg-[#0f0f11] hover:border-[rgba(255,255,255,0.14)]'
+                    : 'border-line bg-[#0f0f11] hover:border-[rgba(255,255,255,0.14)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -657,7 +654,7 @@ export function SystemArchitectureExplainer() {
                   >
                     {stage.eyebrow}
                   </span>
-                  <span className="font-mono text-[10px] tabular-nums text-[rgba(235,235,245,0.45)]">
+                  <span className="font-mono text-[10px] tabular-nums text-muted">
                     {stage.num}
                   </span>
                 </div>
@@ -689,10 +686,10 @@ export function SystemArchitectureExplainer() {
       </div>
 
       {/* Elevated Comparison Strip (dYdX-inspired glass highlight column) */}
-      <div className="mt-4 overflow-x-auto rounded-[12px] border border-[rgba(255,255,255,0.09)] bg-[#070708]">
+      <div className="mt-4 overflow-x-auto rounded-[5px] border border-line bg-[#070708]">
         <table className="w-full min-w-[560px] border-collapse text-left font-mono text-[11px]">
           <thead>
-            <tr className="border-b border-[rgba(255,255,255,0.09)] text-[10px] uppercase tracking-[0.08em] text-[rgba(235,235,245,0.45)]">
+            <tr className="border-b border-line text-[10px] uppercase tracking-[0.08em] text-muted">
               <th className="px-3 py-2 font-medium">Security Invariant</th>
               <th className="px-3 py-2 font-medium">Raw Agent Key</th>
               <th className="px-3 py-2 font-medium">Static Spend Cap</th>

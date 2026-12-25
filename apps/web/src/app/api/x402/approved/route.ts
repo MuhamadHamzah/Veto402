@@ -1,13 +1,16 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
 import {
   buildApprovedChallenge,
+  settleMerchantPayment,
   verifyX402SignatureAndSettle,
 } from '@/lib/server/x402';
-import { encodeBase64Json } from '@veto402/sdk';
+import { XLM_SAC, encodeBase64Json, explorerTxUrl } from '@veto402/sdk';
+import { liveTestnetEnabled } from '@/lib/server/testnet';
 import type { NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function OPTIONS() {
   return optionsWithCors();
@@ -61,13 +64,35 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const settlement = res.settlement;
+  try {
+    const paid = await settleMerchantPayment(res.signedXdr);
+    if (paid) {
+      settlement.transaction = paid.txHash;
+      settlement.payer = paid.payer;
+    } else if (res.paidAsset === XLM_SAC && liveTestnetEnabled()) {
+      throw new Error('The envelope is not an XLM transfer to this merchant');
+    } else {
+      settlement.simulated = true;
+    }
+  } catch (err) {
+    const reason = `Payment was not settled: ${err instanceof Error ? err.message : String(err)}`;
+    return jsonWithCors(
+      { ok: false, success: false, error: reason, errorReason: reason },
+      { status: 402 }
+    );
+  }
+
   return jsonWithCors(
     {
       ok: true,
       success: true,
-      transaction: res.settlement.transaction,
-      network: res.settlement.network,
-      payer: res.settlement.payer,
+      transaction: settlement.transaction,
+      network: settlement.network,
+      payer: settlement.payer,
+      ...(settlement.simulated
+        ? { simulated: true }
+        : { explorerUrl: explorerTxUrl(settlement.transaction) }),
       data: {
         service: 'stellar-weather-telemetry',
         region: 'testnet-node-01',
@@ -78,7 +103,7 @@ export async function POST(req: NextRequest) {
     {
       status: 200,
       headers: {
-        'PAYMENT-RESPONSE': res.paymentResponseHeader,
+        'PAYMENT-RESPONSE': encodeBase64Json(settlement),
       },
     }
   );

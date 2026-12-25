@@ -1,6 +1,10 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
 import {
-  QuantumLockdownError,
+  describeActionError,
+  subBudgetOnTestnet,
+} from '@/lib/server/live-flows';
+import { liveTestnetEnabled } from '@/lib/server/testnet';
+import {
   resolveSessionIdFromRequest,
   runSubBudgetAction,
 } from '@/lib/server/vault-store';
@@ -8,6 +12,7 @@ import type { NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function OPTIONS() {
   return optionsWithCors();
@@ -34,6 +39,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (liveTestnetEnabled()) {
+      const live = await subBudgetOnTestnet(body.vaultId, body, sessionId, req.nextUrl.origin);
+      return jsonWithCors({ ok: true, ...live });
+    }
+
     const res = runSubBudgetAction(
       body.vaultId,
       {
@@ -45,20 +55,7 @@ export async function POST(req: NextRequest) {
     );
     return jsonWithCors({ ok: true, ...res });
   } catch (err) {
-    if (err instanceof QuantumLockdownError) {
-      return jsonWithCors(
-        {
-          ok: false,
-          errorCode: err.errorCode,
-          error: err.message,
-          errorReason: err.message,
-        },
-        { status: 403 }
-      );
-    }
-    return jsonWithCors(
-      { error: err instanceof Error ? err.message : String(err) },
-      { status: 400 }
-    );
+    const { status, body } = describeActionError(err);
+    return jsonWithCors(body, { status });
   }
 }

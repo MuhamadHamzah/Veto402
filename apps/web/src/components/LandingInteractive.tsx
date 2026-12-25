@@ -36,7 +36,7 @@ export function SpotlightCard({
       ref={ref}
       onMouseMove={handleMove}
       onMouseLeave={() => setPos((p) => ({ ...p, active: false }))}
-      className={`group relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-[#0a0a0e]/90 transition-all duration-300 hover:border-white/[0.18] ${className}`}
+      className={`group relative overflow-hidden rounded-[6px] border border-line bg-panel transition-colors duration-300 hover:border-[var(--line-strong)] ${className}`}
     >
       <div
         aria-hidden="true"
@@ -69,34 +69,20 @@ const MARQUEE_ROW_2 = [
   { label: 'Quantum Kill-Switch (Tier 2)', color: '#a78bfa', Icon: Fingerprint },
 ];
 
-function MarqueePill({
-  label,
-  color,
-  Icon,
-}: {
-  label: string;
-  color: string;
-  Icon: typeof Cpu;
-}) {
+export function StandardsTicker() {
+  const items = [...MARQUEE_ROW_1, ...MARQUEE_ROW_2];
   return (
-    <div className="mx-2 flex shrink-0 items-center gap-2.5 rounded-full border border-white/[0.08] bg-[#0c0d12]/90 px-4 py-2 font-mono text-[11px] text-[rgba(235,235,245,0.82)] backdrop-blur-sm transition-colors hover:border-white/20 hover:text-white">
-      <Icon size={15} weight="duotone" style={{ color }} />
-      <span>{label}</span>
-    </div>
-  );
-}
-
-export function KineticMarquee() {
-  return (
-    <div className="veto-marquee-mask relative mx-auto w-full max-w-[1280px] space-y-3 overflow-hidden py-4">
+    <div className="veto-marquee-mask overflow-hidden border-y border-line py-4">
       <div className="veto-marquee-track-left">
-        {[...MARQUEE_ROW_1, ...MARQUEE_ROW_1].map((item, idx) => (
-          <MarqueePill key={`r1-${idx}`} {...item} />
-        ))}
-      </div>
-      <div className="veto-marquee-track-right">
-        {[...MARQUEE_ROW_2, ...MARQUEE_ROW_2].map((item, idx) => (
-          <MarqueePill key={`r2-${idx}`} {...item} />
+        {[...items, ...items].map(({ label, color, Icon }, idx) => (
+          <div
+            key={idx}
+            aria-hidden={idx >= items.length}
+            className="flex shrink-0 items-center gap-2.5 px-7 text-[13px] text-muted"
+          >
+            <Icon size={16} weight="duotone" style={{ color }} />
+            {label}
+          </div>
         ))}
       </div>
     </div>
@@ -177,7 +163,7 @@ type TerminalStep =
 const TERMINAL_STEPS: TerminalStep[] = [
   { kind: 'cmd', text: 'npm install @veto402/sdk' },
   { kind: 'out', text: 'added packages in 2.4s', tone: 'muted' },
-  { kind: 'out', text: '✓ @veto402/sdk@0.1.1 installed (ML-DSA · CAP-84/85 · ONNX)', tone: 'ok' },
+  { kind: 'out', text: '✓ @veto402/sdk@0.1.2 installed (ML-DSA · CAP-84/85 · ONNX)', tone: 'ok' },
   { kind: 'cmd', text: 'npx veto402-mcp' },
   { kind: 'out', text: '[veto402-mcp] Starting stdio server (zero-secret mode)...', tone: 'muted' },
   { kind: 'out', text: '✓ VetoGuard-ONNX INT8 loaded (5.77 MB · 0 API keys)', tone: 'ok' },
@@ -262,7 +248,7 @@ export function LiveSdkTerminal() {
   return (
     <div
       ref={ref}
-      className="mt-4 overflow-hidden rounded-[12px] border border-white/[0.08] bg-[#040407]"
+      className="mt-4 overflow-hidden rounded-[4px] border border-line bg-canvas"
     >
       <div className="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.02] px-3 py-2">
         <div className="flex items-center gap-1.5">

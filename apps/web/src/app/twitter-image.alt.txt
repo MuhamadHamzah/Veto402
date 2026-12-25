@@ -1,0 +1,1 @@
+Veto402: give AI agents a wallet, keep the quantum-safe veto. A payment firewall for AI agents on Stellar.

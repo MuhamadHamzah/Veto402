@@ -1,6 +1,8 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
+import { trySyncVault } from '@/lib/server/chain-sync';
 import {
   getActiveVault,
+  rememberVaults,
   resolveSessionIdFromRequest,
   selectActiveVault,
   serializeVault,
@@ -15,10 +17,18 @@ export async function OPTIONS() {
 }
 
 export async function GET(req: NextRequest) {
-  const vaultId = req.nextUrl.searchParams.get('vaultId');
-  const sessionId = resolveSessionIdFromRequest(req);
-  const { vault, store } = getActiveVault(vaultId, sessionId);
-  return jsonWithCors(serializeVault(vault, store), { status: 200 });
+  try {
+    const vaultId = req.nextUrl.searchParams.get('vaultId');
+    const sessionId = resolveSessionIdFromRequest(req);
+    const { vault, store } = getActiveVault(vaultId, sessionId);
+    await trySyncVault(vault);
+    return jsonWithCors(serializeVault(vault, store), { status: 200 });
+  } catch (err) {
+    return jsonWithCors(
+      { error: err instanceof Error ? err.message : String(err) },
+      { status: 404 }
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -31,8 +41,9 @@ export async function POST(req: NextRequest) {
       );
     }
     const sessionId = resolveSessionIdFromRequest(req);
+    await trySyncVault(getActiveVault(body.activeVaultId, sessionId).vault);
     const state = selectActiveVault(body.activeVaultId, sessionId);
-    return jsonWithCors(state, { status: 200 });
+    return rememberVaults(req, jsonWithCors(state, { status: 200 }), sessionId);
   } catch (err) {
     return jsonWithCors(
       { error: err instanceof Error ? err.message : String(err) },

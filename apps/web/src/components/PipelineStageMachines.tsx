@@ -4,37 +4,24 @@ import { useEffect, useState } from 'react';
 
 interface StageMachineSpec {
   id: string;
-  num: string;
   layer: string;
   title: string;
+  tech: string;
   subtitle: string;
-  metric: string;
   accent: string;
   topA: string;
   topB: string;
-  kind: 'server' | 'chip' | 'relay' | 'vault';
+  kind: 'chip' | 'relay' | 'vault';
 }
 
 const STAGE_MACHINES: StageMachineSpec[] = [
   {
-    id: 'ingest',
-    num: '[01]',
-    layer: 'STEP 01 · INGEST',
-    title: 'Agent x402 Router',
-    subtitle: 'Parses HTTP 402 PAYMENT-REQUIRED & hashes intent.',
-    metric: 'Tier 0 Ed25519',
-    accent: '#38bdf8',
-    topA: '#1d3c5f',
-    topB: '#0f1f33',
-    kind: 'server',
-  },
-  {
     id: 'guard',
-    num: '[02]',
-    layer: 'LAYER 01 · AI GATE',
-    title: 'VetoGuard-ONNX',
-    subtitle: 'INT8 Cross-Transformer scores intent vs payload.',
-    metric: '8.35 ms · 99.44%',
+    layer: 'Layer 1',
+    title: 'AI gate',
+    tech: 'VetoGuard-ONNX',
+    subtitle:
+      'A local model compares what the agent intended with what the request asks for. If they differ, it withholds its co-signature.',
     accent: '#30d158',
     topA: '#123322',
     topB: '#0b1a12',
@@ -42,23 +29,23 @@ const STAGE_MACHINES: StageMachineSpec[] = [
   },
   {
     id: 'rail',
-    num: '[03]',
-    layer: 'LAYER 02 · RAIL',
-    title: 'Hybrid Auth Engine',
-    subtitle: 'Bundles Ed25519 + 33B ML-DSA-44 co-signature.',
-    metric: 'CAP-87 · 2-Step Sim',
-    accent: '#ff9f0a',
-    topA: '#3d280c',
-    topB: '#1c1206',
+    layer: 'Layer 2',
+    title: 'Payment rail',
+    tech: 'x402 v2 / MPP',
+    subtitle:
+      "Bundles the agent's Ed25519 signature and the ML-DSA-44 co-signature into one payment authorization.",
+    accent: '#38bdf8',
+    topA: '#1d3c5f',
+    topB: '#0f1f33',
     kind: 'relay',
   },
   {
     id: 'vault',
-    num: '[04]',
-    layer: 'LAYER 03 · P30 VAULT',
-    title: 'Soroban __check_auth',
-    subtitle: 'Verifies caps, cooldown & native FIPS 204 proof.',
-    metric: 'Finality ~5s · P30',
+    layer: 'Layer 3',
+    title: 'Vault',
+    tech: 'Soroban __check_auth',
+    subtitle:
+      'Checks the co-signature, allowlist, caps and cooldown on-chain. If anything is missing, the ledger rejects the payment.',
     accent: '#a78bfa',
     topA: '#2a1d4f',
     topB: '#140f24',
@@ -134,30 +121,6 @@ function MiniMachineSvg({
         />
 
         {/* Machine-specific top artwork */}
-        {spec.kind === 'server' && (
-          <>
-            <polygon
-              points="90,12 132,34 90,56 48,34"
-              fill="#112238"
-              stroke={spec.accent}
-              strokeOpacity={active ? 0.9 : 0.45}
-              strokeWidth="1.1"
-            />
-            {[0, 1, 2].map((i) => (
-              <circle
-                key={i}
-                cx={52 + i * 10}
-                cy={72 + i * 5}
-                r="2"
-                fill={i === 0 ? spec.accent : '#30d158'}
-                opacity={active ? 1 : 0.45}
-              />
-            ))}
-            <line x1="100" y1="84" x2="132" y2="68" stroke={spec.accent} strokeOpacity="0.5" strokeWidth="1.5" />
-            <line x1="100" y1="90" x2="124" y2="78" stroke={spec.accent} strokeOpacity="0.35" strokeWidth="1.5" />
-          </>
-        )}
-
         {spec.kind === 'chip' && (
           <>
             <g transform="translate(90, 54) scale(1, 0.5) rotate(45)">
@@ -284,7 +247,7 @@ export function PipelineStageMachines() {
   }, []);
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       {STAGE_MACHINES.map((spec, idx) => {
         const active = idx === activeIdx;
         return (
@@ -292,47 +255,19 @@ export function PipelineStageMachines() {
             key={spec.id}
             href="#architecture-walkthrough"
             onMouseEnter={() => setActiveIdx(idx)}
-            className="group relative flex flex-col overflow-hidden rounded-[14px] border bg-[#070709] p-4 transition-all duration-300"
-            style={{
-              borderColor: active ? `${spec.accent}66` : 'rgba(255,255,255,0.09)',
-            }}
+            className="veto-panel relative grid grid-cols-[112px_1fr] items-center gap-5 p-5 transition-colors duration-300 sm:grid-cols-[150px_1fr] lg:flex lg:flex-col lg:items-stretch lg:gap-4 lg:p-6"
+            style={{ borderColor: active ? `${spec.accent}80` : undefined }}
           >
-            {/* Top connector socket receiving the curved circuit line from CircuitBridge */}
-            <div
-              className="pointer-events-none absolute top-0 left-1/2 hidden h-3 w-[2px] -translate-x-1/2 lg:block"
-              style={{
-                background: `linear-gradient(180deg, ${spec.accent} 0%, transparent 100%)`,
-              }}
-            />
-
-            <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.1em]">
-              <span style={{ color: spec.accent }}>{spec.layer}</span>
-              <span className="text-[rgba(235,235,245,0.42)]">{spec.num}</span>
-            </div>
-
-            <div className="my-2">
-              <MiniMachineSvg spec={spec} active={active} />
-            </div>
-
-            <div className="mt-auto">
-              <div className="text-sm font-semibold text-white">{spec.title}</div>
-              <p className="mt-1 text-[12px] leading-relaxed text-[rgba(235,235,245,0.58)]">
-                {spec.subtitle}
-              </p>
-              <div
-                className="mt-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px]"
-                style={{
-                  borderColor: `${spec.accent}44`,
-                  backgroundColor: `${spec.accent}14`,
-                  color: spec.accent,
-                }}
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: spec.accent }}
-                />
-                {spec.metric}
+            <MiniMachineSvg spec={spec} active={active} />
+            <div>
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="veto-display text-xl text-white">{spec.title}</h3>
+                <span className="text-xs font-medium" style={{ color: spec.accent }}>
+                  {spec.layer}
+                </span>
               </div>
+              <div className="mt-1 font-mono text-xs text-muted">{spec.tech}</div>
+              <p className="mt-3 text-sm leading-relaxed text-muted">{spec.subtitle}</p>
             </div>
           </a>
         );

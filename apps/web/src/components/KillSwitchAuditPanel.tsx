@@ -50,12 +50,12 @@ export function KillSwitchAuditPanel({
   return (
     <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-[360px]">
       {/* Persistent Flow 5: Quantum Kill-Switch Emergency Bar */}
-      <section className="rounded-[14px] border border-[#ff453a]/35 bg-[#0b0b0c] p-3.5">
+      <section className="rounded-[6px] border border-[#ff453a]/35 bg-panel p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-[#ff453a]" />
             <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#ff453a]">
-              Tier 2 Quantum Kill-Switch
+              Kill switch
             </h2>
           </div>
           {vault.quantumLockdown ? (
@@ -66,20 +66,20 @@ export function KillSwitchAuditPanel({
               QUANTUM LOCKDOWN
             </span>
           ) : (
-            <span className="font-mono text-[10px] text-[rgba(235,235,245,0.45)]">
+            <span className="font-mono text-[10px] text-muted">
               ML-DSA-65
             </span>
           )}
         </div>
 
-        <p className="mt-1.5 text-[11px] text-[#A1A1AA]">
-          Signs <code className="font-mono text-violet-300">veto402:killswitch:v1</code> to freeze all classical Ed25519 &amp; Passkey signers and sweep funds.
+        <p className="mt-1.5 text-[11px] text-muted">
+          Freezes this vault forever and moves its money to the address below. Only the quantum-safe owner key can do this.
         </p>
 
         <div className="mt-3 space-y-2">
           <label className="block">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
-              PQ Sweep Destination (G... / C...)
+            <span className="text-xs text-muted">
+              Send the money to
             </span>
             <input
               type="text"
@@ -87,7 +87,7 @@ export function KillSwitchAuditPanel({
               value={sweepInput}
               onChange={(e) => onSweepInputChange(e.target.value)}
               placeholder="G... or C... destination"
-              className="mt-1 w-full rounded border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 font-mono text-[11px] text-[#FAFAFA] focus:border-rose-500/50 focus:outline-none"
+              className="mt-1 w-full rounded border border-line bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-silver focus:border-rose-500/50 focus:outline-none"
             />
           </label>
 
@@ -97,10 +97,10 @@ export function KillSwitchAuditPanel({
               data-testid={TEST_IDS.KILLSWITCH_TRIGGER_BTN}
               disabled={busy}
               onClick={() => setArmed(true)}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/25 disabled:opacity-50"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[4px] border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/25 disabled:opacity-50"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
-              Trigger Kill-Switch
+              Trigger kill switch
             </button>
 
             {armed || vault.quantumLockdown ? (
@@ -109,17 +109,17 @@ export function KillSwitchAuditPanel({
                 data-testid={TEST_IDS.KILLSWITCH_CONFIRM_BTN}
                 disabled={busy || vault.quantumLockdown}
                 onClick={handleConfirm}
-                className="inline-flex flex-1 items-center justify-center rounded-md bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-500 disabled:opacity-50"
+                className="inline-flex flex-1 items-center justify-center rounded-[4px] bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-500 disabled:opacity-50"
               >
-                Confirm Lockdown
+                Confirm lockdown
               </button>
             ) : null}
           </div>
 
           {vault.killSwitchTxHash ? (
-            <div className="rounded border border-rose-500/25 bg-[#09090B] p-2">
-              <div className="text-[10px] uppercase tracking-wider text-[#71717A]">
-                Kill-Switch TX Hash
+            <div className="rounded border border-rose-500/25 bg-canvas p-2">
+              <div className="text-[10px] text-muted">
+                Kill switch transaction
               </div>
               <div
                 data-testid={TEST_IDS.KILLSWITCH_TXHASH}
@@ -136,18 +136,18 @@ export function KillSwitchAuditPanel({
       <section
         data-testid={TEST_IDS.AUDIT_LOG}
         aria-label="Real-time Firewall Audit Log"
-        className="flex flex-1 flex-col rounded-[14px] border border-[rgba(255,255,255,0.09)] bg-[#0b0b0c] p-3.5"
+        className="flex flex-1 flex-col rounded-[6px] border border-line bg-panel p-3.5"
       >
         <div className="mb-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#30d158]" />
-            <Terminal className="h-3.5 w-3.5 text-[rgba(235,235,245,0.62)]" />
+            <Terminal className="h-3.5 w-3.5 text-muted" />
             <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-white">
-              Terminal Audit Log
+              Activity
             </h2>
           </div>
-          <span className="font-mono text-[10px] tabular-nums text-[rgba(235,235,245,0.45)]">
-            live · {vault.auditLog.length} events
+          <span className="font-mono text-[10px] tabular-nums text-muted">
+            live · {vault.auditLog.length} {vault.auditLog.length === 1 ? 'event' : 'events'}
           </span>
         </div>
 
@@ -159,10 +159,10 @@ export function KillSwitchAuditPanel({
               data-testid={TEST_IDS.AUDIT_ROW}
               aria-label={`Inspect audit entry ${entry.id}`}
               onClick={() => onInspectRow(entry)}
-              className="w-full rounded-md border border-[#27272A] bg-[#09090B] p-2.5 text-left transition-colors hover:border-[#3F3F46] hover:bg-[#18181B]"
+              className="w-full rounded-[4px] border border-line bg-canvas p-2.5 text-left transition-colors hover:border-[#3F3F46] hover:bg-[#18181B]"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-[10px] text-[#71717A]">
+                <span className="truncate font-mono text-[10px] text-muted">
                   {entry.flow}
                 </span>
                 <span
@@ -172,10 +172,10 @@ export function KillSwitchAuditPanel({
                   {entry.status}
                 </span>
               </div>
-              <div className="mt-1 text-xs font-medium text-[#FAFAFA]">
+              <div className="mt-1 text-xs font-medium text-silver">
                 {entry.title}
               </div>
-              <div className="mt-0.5 truncate font-mono text-[10px] text-[#71717A]">
+              <div className="mt-0.5 truncate font-mono text-[10px] text-muted">
                 {entry.detail}
               </div>
             </button>
