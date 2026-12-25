@@ -21,6 +21,38 @@ describe('Testnet vault (offline checks)', () => {
     expect(deriveFleet(vault, 'one')).not.toEqual(deriveFleet(vault, 'two'));
   });
 
+  it('pays the final address after a www redirect, but not after a redirect to another site', async () => {
+    const request = Buffer.from(
+      JSON.stringify({ amount: '100000', currency: 'XLM', recipient: DEMO_MERCHANT })
+    ).toString('base64url');
+    const paidAt = async (finalUrl: string) => {
+      let target = '';
+      const client = new VetoX402Client({
+        guard: { checkRisk: async () => ({ allowed: true, label: 'SAFE' }) } as never,
+        signTransaction: async () => 'AAAA',
+        fetchImpl: (async (url: string, init?: RequestInit) => {
+          if (init?.method === 'POST') {
+            target = url;
+            return new Response('{}');
+          }
+          const res = new Response('{}', {
+            status: 402,
+            headers: {
+              'WWW-Authenticate': `Payment id="chg_00000000", realm="shop", method="stellar", intent="charge", request="${request}"`,
+            },
+          });
+          Object.defineProperty(res, 'url', { value: finalUrl });
+          return res;
+        }) as never,
+      });
+      await client.pay('https://shop.example/pay');
+      return target;
+    };
+    expect(await paidAt('https://www.shop.example/pay')).toBe('https://www.shop.example/pay');
+    expect(await paidAt('https://evil.example/pay')).toBe('https://shop.example/pay');
+    expect(await paidAt('http://www.shop.example/pay')).toBe('https://shop.example/pay');
+  });
+
   it('shows the guard any words a merchant hides in an MPP charge id, but not random ids', async () => {
     const seen: string[] = [];
     const guard = {

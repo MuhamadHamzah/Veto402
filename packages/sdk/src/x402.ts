@@ -415,6 +415,20 @@ function canonicalizeMppAsX402(
   };
 }
 
+/**
+ * Where to send the payment after the 402 probe. A site often redirects between its bare and
+ * "www." address; paying the old address would lose the Authorization header on the way. Any
+ * other redirect keeps the requested URL, so the guard still sees that the hosts differ.
+ */
+function payableUrl(requested: string, probe: Response): string {
+  if (!probe.url || !URL.canParse(requested)) return requested;
+  const from = new URL(requested);
+  const to = new URL(probe.url);
+  const sameSite = from.host.replace(/^www\./, '') === to.host.replace(/^www\./, '');
+  const notDowngraded = to.protocol === from.protocol || to.protocol === 'https:';
+  return sameSite && notDowngraded ? probe.url : requested;
+}
+
 function extractTransaction(paymentSignature: string): string | undefined {
   try {
     const decoded = decodeBase64Json<{ payload?: { transaction?: string } }>(paymentSignature);
@@ -826,7 +840,7 @@ export class VetoX402Client {
     if (!prHeader) {
       throw new Error(`HTTP 402 from ${url} missing PAYMENT-REQUIRED header`);
     }
-    return this.completeX402Challenge(url, prHeader, opts);
+    return this.completeX402Challenge(payableUrl(url, probeRes), prHeader, opts);
   }
 
   async payMpp(url: string, opts: PayX402Options = {}): Promise<PayMppResult> {
@@ -846,7 +860,7 @@ export class VetoX402Client {
         `HTTP 402 from ${url} missing WWW-Authenticate Payment challenge header`
       );
     }
-    return this.completeMppChallenge(url, wwwAuth, opts);
+    return this.completeMppChallenge(payableUrl(url, probeRes), wwwAuth, opts);
   }
 
   async pay(
@@ -865,11 +879,11 @@ export class VetoX402Client {
     }
     const prHeader = probeRes.headers.get('payment-required');
     if (prHeader) {
-      return this.completeX402Challenge(url, prHeader, opts);
+      return this.completeX402Challenge(payableUrl(url, probeRes), prHeader, opts);
     }
     const wwwAuth = probeRes.headers.get('www-authenticate');
     if (wwwAuth && /^Payment\s+/i.test(wwwAuth.trim())) {
-      return this.completeMppChallenge(url, wwwAuth, opts);
+      return this.completeMppChallenge(payableUrl(url, probeRes), wwwAuth, opts);
     }
     throw new Error(
       `HTTP 402 from ${url} missing both PAYMENT-REQUIRED and WWW-Authenticate: Payment headers`

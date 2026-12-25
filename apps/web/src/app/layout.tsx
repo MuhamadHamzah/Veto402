@@ -26,7 +26,7 @@ const description =
   'Let AI agents pay on Stellar without handing them the whole wallet. An AI guard checks every payment and the vault contract enforces your limits.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://veto402.tech'),
+  metadataBase: new URL('https://www.veto402.tech'),
   title,
   description,
   openGraph: { type: 'website', siteName: 'Veto402', url: '/', title, description },

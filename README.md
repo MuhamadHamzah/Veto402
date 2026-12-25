@@ -144,7 +144,7 @@ console.log(result.verdict, result.allowed); // allowed is false: the payment is
 | `veto402_check_risk` | Runs the AI check on a payment request |
 | `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link |
 
-On the first payment the server creates and funds its own Testnet vault. The vault's seed is stored in `~/.veto402/testnet-vault-seed`, and it may only pay the demo merchant. Try it with `https://veto402.tech/api/x402/approved`.
+On the first payment the server creates and funds its own Testnet vault. The vault's seed is stored in `~/.veto402/testnet-vault-seed`, and it may only pay the demo merchant. Try it with `https://www.veto402.tech/api/x402/approved`.
 
 ## Run Locally
 

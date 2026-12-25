@@ -16,7 +16,7 @@ Add it to your MCP client's configuration:
 }
 ```
 
-Then ask your agent to pay `https://veto402.tech/api/x402/approved`.
+Then ask your agent to pay `https://www.veto402.tech/api/x402/approved`.
 
 ## Tools
 

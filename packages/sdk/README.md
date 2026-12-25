@@ -18,7 +18,7 @@ import { VetoX402Client, openTestnetVault } from '@veto402/sdk';
 const vault = openTestnetVault({ seed: process.env.VAULT_SEED! });
 const client = new VetoX402Client({ testnetVault: vault });
 
-const result = await client.pay('https://veto402.tech/api/x402/approved');
+const result = await client.pay('https://www.veto402.tech/api/x402/approved');
 console.log(result.settledOnChain, result.explorerUrl);
 ```
 
