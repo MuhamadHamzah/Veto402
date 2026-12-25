@@ -1,7 +1,7 @@
 use soroban_sdk::{contracttype, Address, Env};
 use veto_types::{
-    AssetBudget, EscalationProposal, MuxedBudgetKey, SubBudget, VaultPolicyConfig, VaultState, VetoError,
-    SMART_ACCOUNT_EXTEND_AMOUNT, SMART_ACCOUNT_TTL_THRESHOLD,
+    AssetBudget, EscalationProposal, MuxedBudgetKey, SubBudget, VaultPolicyConfig, VaultState,
+    VetoError, SMART_ACCOUNT_EXTEND_AMOUNT, SMART_ACCOUNT_TTL_THRESHOLD,
 };
 
 #[contracttype]
@@ -94,10 +94,7 @@ pub fn get_escalation(env: &Env, tx_id: u64) -> Result<Option<EscalationProposal
     if !is_initialized(env) {
         return Err(VetoError::NotInitialized);
     }
-    Ok(env
-        .storage()
-        .persistent()
-        .get(&DataKey::Escalation(tx_id)))
+    Ok(env.storage().persistent().get(&DataKey::Escalation(tx_id)))
 }
 
 pub fn set_escalation(env: &Env, tx_id: u64, proposal: &EscalationProposal) {
@@ -183,7 +180,9 @@ pub fn extend_instance(env: &Env) {
 }
 
 pub fn extend_persistent(env: &Env, key: &DataKey) {
-    env.storage()
-        .persistent()
-        .extend_ttl(key, SMART_ACCOUNT_TTL_THRESHOLD, SMART_ACCOUNT_EXTEND_AMOUNT);
+    env.storage().persistent().extend_ttl(
+        key,
+        SMART_ACCOUNT_TTL_THRESHOLD,
+        SMART_ACCOUNT_EXTEND_AMOUNT,
+    );
 }

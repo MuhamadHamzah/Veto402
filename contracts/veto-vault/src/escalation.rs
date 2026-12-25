@@ -1,7 +1,5 @@
 use soroban_sdk::{token, Address, Bytes, BytesN, Env, String};
-use veto_types::{
-    EscalationProposal, EscalationStatus, VetoError, DAY_IN_LEDGERS,
-};
+use veto_types::{EscalationProposal, EscalationStatus, VetoError, DAY_IN_LEDGERS};
 
 use crate::auth;
 use crate::events::{EscalationCancelled, EscalationExecuted, EscalationProposed};
@@ -97,8 +95,7 @@ pub fn approve_escalation(
         return Err(VetoError::QuantumLockdownActive);
     }
 
-    let mut proposal =
-        storage::get_escalation(env, tx_id)?.ok_or(VetoError::EscalationNotFound)?;
+    let mut proposal = storage::get_escalation(env, tx_id)?.ok_or(VetoError::EscalationNotFound)?;
     if proposal.status != EscalationStatus::Pending {
         return Err(VetoError::EscalationAlreadyResolved);
     }
@@ -157,8 +154,7 @@ pub fn cancel_escalation(env: &Env, tx_id: u64, caller: Address) -> Result<(), V
         return Err(VetoError::QuantumLockdownActive);
     }
 
-    let mut proposal =
-        storage::get_escalation(env, tx_id)?.ok_or(VetoError::EscalationNotFound)?;
+    let mut proposal = storage::get_escalation(env, tx_id)?.ok_or(VetoError::EscalationNotFound)?;
     if caller != proposal.proposer && caller != state.ai_agent_key {
         return Err(VetoError::UnauthorizedSigner);
     }

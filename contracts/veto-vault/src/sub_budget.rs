@@ -88,8 +88,7 @@ pub fn configure_sub_budget(
     }
 
     let pq_nonce = storage::get_nonce(env);
-    let digest =
-        build_sub_budget_config_digest(env, pq_nonce, sub_id, &agent, &asset, cap, active);
+    let digest = build_sub_budget_config_digest(env, pq_nonce, sub_id, &agent, &asset, cap, active);
 
     let ok = VerifierClient::new(env, &state.verifier_contract).verify(
         &digest.into(),
@@ -228,7 +227,10 @@ pub fn spend_sub_budget(
         return Err(VetoError::InvalidAmount);
     }
 
-    let new_spent = sub.spent.checked_add(amount).ok_or(VetoError::MathOverflow)?;
+    let new_spent = sub
+        .spent
+        .checked_add(amount)
+        .ok_or(VetoError::MathOverflow)?;
     if new_spent > sub.cap || new_spent > sub.deposited {
         return Err(VetoError::SubBudgetCapExceeded);
     }

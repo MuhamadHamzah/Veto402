@@ -83,7 +83,9 @@ pub fn extend_instance(env: &Env) {
 }
 
 pub fn extend_persistent(env: &Env, key: &DataKey) {
-    env.storage()
-        .persistent()
-        .extend_ttl(key, SMART_ACCOUNT_TTL_THRESHOLD, SMART_ACCOUNT_EXTEND_AMOUNT);
+    env.storage().persistent().extend_ttl(
+        key,
+        SMART_ACCOUNT_TTL_THRESHOLD,
+        SMART_ACCOUNT_EXTEND_AMOUNT,
+    );
 }

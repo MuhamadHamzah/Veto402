@@ -15,9 +15,7 @@ use soroban_sdk::{
         Context, ContractContext, CreateContractHostFnContext,
         CreateContractWithConstructorHostFnContext,
     },
-    testutils::{
-        Address as _, EnvTestConfig, Events as _, Ledger as _, MuxedAddress as _,
-    },
+    testutils::{Address as _, EnvTestConfig, Events as _, Ledger as _, MuxedAddress as _},
     token, vec,
     xdr::{
         Int128Parts, InvokeContractArgs, Limits, ReadXdr as _, ScAddress, ScVal,
@@ -31,8 +29,8 @@ use veto_mldsa_verifier::VetoMldsaVerifier;
 use veto_types::{
     encode_committed_key, encode_sig_data, AuthDigestPreimage, AuthPayload, EscalationStatus,
     Signer, VaultPolicyConfig, WebAuthnSigData, ALG_ML_DSA_44, ALG_ML_DSA_65, ALG_ML_DSA_87,
-    AUTH_DATA_FLAGS_UP, AUTH_DATA_FLAGS_UV, DAY_SECONDS, KILLSWITCH_CONTEXT,
-    POLICY_UPDATE_CONTEXT, RISK_OK_CONTEXT,
+    AUTH_DATA_FLAGS_UP, AUTH_DATA_FLAGS_UV, DAY_SECONDS, KILLSWITCH_CONTEXT, POLICY_UPDATE_CONTEXT,
+    RISK_OK_CONTEXT,
 };
 
 use crate::events::SubBudgetDeposited;
@@ -202,7 +200,13 @@ impl Fixture {
     /// The risk guard's ML-DSA-44 signature for one escalation.
     fn risk_ok(&self, tx_id: &u64) -> Bytes {
         let digest = self.client().get_escalation_digest(tx_id).to_array();
-        mldsa_sign::<MlDsa44>(&self.env, ALG_ML_DSA_44, self.risk_seed, &digest, RISK_OK_CONTEXT)
+        mldsa_sign::<MlDsa44>(
+            &self.env,
+            ALG_ML_DSA_44,
+            self.risk_seed,
+            &digest,
+            RISK_OK_CONTEXT,
+        )
     }
 
     /// The agent's fully signed payment of `amount` to the allowlisted merchant.
@@ -780,12 +784,13 @@ fn test_check_auth_security_rejections_and_external_ref() {
         context_rule_ids: rule_ids2,
     };
     assert_eq!(
-        f.env.try_invoke_contract_check_auth::<veto_types::VetoError>(
-            &f.vault_id,
-            &sp2,
-            ap2.into_val(&f.env),
-            &ctor_ext_ctx
-        ),
+        f.env
+            .try_invoke_contract_check_auth::<veto_types::VetoError>(
+                &f.vault_id,
+                &sp2,
+                ap2.into_val(&f.env),
+                &ctor_ext_ctx
+            ),
         Ok(())
     );
 }
@@ -955,7 +960,8 @@ fn test_tier1_webauthn_escalation_lifecycle() {
         None,
         None,
     );
-    f.client().approve_escalation(&tx_id, &valid_sig, &f.risk_ok(&tx_id));
+    f.client()
+        .approve_escalation(&tx_id, &valid_sig, &f.risk_ok(&tx_id));
 
     assert_eq!(token_client.balance(&f.other_merchant), 5_000);
     assert_eq!(token_client.balance(&f.vault_id), 5_000);
@@ -963,7 +969,10 @@ fn test_tier1_webauthn_escalation_lifecycle() {
     assert_eq!(stored.status, EscalationStatus::Executed);
 
     // Double approval rejected
-    assert!(f.client().try_approve_escalation(&tx_id, &valid_sig, &f.risk_ok(&tx_id)).is_err());
+    assert!(f
+        .client()
+        .try_approve_escalation(&tx_id, &valid_sig, &f.risk_ok(&tx_id))
+        .is_err());
 
     // Expiration & Cancel tests
     let tx_id2 = f.client().propose_escalation(
@@ -986,7 +995,10 @@ fn test_tier1_webauthn_escalation_lifecycle() {
     f.env
         .ledger()
         .set_sequence_number(f.env.ledger().sequence() + 6);
-    assert!(f.client().try_approve_escalation(&tx_id2, &sig2, &f.risk_ok(&tx_id2)).is_err());
+    assert!(f
+        .client()
+        .try_approve_escalation(&tx_id2, &sig2, &f.risk_ok(&tx_id2))
+        .is_err());
 
     // Cancel pending escalation
     f.client().cancel_escalation(&tx_id2, &f.agent_addr);
@@ -1021,7 +1033,10 @@ fn test_tier2_policy_update_and_quantum_kill_switch() {
         &policy_digest,
         POLICY_UPDATE_CONTEXT,
     );
-    assert!(f.client().try_update_policy(&new_policy, &tier0_sig).is_err());
+    assert!(f
+        .client()
+        .try_update_policy(&new_policy, &tier0_sig)
+        .is_err());
 
     // Wrong domain context rejected
     let wrong_ctx_sig = mldsa_sign::<MlDsa65>(
@@ -1081,7 +1096,8 @@ fn test_tier2_policy_update_and_quantum_kill_switch() {
         &ks_digest,
         KILLSWITCH_CONTEXT,
     );
-    f.client().trigger_kill_switch(&pq_vault, &f.token_id, &valid_ks_sig);
+    f.client()
+        .trigger_kill_switch(&pq_vault, &f.token_id, &valid_ks_sig);
 
     let locked_state = f.client().get_state();
     assert!(locked_state.quantum_lockdown);
@@ -1152,7 +1168,8 @@ fn test_cap84_muxed_sub_budgets_and_isolation() {
         &d1,
         POLICY_UPDATE_CONTEXT,
     );
-    f.client().configure_sub_budget(&1, &sub_agent_1, &f.token_id, &600, &true, &s1);
+    f.client()
+        .configure_sub_budget(&1, &sub_agent_1, &f.token_id, &600, &true, &s1);
 
     let d2 = f
         .client()
@@ -1165,12 +1182,14 @@ fn test_cap84_muxed_sub_budgets_and_isolation() {
         &d2,
         POLICY_UPDATE_CONTEXT,
     );
-    f.client().configure_sub_budget(&2, &sub_agent_2, &f.token_id, &800, &true, &s2);
+    f.client()
+        .configure_sub_budget(&2, &sub_agent_2, &f.token_id, &800, &true, &s2);
 
     // Deposit 400 to W... muxed address for sub_id = 1
     let w_addr_1 = MuxedAddress::new(&f.vault_id, 1);
     assert!(w_addr_1.to_strkey().to_string().starts_with('W'));
-    f.client().deposit_sub_budget(&depositor, &w_addr_1, &f.token_id, &400);
+    f.client()
+        .deposit_sub_budget(&depositor, &w_addr_1, &f.token_id, &400);
 
     // Verify CAP-84 event emitted with to = vault (C...) and to_muxed_id = Some(1)
     let expected_evt = SubBudgetDeposited {
@@ -1187,7 +1206,8 @@ fn test_cap84_muxed_sub_budgets_and_isolation() {
 
     // Deposit 700 to sub_id = 2
     let w_addr_2 = MuxedAddress::new(&f.vault_id, 2);
-    f.client().deposit_sub_budget(&depositor, &w_addr_2, &f.token_id, &700);
+    f.client()
+        .deposit_sub_budget(&depositor, &w_addr_2, &f.token_id, &700);
 
     // Plain C... address rejected by deposit_sub_budget (no muxed id)
     let plain_c: MuxedAddress = f.vault_id.clone().into();
@@ -1208,7 +1228,8 @@ fn test_cap84_muxed_sub_budgets_and_isolation() {
         &spend_d1,
         RISK_OK_CONTEXT,
     );
-    f.client().spend_sub_budget(&1, &f.token_id, &f.merchant, &300, &spend_sig1);
+    f.client()
+        .spend_sub_budget(&1, &f.token_id, &f.merchant, &300, &spend_sig1);
     assert_eq!(token_client.balance(&f.merchant), 300);
     assert_eq!(f.client().get_sub_budget(&1).unwrap().spent, 300);
 
@@ -1321,7 +1342,8 @@ fn test_sub_budget_reservation_blocks_tier0_and_tier1_but_not_killswitch() {
         None,
         None,
     );
-    f.client().approve_escalation(&esc_ok, &esc_ok_sig, &f.risk_ok(&esc_ok));
+    f.client()
+        .approve_escalation(&esc_ok, &esc_ok_sig, &f.risk_ok(&esc_ok));
     assert_eq!(token_client.balance(&f.vault_id), 450);
     assert_eq!(
         f.client().get_escalation(&esc_ok).unwrap().status,
@@ -1411,8 +1433,10 @@ fn test_ml_dsa_87_root_supported() {
     let risk_cosigner_key = mldsa_key_commitment::<MlDsa44>(&env, ALG_ML_DSA_44, risk_seed);
 
     let agent_sk = EdSigningKey::from_bytes(&[3u8; 32]);
-    let agent_addr =
-        Address::from_str(&env, &encode_ed25519_strkey(&agent_sk.verifying_key().to_bytes()));
+    let agent_addr = Address::from_str(
+        &env,
+        &encode_ed25519_strkey(&agent_sk.verifying_key().to_bytes()),
+    );
     let passkey_sk = P256Sk::from_bytes((&[5u8; 32]).into()).unwrap();
     let passkey_pk = p256_pk65(&env, &passkey_sk);
     let merchant = Address::generate(&env);
@@ -1494,7 +1518,10 @@ fn test_escalation_needs_passkey_and_mldsa() {
         };
 
         // A forged passkey alone moves nothing.
-        expect_refused(&Bytes::new(&f.env), veto_types::VetoError::MissingRiskCoSignature);
+        expect_refused(
+            &Bytes::new(&f.env),
+            veto_types::VetoError::MissingRiskCoSignature,
+        );
         expect_refused(
             &sign44(f.risk_seed, POLICY_UPDATE_CONTEXT),
             veto_types::VetoError::InvalidDomainContext,
@@ -1526,7 +1553,8 @@ fn test_escalation_needs_passkey_and_mldsa() {
         let token_client = token::Client::new(&f.env, &f.token_id);
         assert_eq!(token_client.balance(&f.vault_id), 10_000);
 
-        f.client().approve_escalation(&tx_id, &passkey, &f.risk_ok(&tx_id));
+        f.client()
+            .approve_escalation(&tx_id, &passkey, &f.risk_ok(&tx_id));
         assert_eq!(token_client.balance(&f.other_merchant), 5_000);
     }
 }
@@ -1576,7 +1604,11 @@ fn test_webauthn_nested_json_spoofing_and_duplicate_keys_rejected() {
     );
     assert!(f
         .client()
-        .try_approve_escalation(&tx_id, &sign_custom_json(&spoofed_nested), &f.risk_ok(&tx_id))
+        .try_approve_escalation(
+            &tx_id,
+            &sign_custom_json(&spoofed_nested),
+            &f.risk_ok(&tx_id)
+        )
         .is_err());
 
     // Duplicate challenge key
@@ -1594,8 +1626,11 @@ fn test_webauthn_nested_json_spoofing_and_duplicate_keys_rejected() {
         r#"{{ "type" : "webauthn.get" , "tokenBinding" : {{ "status" : "present" }} , "challenge" : "{}" }}"#,
         real_ch
     );
-    f.client()
-        .approve_escalation(&tx_id, &sign_custom_json(&valid_with_nested), &f.risk_ok(&tx_id));
+    f.client().approve_escalation(
+        &tx_id,
+        &sign_custom_json(&valid_with_nested),
+        &f.risk_ok(&tx_id),
+    );
     assert_eq!(
         f.client().get_escalation(&tx_id).unwrap().status,
         EscalationStatus::Executed
@@ -1735,7 +1770,10 @@ fn test_sub_budget_edge_rejections_and_strkey_c_rejection() {
     .digest(&f.env)
     .to_array();
     let mut signers = Map::new(&f.env);
-    signers.set(Signer::Delegated(c_agent), Bytes::from_slice(&f.env, &[1u8; 64]));
+    signers.set(
+        Signer::Delegated(c_agent),
+        Bytes::from_slice(&f.env, &[1u8; 64]),
+    );
     let rsig = mldsa_sign::<MlDsa44>(&f.env, ALG_ML_DSA_44, f.risk_seed, &dig, RISK_OK_CONTEXT);
     signers.set(
         Signer::External(f.verifier_id.clone(), state.risk_cosigner_key),
@@ -1805,7 +1843,8 @@ fn test_each_asset_needs_its_own_owner_signed_limit() {
         POLICY_UPDATE_CONTEXT,
     );
     assert_eq!(
-        f.client().try_set_asset_limit(&usdc, &50, &80, &by_risk_key),
+        f.client()
+            .try_set_asset_limit(&usdc, &50, &80, &by_risk_key),
         Err(Ok(veto_types::VetoError::InvalidTierAuthority))
     );
     let signed = f.owner_sign(&digest);

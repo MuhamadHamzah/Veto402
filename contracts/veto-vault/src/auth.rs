@@ -73,10 +73,8 @@ pub fn check_auth(
     let auth_digest_bytes: Bytes = auth_digest.into();
 
     // Path A: Tier 2 Quantum Root (ML-DSA-65/87)
-    let owner_signer = Signer::External(
-        state.verifier_contract.clone(),
-        state.owner_pq_key.clone(),
-    );
+    let owner_signer =
+        Signer::External(state.verifier_contract.clone(), state.owner_pq_key.clone());
     if let Some(pq_sig) = signatures.signers.get(owner_signer) {
         let parsed = parse_sig_data(&pq_sig)?;
         if !is_tier2_alg(parsed.alg_id) {
@@ -100,9 +98,7 @@ pub fn check_auth(
                 // The owner may move funds here, so the figure for unreserved funds is stale.
                 Context::Contract(c) => storage::clear_available_balance(&env, &c.contract),
                 Context::CreateContractHostFn(c) => unpack_create_executable(&c.executable),
-                Context::CreateContractWithCtorHostFn(c) => {
-                    unpack_create_executable(&c.executable)
-                }
+                Context::CreateContractWithCtorHostFn(c) => unpack_create_executable(&c.executable),
             }
         }
 
@@ -129,8 +125,7 @@ pub fn check_auth(
 
     if agent_sig.len() == 64 {
         let pk32 = strkey::decode_ed25519_strkey(&env, &state.ai_agent_key)?;
-        let sig64 =
-            BytesN::<64>::try_from(agent_sig).map_err(|_| VetoError::UnauthorizedSigner)?;
+        let sig64 = BytesN::<64>::try_from(agent_sig).map_err(|_| VetoError::UnauthorizedSigner)?;
         env.crypto()
             .ed25519_verify(&pk32, &auth_digest_bytes, &sig64);
     } else if agent_sig.is_empty() {

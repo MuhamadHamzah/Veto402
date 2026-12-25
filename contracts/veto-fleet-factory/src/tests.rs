@@ -349,7 +349,10 @@ mod v2_compat {
             Ok(env.storage().persistent().get(&key))
         }
 
-        pub fn get_escalation(env: Env, tx_id: u64) -> Result<Option<EscalationProposal>, VetoError> {
+        pub fn get_escalation(
+            env: Env,
+            tx_id: u64,
+        ) -> Result<Option<EscalationProposal>, VetoError> {
             if !is_initialized(&env) {
                 return Err(VetoError::NotInitialized);
             }
@@ -435,15 +438,18 @@ mod v2_compat {
                 .signers
                 .get(Signer::Delegated(state.ai_agent_key.clone()))
                 .ok_or(VetoError::UnauthorizedSigner)?;
-            let ed_pk =
-                ed25519_from_strkey(&env, &state.ai_agent_key).ok_or(VetoError::UnauthorizedSigner)?;
+            let ed_pk = ed25519_from_strkey(&env, &state.ai_agent_key)
+                .ok_or(VetoError::UnauthorizedSigner)?;
             let ed_sig_arr: [u8; 64] = ed_sig
                 .to_buffer::<64>()
                 .as_slice()
                 .try_into()
                 .map_err(|_| VetoError::UnauthorizedSigner)?;
-            env.crypto()
-                .ed25519_verify(&ed_pk, &digest_bytes, &BytesN::from_array(&env, &ed_sig_arr));
+            env.crypto().ed25519_verify(
+                &ed_pk,
+                &digest_bytes,
+                &BytesN::from_array(&env, &ed_sig_arr),
+            );
 
             if policy.require_risk_cosig {
                 let risk_sig = signatures
@@ -544,7 +550,10 @@ fn test_factory_uninitialized_errors_4205() {
     let tag = String::from_str(&env, "veto-vault");
     let dummy_hash = BytesN::from_array(&env, &[0x11u8; 32]);
 
-    assert_eq!(client.try_get_admin(), Err(Ok(VetoError::FactoryNotInitialized)));
+    assert_eq!(
+        client.try_get_admin(),
+        Err(Ok(VetoError::FactoryNotInitialized))
+    );
     assert_eq!(
         client.try_get_executable_tag(),
         Err(Ok(VetoError::FactoryNotInitialized))

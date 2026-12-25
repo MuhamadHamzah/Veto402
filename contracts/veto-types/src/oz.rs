@@ -4,8 +4,8 @@
 //! `OpenZeppelin/stellar-contracts@v0.8.0` (`packages/accounts`) identically.
 
 use soroban_sdk::{
-    auth::Context, contractclient, contracttype, xdr::ToXdr, Address, Bytes, BytesN, Env,
-    FromVal, Map, String, Val, Vec,
+    auth::Context, contractclient, contracttype, xdr::ToXdr, Address, Bytes, BytesN, Env, FromVal,
+    Map, String, Val, Vec,
 };
 
 /// Smart Account signer descriptor matching OZ `stellar-accounts v0.8.0`.

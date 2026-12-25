@@ -1,7 +1,7 @@
 use soroban_sdk::{xdr::FromXdr, Bytes, BytesN, Env};
 use veto_types::{
-    VetoError, WebAuthnSigData, AUTHENTICATOR_DATA_MIN_LEN, AUTH_DATA_FLAGS_UP,
-    AUTH_DATA_FLAGS_UV, CLIENT_DATA_MAX_LEN, PASSKEY_PK_LEN,
+    VetoError, WebAuthnSigData, AUTHENTICATOR_DATA_MIN_LEN, AUTH_DATA_FLAGS_UP, AUTH_DATA_FLAGS_UV,
+    CLIENT_DATA_MAX_LEN, PASSKEY_PK_LEN,
 };
 
 const B64URL_ALPHABET: &[u8; 64] =
@@ -339,8 +339,8 @@ pub fn verify_passkey_assertion(
     if passkey_pk.len() != PASSKEY_PK_LEN || passkey_pk.get_unchecked(0) != 0x04 {
         return Err(VetoError::InvalidPasskeyLength);
     }
-    let pk65 = BytesN::<65>::try_from(passkey_pk.clone())
-        .map_err(|_| VetoError::InvalidPasskeyLength)?;
+    let pk65 =
+        BytesN::<65>::try_from(passkey_pk.clone()).map_err(|_| VetoError::InvalidPasskeyLength)?;
 
     let sig_data = WebAuthnSigData::from_xdr(env, webauthn_sig_data)
         .map_err(|_| VetoError::PasskeyVerificationFailed)?;

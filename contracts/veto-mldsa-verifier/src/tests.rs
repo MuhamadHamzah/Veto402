@@ -138,8 +138,13 @@ fn verifies_dynamic_signatures_over_auth_digest_preimage_and_domain_contexts() {
     digest_bytes.copy_into_slice(&mut digest_arr);
 
     // Tier 0: ML-DSA-44 with RISK_OK_CONTEXT
-    let (m44, k44, s44) =
-        sign_dynamic::<MlDsa44>(&e, ALG_ML_DSA_44, [0x11u8; 32], &digest_arr, RISK_OK_CONTEXT);
+    let (m44, k44, s44) = sign_dynamic::<MlDsa44>(
+        &e,
+        ALG_ML_DSA_44,
+        [0x11u8; 32],
+        &digest_arr,
+        RISK_OK_CONTEXT,
+    );
     assert!(client.verify(&m44, &k44, &s44));
 
     // Tier 2: ML-DSA-65 with POLICY_UPDATE_CONTEXT
@@ -370,7 +375,9 @@ fn canonicalize_and_batch_canonicalize_and_oz_verifier_client() {
     assert_eq!(oz_client.batch_canonicalize_key(&oz_batch), out);
 
     // Malformed key_data (32 bytes) -> Error(Contract, #4001)
-    assert!(client.try_canonicalize_key(&Bytes::from_slice(&e, &[1u8; 32])).is_err());
+    assert!(client
+        .try_canonicalize_key(&Bytes::from_slice(&e, &[1u8; 32]))
+        .is_err());
 
     // Unsupported alg_id (0x04) -> Error(Contract, #4002)
     let mut bad_alg = [0xDDu8; 33];

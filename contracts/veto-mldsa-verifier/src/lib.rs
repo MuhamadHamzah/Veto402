@@ -57,13 +57,11 @@ impl Verifier for VetoMldsaVerifier {
 
         match parsed_key.alg_id {
             ALG_ML_DSA_44 => {
-                let Ok(pk_n) =
-                    BytesN::<{ ML_DSA_44_PK_LEN as usize }>::try_from(parsed_sig.pk)
+                let Ok(pk_n) = BytesN::<{ ML_DSA_44_PK_LEN as usize }>::try_from(parsed_sig.pk)
                 else {
                     return false;
                 };
-                let Ok(sig_n) =
-                    BytesN::<{ ML_DSA_44_SIG_LEN as usize }>::try_from(parsed_sig.sig)
+                let Ok(sig_n) = BytesN::<{ ML_DSA_44_SIG_LEN as usize }>::try_from(parsed_sig.sig)
                 else {
                     return false;
                 };
@@ -72,13 +70,11 @@ impl Verifier for VetoMldsaVerifier {
                 true
             }
             ALG_ML_DSA_65 => {
-                let Ok(pk_n) =
-                    BytesN::<{ ML_DSA_65_PK_LEN as usize }>::try_from(parsed_sig.pk)
+                let Ok(pk_n) = BytesN::<{ ML_DSA_65_PK_LEN as usize }>::try_from(parsed_sig.pk)
                 else {
                     return false;
                 };
-                let Ok(sig_n) =
-                    BytesN::<{ ML_DSA_65_SIG_LEN as usize }>::try_from(parsed_sig.sig)
+                let Ok(sig_n) = BytesN::<{ ML_DSA_65_SIG_LEN as usize }>::try_from(parsed_sig.sig)
                 else {
                     return false;
                 };
@@ -87,13 +83,11 @@ impl Verifier for VetoMldsaVerifier {
                 true
             }
             ALG_ML_DSA_87 => {
-                let Ok(pk_n) =
-                    BytesN::<{ ML_DSA_87_PK_LEN as usize }>::try_from(parsed_sig.pk)
+                let Ok(pk_n) = BytesN::<{ ML_DSA_87_PK_LEN as usize }>::try_from(parsed_sig.pk)
                 else {
                     return false;
                 };
-                let Ok(sig_n) =
-                    BytesN::<{ ML_DSA_87_SIG_LEN as usize }>::try_from(parsed_sig.sig)
+                let Ok(sig_n) = BytesN::<{ ML_DSA_87_SIG_LEN as usize }>::try_from(parsed_sig.sig)
                 else {
                     return false;
                 };

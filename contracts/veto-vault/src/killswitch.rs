@@ -1,7 +1,5 @@
 use soroban_sdk::{token, Address, Bytes, BytesN, Env, IntoVal};
-use veto_types::{
-    is_tier2_alg, parse_sig_data, VerifierClient, VetoError, KILLSWITCH_CONTEXT,
-};
+use veto_types::{is_tier2_alg, parse_sig_data, VerifierClient, VetoError, KILLSWITCH_CONTEXT};
 
 use crate::events::QuantumKillSwitchTriggered;
 use crate::storage;

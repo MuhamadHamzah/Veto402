@@ -303,7 +303,9 @@ impl VetoFleetFactory {
     }
 
     pub fn predict_vault_address(env: Env, deployer: Address, salt: BytesN<32>) -> Address {
-        env.deployer().with_address(deployer, salt).deployed_address()
+        env.deployer()
+            .with_address(deployer, salt)
+            .deployed_address()
     }
 }
 

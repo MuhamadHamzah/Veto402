@@ -55,6 +55,7 @@ node scripts/start-local.mjs
 
 ```bash
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+cargo fmt --all --check
 stellar contract build
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace

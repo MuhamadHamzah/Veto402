@@ -1,8 +1,7 @@
 use soroban_sdk::{token, Address, Bytes, BytesN, Env, IntoVal};
 use veto_types::{
     is_tier2_alg, parse_committed_key, parse_sig_data, AssetBudget, VaultPolicyConfig, VaultState,
-    VerifierClient, VetoError, ALG_ML_DSA_44, DAY_SECONDS, PASSKEY_PK_LEN,
-    POLICY_UPDATE_CONTEXT,
+    VerifierClient, VetoError, ALG_ML_DSA_44, DAY_SECONDS, PASSKEY_PK_LEN, POLICY_UPDATE_CONTEXT,
 };
 
 use crate::events::{AssetLimitUpdated, PolicyUpdated, VaultInitialized};
