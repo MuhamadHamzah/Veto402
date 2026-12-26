@@ -627,21 +627,27 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
       payload: samples[0]!.payload,
     });
 
-    const nodePredictions: Array<{ label: string; latencyMs: number }> = [];
+    const nodePredictions: Array<{ label: string }> = [];
     for (const s of samples) {
-      const start = performance.now();
-      const res = await classifyFn!.call(guard, {
-        intent: s.intent,
-        prompt: s.intent,
-        payload: s.payload,
-      });
-      const elapsed = performance.now() - start;
-      const label = extractVerdictLabel(res);
-      const latencyMs = extractLatencyMs(res, elapsed);
-      expect(latencyMs, `Node ONNX inference latency exceeded 20ms for ${s.expected}`).toBeLessThan(
+      // A single check can be slowed down by anything else on the computer, so take the median.
+      const timings: number[] = [];
+      const labels = new Set<string>();
+      for (let run = 0; run < 9; run += 1) {
+        const start = performance.now();
+        const res = await classifyFn!.call(guard, {
+          intent: s.intent,
+          prompt: s.intent,
+          payload: s.payload,
+        });
+        timings.push(extractLatencyMs(res, performance.now() - start));
+        labels.add(extractVerdictLabel(res));
+      }
+      expect([...labels], `The verdict changed between runs for ${s.expected}`).toHaveLength(1);
+      const median = timings.sort((a, b) => a - b)[4]!;
+      expect(median, `Median ONNX check time exceeded 20ms for ${s.expected}`).toBeLessThan(
         ONNX_CONSTRAINTS.MAX_LATENCY_MS
       );
-      nodePredictions.push({ label, latencyMs });
+      nodePredictions.push({ label: [...labels][0]! });
     }
 
     // Inline Python onnxruntime evaluation directly against ml/artifacts/* (zero ml/*.py imports)

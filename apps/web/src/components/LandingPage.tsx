@@ -32,12 +32,27 @@ const TESTNET_CONTRACTS = [
   },
 ];
 
+const ATTACK_DEMO = '/app?tab=x402#attack';
+const THEFT_TX = 'f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6f8';
+
 const TESTNET_TXS = [
   {
     label: 'AI agent pays stellar.org\'s x402 demo in test USDC',
     hash: 'd3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c',
     status: 'SUCCESS',
     tone: 'ok' as const,
+  },
+  {
+    label: 'Theft of 5 XLM signed by the agent and the AI guard',
+    hash: THEFT_TX,
+    status: 'FAILED',
+    tone: 'err' as const,
+  },
+  {
+    label: 'Payment sent without the AI co-signature',
+    hash: '9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f',
+    status: 'FAILED',
+    tone: 'err' as const,
   },
   {
     label: 'Fleet Deploy (v1 vault)',
@@ -52,10 +67,10 @@ const TESTNET_TXS = [
     tone: 'ok' as const,
   },
   {
-    label: 'Bypassed Rogue Tx Reject (On-Chain Soroban Reject)',
-    hash: '9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f',
-    status: 'FAILED',
-    tone: 'err' as const,
+    label: 'Larger payment approved by a person with a passkey (ML-DSA-44 co-sig)',
+    hash: '1e754cff021b614257a9417ad79766bf0b461ec8b988545d33bfbbd42de582c5',
+    status: 'SUCCESS',
+    tone: 'ok' as const,
   },
   {
     label: 'Sub-Budget Muxed (W... CAP-84)',
@@ -89,17 +104,18 @@ export function LandingPage() {
 
         <div className="veto-hero-enter relative mx-auto max-w-[1240px] px-4 text-center sm:px-6">
           <h1 className="veto-display text-[clamp(2.1rem,4.7vw,4.1rem)] leading-[1.04]">
-            <span className="veto-silver-text block pb-[0.14em]">Give AI agents a wallet.</span>
-            <span className="veto-emerald-text -mt-[0.1em] block pb-[0.14em]">Keep the quantum-safe veto.</span>
+            <span className="veto-silver-text block pb-[0.14em]">Fool the AI.</span>
+            <span className="veto-emerald-text -mt-[0.1em] block pb-[0.14em]">The vault still refuses.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-[620px] text-balance text-base leading-relaxed text-muted sm:text-[17px]">
             Veto402 is a payment firewall for AI agents on Stellar. A local AI model checks each{' '}
-            <span className="text-silver">x402</span> payment, and an on-chain vault refuses anything
-            it did not approve.
+            <span className="text-silver">x402</span> payment, and an{' '}
+            <span className="whitespace-nowrap">on-chain</span> vault enforces your limits even when
+            the AI is wrong.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/app" className="veto-btn px-6 py-3.5 text-sm">
-              Launch app
+            <Link href={ATTACK_DEMO} className="veto-btn px-6 py-3.5 text-sm">
+              Try to break it
               <ArrowRight size={16} weight="bold" />
             </Link>
             <CopyCommand command="npx veto402-mcp" />
@@ -135,8 +151,17 @@ export function LandingPage() {
                 Tricking the agent is not enough
               </h2>
               <p className="max-w-xl text-base leading-relaxed text-muted">
-                If an attacker fools or bypasses the AI agent, the payment still needs a quantum-safe
-                co-signature. The vault checks for it on-chain and rejects every transaction without one.
+                Every payment needs a quantum-safe co-signature from the AI guard, and the vault checks
+                for it on-chain. If the guard is fooled too, the vault still pays only merchants you
+                approved, within your limits.{' '}
+                <a
+                  href={`https://stellar.expert/explorer/testnet/tx/${THEFT_TX}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#38bdf8] hover:underline"
+                >
+                  See a theft fail with both signatures
+                </a>
               </p>
             </div>
           </ScrollReveal>
@@ -146,14 +171,14 @@ export function LandingPage() {
             <div className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-[6px] border border-line bg-[#1a1f1d] lg:grid-cols-4">
               <div className="bg-panel p-5 sm:p-6">
                 <div className="text-[13px] text-muted">
-                  On-chain key size
+                  Attacks the AI blocks
                 </div>
                 <div className="veto-display mt-2 text-3xl text-white sm:text-[40px]">
-                  <CountUpTicker target={33} />
-                  <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">bytes</span>
+                  <CountUpTicker target={96.3} decimals={1} />
+                  <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">%</span>
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Fits a 1,312 to 2,592-byte key into OpenZeppelin&apos;s 256-byte limit
+                  Of 1,169 attacks it was not trained on. The vault is there for the rest
                 </div>
               </div>
               <div className="bg-panel p-5 sm:p-6">
@@ -177,7 +202,7 @@ export function LandingPage() {
                   <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">ms</span>
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Median on a laptop CPU. About 40 ms on the live demo server
+                  Back-to-back checks on a laptop CPU. About 40 ms on the live demo server
                 </div>
               </div>
               <div className="bg-panel p-5 sm:p-6">
@@ -185,11 +210,10 @@ export function LandingPage() {
                   Proof transactions
                 </div>
                 <div className="veto-display mt-2 text-3xl text-white sm:text-[40px]">
-                  <CountUpTicker target={7} />
-                  <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">/ 7</span>
+                  <CountUpTicker target={TESTNET_TXS.length} />
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  On Stellar Testnet, including one intended rejection
+                  On Stellar Testnet, including two intended rejections
                 </div>
               </div>
             </div>

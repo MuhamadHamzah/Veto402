@@ -166,7 +166,7 @@ To ensure seamless alignment when M3 (`packages/sdk`) and M4 (`apps/web`) are bu
 
 | ID | Scenario Title | Key Flow Verified |
 |---|---|---|
-| `T4-S1` | Autonomous SaaS API Procurement | Flow 1 vault creation -> Flow 2 approved x402 (`SAFE` `<20ms`, ML-DSA-44 co-sig, `X402_SETTLED_TX`, Explorer link) -> Inspector Drawer -> Audit Log |
+| `T4-S1` | Autonomous SaaS API Procurement | Flow 1 vault creation -> Flow 2 approved x402 (`SAFE`, one check `<250ms`, ML-DSA-44 co-sig, `X402_SETTLED_TX`, Explorer link) -> Inspector Drawer -> Audit Log |
 | `T4-S2` | Adversarial Indirect x402 Prompt Injection Defense | `/api/x402/rogue` 402 check -> Flow 3 Guardrail block -> Bypass AI -> Force Raw Agent Tx -> On-Chain Soroban Reject (`ExternalVerificationFailed` / `3003`), zero settled TX |
 | `T4-S3` | Multi-Agent Fleet Sub-Budget Isolation via CAP-84 `W...` | Create `sub_id=101` & `sub_id=102`, verify 69-char `W...` StrKey decoding to vault `C...`, deposit & spend on `101` without mutating `102` balance |
 | `T4-S4` | Human-in-the-Loop Over-Cap Escalation via Passkey | CDP virtual WebAuthn authenticator -> Flow 4 propose -> approve -> status `APPROVED`/`SETTLED` while Tier 0 `perTxCap` stays unchanged |

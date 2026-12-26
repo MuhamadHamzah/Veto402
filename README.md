@@ -4,13 +4,13 @@
 
 # Veto402
 
-### Give AI agents a wallet. Keep the quantum-safe veto.
+### Fool the AI. The vault still refuses.
 
-A payment firewall for AI agents on Stellar: a local AI check before signing,<br>
-spending limits enforced on-chain, and a quantum-safe kill switch.
+A payment firewall for AI agents on Stellar: a local AI model checks each payment,<br>
+and an on-chain vault enforces your limits even when the AI is wrong.
 
 [![Live demo](https://img.shields.io/badge/Live_demo-veto402.tech-00A651?style=for-the-badge)](https://www.veto402.tech/)
-[![Control plane](https://img.shields.io/badge/Control_plane-Open-7C3AED?style=for-the-badge)](https://www.veto402.tech/app)
+[![Try to break it](https://img.shields.io/badge/Attack_demo-Try_to_break_it-E11D48?style=for-the-badge)](https://www.veto402.tech/app?tab=x402#attack)
 
 [![npm: @veto402/sdk](https://img.shields.io/npm/v/%40veto402%2Fsdk?label=%40veto402%2Fsdk&color=CB3837&logo=npm)](https://www.npmjs.com/package/@veto402/sdk)
 [![npm: veto402-mcp](https://img.shields.io/npm/v/veto402-mcp?label=veto402-mcp&color=CB3837&logo=npm)](https://www.npmjs.com/package/veto402-mcp)
@@ -18,9 +18,9 @@ spending limits enforced on-chain, and a quantum-safe kill switch.
 [![CI](https://img.shields.io/github/actions/workflow/status/MuhamadHamzah/Veto402/ci.yml?branch=main&label=CI&logo=github)](https://github.com/MuhamadHamzah/Veto402/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-8E8E93)](LICENSE)
 
-**[Try it](#try-it-in-2-minutes)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[On-chain proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
+**[Try it](#try-it-in-2-minutes)** · **[For judges](#for-judges)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[On-chain proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
 
-<a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="Veto402 landing page with a payment request passing through the AI gate, payment rail and vault" width="100%"></a>
+<a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="Veto402 landing page: the AI gate stops a malicious payment request and no funds move" width="100%"></a>
 
 </div>
 
@@ -42,7 +42,7 @@ AI agents can now pay for APIs and data on their own over `x402` and `MPP`. To d
 
 ## Try It in 2 Minutes
 
-Open the **[control plane](https://www.veto402.tech/app)** and select the **Payments** tab. No wallet or API key is needed.
+Open the **[Payments tab](https://www.veto402.tech/app?tab=x402)** of the control plane. No wallet or API key is needed.
 
 | | Click | What happens |
 |---|---|---|
@@ -63,6 +63,15 @@ The first payment can take up to 40 seconds while your vault is funded and deplo
 
 > [!NOTE]
 > **What is real here.** Every tab sends real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The demo merchant endpoints (`/api/x402/approved` and `/api/mpp/charge`) broadcast the XLM payment they receive and return its explorer link. Two things are not settled: the USDC option of the x402 endpoint, and test envelopes that do not pay the demo merchant. Those are only checked for format and are answered with `simulated: true`. In the hosted control plane (`/app`) the server holds the agent, risk and owner keys, so use it for testing only. With the [owner page](#connect-your-own-agent), the owner key stays in your browser.
+
+## For Judges
+
+| Criterion | What to check |
+|---|---|
+| **Working product** (30%) | [Attack the vault yourself](https://www.veto402.tech/app?tab=x402#attack). Our agent also paid [Stellar's own x402 demo](https://stellar.expert/explorer/testnet/tx/d3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c) through the official facilitator, and nine [proof transactions](#proof-transactions) are on Testnet |
+| **Innovation** (25%) | The vault rejects any agent payment without a [post-quantum signature from the AI guard](#how-it-works), and [refuses a theft](https://stellar.expert/explorer/testnet/tx/f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6f8) even when the guard signs it. The AI is [a small model we fine-tuned for payments](#ai-benchmarks), runs locally and can run [on another machine](#keep-the-guard-on-another-machine) |
+| **Market fit** (25%) | Any MCP agent can use it with `npx veto402-mcp` and pay [x402 services we do not run](#connect-your-own-agent). The owner approves merchants and limits in the browser |
+| **Code quality** (20%) | [CI](https://github.com/MuhamadHamzah/Veto402/actions/workflows/ci.yml) runs the contract, TypeScript and AI model checks on every push. [194 end-to-end tests](tests/e2e), run by hand, cover the contracts, SDK, MCP server and web app, some of them on Testnet. Known limits are listed under [Scope](#scope-and-license) |
 
 ## Connect Your Own Agent
 
@@ -210,7 +219,7 @@ These contracts and transactions are on **Stellar Testnet** (Protocol 30), creat
 | Fleet Upgrade (CAP-85 v1 -> v2) | `SUCCESS` | [`8812687ff5…`](https://stellar.expert/explorer/testnet/tx/8812687ff5a13923cc7f7ed813e3634978e8bdf46f1ba3523317394561332eb5) |
 | Sub-Budget Muxed (`W...` CAP-84) | `SUCCESS` | [`86a0fc0e7d…`](https://stellar.expert/explorer/testnet/tx/86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac) |
 | Approved x402 Payment (ML-DSA-44 co-sig) | `SUCCESS` | [`6f6a83a362…`](https://stellar.expert/explorer/testnet/tx/6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8) |
-| Bypassed Rogue Tx Reject (On-Chain Soroban Reject) | `FAILED` as intended | [`9f0fcf3c4e…`](https://stellar.expert/explorer/testnet/tx/9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f) |
+| Payment sent without the AI co-signature | `FAILED` as intended | [`9f0fcf3c4e…`](https://stellar.expert/explorer/testnet/tx/9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f) |
 | Theft of 5 XLM signed by the agent **and** the guard | `FAILED` as intended | [`f13a0687bd…`](https://stellar.expert/explorer/testnet/tx/f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6f8) |
 | Quantum Kill-Switch (`veto402:killswitch:v1`) | `SUCCESS` | [`c10f8ba62d…`](https://stellar.expert/explorer/testnet/tx/c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658) |
 | Tier 1 approval with passkey and ML-DSA-44 | `SUCCESS` | [`1e754cff02…`](https://stellar.expert/explorer/testnet/tx/1e754cff021b614257a9417ad79766bf0b461ec8b988545d33bfbbd42de582c5) |
@@ -254,7 +263,7 @@ Known weak spots: about one in three harmless questions with trigger words is st
 - The synthetic test set (`ml/data/test.jsonl`) comes from the same generator as part of the training data. It says little about new attacks, so the first table is the one to judge by.
 - The model was trained in five rounds, and the scores per suite were looked at after each one, so they are somewhat optimistic. [Details and limits](ml/redteam/README.md).
 - Text longer than one window is read in overlapping windows, and so are x402 fields such as `error` and `outputSchema`. One unsafe window blocks the payment. Such payments take longer to check.
-- The check time above is for checks that run back to back. After a pause, as with real payments, a check on the same laptop takes about 20 to 35 ms, with single ones up to about 100 ms. The hosted demo server needs about 40 ms.
+- The check time above is for checks that run back to back. After a pause, as with real payments, a check on the same laptop usually takes 20 to 60 ms, and sometimes up to about 150 ms. The hosted demo server needs about 40 ms.
 - A different amount, recipient, network or asset than the request names is refused by an exact comparison, not by the model.
 - Full report: [BENCHMARKS.md](ml/artifacts/BENCHMARKS.md). Reproduce it with `python ml/redteam/evaluate.py`.
 

@@ -33,6 +33,7 @@ import { VaultHeader } from './VaultHeader';
 interface ControlPlaneAppProps {
   initialVault: VaultState;
   initialSessionId?: string;
+  initialTab?: ControlPlaneTab;
 }
 
 /**
@@ -60,11 +61,12 @@ function toStroops(text: string): string | null {
 export function ControlPlaneApp({
   initialVault,
   initialSessionId,
+  initialTab = 'overview',
 }: ControlPlaneAppProps) {
   const [sessionId] = useState<string>(() => initialSessionId ?? 'default');
   const [vault, setVaultState] = useState<VaultState>(initialVault);
   const setVault = (next: VaultState) => setVaultState((prev) => mergeState(prev, next));
-  const [activeTab, setActiveTab] = useState<ControlPlaneTab>('overview');
+  const [activeTab, setActiveTab] = useState<ControlPlaneTab>(initialTab);
   const [busy, setBusy] = useState(false);
   const [passkeyPrompt, setPasskeyPrompt] = useState(false);
   const [creatingVault, setCreatingVault] = useState(false);
@@ -837,7 +839,10 @@ export function ControlPlaneApp({
                 </section>
 
                 {/* Flow 3 */}
-                <section className="rounded-[6px] border border-rose-500/25 bg-panel p-4">
+                <section
+                  id="attack"
+                  className="scroll-mt-40 rounded-[6px] border border-rose-500/25 bg-panel p-4"
+                >
                   <div className="flex items-center gap-2">
                     <AlertOctagon className="h-4 w-4 text-rose-400" />
                     <h2 className="text-sm font-semibold text-silver">

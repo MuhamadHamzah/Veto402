@@ -762,8 +762,8 @@ export function resolveDefaultArtifactsDir(): string {
 }
 
 /**
- * By default the runtime uses every physical core. Payments come one at a time, and waking many
- * threads after a pause took longer than the check itself (65 ms instead of 19 ms on 6 cores).
+ * By default the runtime uses every physical core. Payments come one at a time, after a pause, and
+ * waking all threads made the slowest checks about twice as slow on a laptop with 6 cores.
  */
 const MAX_THREADS = 4;
 

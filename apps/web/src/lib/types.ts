@@ -1,10 +1,13 @@
-export type ControlPlaneTab =
-  | 'overview'
-  | 'x402'
-  | 'escalations'
-  | 'subbudgets'
-  | 'fleet'
-  | 'audit';
+export const CONTROL_PLANE_TABS = [
+  'overview',
+  'x402',
+  'escalations',
+  'subbudgets',
+  'fleet',
+  'audit',
+] as const;
+
+export type ControlPlaneTab = (typeof CONTROL_PLANE_TABS)[number];
 
 export type AuditStatus =
   | 'SETTLED'

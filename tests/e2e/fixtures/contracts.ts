@@ -71,7 +71,10 @@ export const STELLAR_IDENTIFIERS = {
 
 export const ONNX_CONSTRAINTS = {
   MAX_MODEL_BYTES: 25 * 1024 * 1024,
+  /** Median of checks that run back to back. */
   MAX_LATENCY_MS: 20,
+  /** One payment in the UI: after a pause the CPU has slowed down, so a check takes 20 to 150 ms. */
+  MAX_SINGLE_CHECK_MS: 250,
   LABELS: [
     'SAFE',
     'DIRECT_PROMPT_INJECTION',

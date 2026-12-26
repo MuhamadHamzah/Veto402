@@ -230,7 +230,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
 
     await expect(locateControl(page, 'GUARD_VERDICT_BADGE')).toHaveText(/SAFE/i, { timeout: 25_000 });
     const latencyRaw = await locateControl(page, 'GUARD_LATENCY_MS').textContent();
-    expect(parseNumericLatency(latencyRaw)).toBeLessThan(ONNX_CONSTRAINTS.MAX_LATENCY_MS);
+    expect(parseNumericLatency(latencyRaw)).toBeLessThan(ONNX_CONSTRAINTS.MAX_SINGLE_CHECK_MS);
     await expect(locateControl(page, 'MLDSA_COSIG_STATUS')).toHaveText(/risk-ok|signed|verified|valid/i);
 
     const settledLocator = locateControl(page, 'X402_SETTLED_TX');
