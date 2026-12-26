@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StrKey } from '@stellar/stellar-sdk';
@@ -18,8 +14,11 @@ import {
   readAssetLimit,
   readTestnetVault,
   type AgentVault,
+  type RemoteGuard,
 } from '@veto402/sdk';
 import { z } from 'zod';
+import { runGuard } from './guard-command.js';
+import { loadSeed } from './seed.js';
 
 function isValidVaultIdentifier(addr: string): boolean {
   return (
@@ -32,37 +31,28 @@ let sharedGuard: VetoGuardClient | undefined;
 let sharedX402: VetoX402Client | undefined;
 let sharedVault: AgentVault | undefined;
 
-/**
- * Seed of this machine's agent key and guard key. Kept on disk so that the vault address survives
- * restarts. Whoever steals it can pay within the vault's rules but cannot change them, because
- * the owner key is not derived from it.
- */
-function loadVaultSeed(): string {
-  if (process.env.VETO_VAULT_SEED) return process.env.VETO_VAULT_SEED;
-  const dir = process.env.VETO402_HOME ?? join(homedir(), '.veto402');
-  const file = join(dir, 'testnet-vault-seed');
-  try {
-    const saved = readFileSync(file, 'utf8').trim();
-    if (saved) return saved;
-  } catch {
-    // First run: create it below.
+/** The guard on another machine, or undefined when this server runs the guard itself. */
+function remoteGuard(): RemoteGuard | undefined {
+  const url = process.env.VETO402_GUARD_URL;
+  const publicKey = process.env.VETO402_GUARD_KEY;
+  if (!url && !publicKey) return undefined;
+  // Paying without the guard the user asked for would be worse than not paying.
+  if (!url || !publicKey) {
+    throw new Error('Set both VETO402_GUARD_URL and VETO402_GUARD_KEY, or neither');
   }
-  const seed = randomBytes(32).toString('hex');
-  try {
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(file, seed, { mode: 0o600 });
-  } catch (err) {
-    process.stderr.write(
-      `[veto402-mcp] could not save the vault seed, so this vault lasts for one session: ${errorMessage(err)}\n`
-    );
-  }
-  return seed;
+  return { url, publicKey };
 }
 
+/**
+ * The seed gives this machine's agent key, and the guard key unless the guard runs elsewhere. It
+ * is kept on disk so that the vault address survives restarts. Whoever steals it cannot change
+ * the vault's rules, because the owner key is not derived from it.
+ */
 function getVault(): AgentVault {
   sharedVault ??= openAgentVault({
-    seed: loadVaultSeed(),
+    seed: loadSeed('testnet-vault-seed', process.env.VETO_VAULT_SEED),
     ownerPublicKey: process.env.VETO402_OWNER_KEY || undefined,
+    guard: remoteGuard(),
   });
   return sharedVault;
 }
@@ -136,7 +126,7 @@ function getX402Client(): VetoX402Client {
 
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.1.6',
+  version: '0.1.7',
 });
 
 server.registerTool(
@@ -185,6 +175,8 @@ server.registerTool(
         spentInCurrentWindow: vault.spentInWindow,
         usdcLimit: usdc ?? 'USDC payments are not allowed',
         ownerPublicKey: vault.ownerPublicKey,
+        guardPublicKey: vault.guardPublicKey,
+        ...(own ? { guardRunsOn: getVault().remoteGuard?.url ?? 'this machine' } : {}),
         ...(own && process.env.VETO402_OWNER_KEY ? { ownerUrl: ownerPageUrl() } : {}),
         amountsIn: 'stroops (1 XLM or 1 USDC = 10000000)',
         source: 'stellar-testnet-ledger',
@@ -391,7 +383,12 @@ async function main() {
   await server.connect(transport);
 }
 
-main().catch((err) => {
+async function start() {
+  if (process.argv[2] === 'guard') return runGuard(process.argv.slice(3));
+  return main();
+}
+
+start().catch((err) => {
   process.stderr.write(
     `[veto402-mcp] fatal startup error: ${err instanceof Error ? err.stack ?? err.message : String(err)}\n`
   );

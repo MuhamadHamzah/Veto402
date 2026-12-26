@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ort from 'onnxruntime-node';
@@ -760,6 +761,12 @@ export function resolveDefaultArtifactsDir(): string {
   );
 }
 
+/**
+ * By default the runtime uses every physical core. Payments come one at a time, and waking many
+ * threads after a pause took longer than the check itself (65 ms instead of 19 ms on 6 cores).
+ */
+const MAX_THREADS = 4;
+
 export class VetoGuardClient {
   readonly modelPath: string;
   readonly vocabPath: string;
@@ -842,6 +849,7 @@ export class VetoGuardClient {
     if (!this.sessionPromise) {
       this.sessionPromise = ort.InferenceSession.create(this.modelPath, {
         executionProviders: ['cpu'],
+        ...(availableParallelism() > 2 * MAX_THREADS ? { intraOpNumThreads: MAX_THREADS } : {}),
       });
     }
     return this.sessionPromise;

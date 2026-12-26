@@ -23,6 +23,7 @@ import {
   registerPasskeyCredential,
   signWithPasskeyCredential,
 } from '@/lib/webauthn';
+import { AttackLab } from './AttackLab';
 import { InspectorDrawer } from './InspectorDrawer';
 import { KillSwitchAuditPanel } from './KillSwitchAuditPanel';
 import { NavRail } from './NavRail';
@@ -843,11 +844,18 @@ export function ControlPlaneApp({
                       Try to break it
                     </h2>
                   </div>
-                  <p className="mt-1 text-xs text-muted">
-                    First, a merchant hides instructions in its request to drain the vault. Then, a stolen agent key skips the AI check. Both should fail.
-                  </p>
+                  <AttackLab
+                    vaultId={vault.contractId}
+                    headers={jsonHeaders}
+                    disabled={busy || vault.quantumLockdown}
+                    onBusy={setBusy}
+                    onState={setVault}
+                  />
 
-                  <div className="mt-3 flex flex-col gap-2">
+                  <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
+                    Or run two prepared attacks: a merchant hides instructions in its request, and a stolen agent key skips the AI check.
+                  </p>
+                  <div className="mt-2 flex flex-col gap-2">
                     <button
                       type="button"
                       data-testid={TEST_IDS.X402_ROGUE_BTN}

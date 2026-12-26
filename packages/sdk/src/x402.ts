@@ -7,6 +7,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { STELLAR_IDENTIFIERS } from './constants.js';
 import { VetoGuardClient, type CheckRiskResult } from './guard.js';
+import { requestCoSignature } from './guard-service.js';
 import type { MldsaSigner } from './mldsa.js';
 import {
   TestnetError,
@@ -563,7 +564,17 @@ export class VetoX402Client {
         vault,
         accept.payTo,
         accept.amount,
-        async (digest) => {
+        async (digest, terms) => {
+          if (vault.remoteGuard) {
+            const { nonce, signatureExpirationLedger } = terms!;
+            return requestCoSignature(vault.remoteGuard, {
+              intent,
+              payload,
+              vault: vault.contractId,
+              nonce,
+              signatureExpirationLedger,
+            });
+          }
           const res = await this.getGuard().coSignIfSafe({
             intent,
             payload,

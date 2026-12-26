@@ -50,6 +50,7 @@ Without `testnetVault` or your own signer, the client completes the HTTP exchang
 | `VetoX402Client` | Pays `x402` v2 and `MPP` endpoints after the AI check passes |
 | `VetoGuardClient` | Runs the bundled VetoGuard model locally, without an API key |
 | `openAgentVault`, `VaultOwner` | Agent and owner side of a vault with separate keys |
+| `createGuardService` | Runs the guard on another machine, so that the agent's machine cannot co-sign for itself. Pass its URL and key to `openAgentVault` as `guard` |
 | `openTestnetVault`, `readTestnetVault` | Open a vault with all keys from one seed, or read any Veto402 vault from the ledger |
 | `submitEscalation`, `submitSubBudgetConfig`, `submitFleetDeploy`, `submitKillSwitch` and related functions | Human approval, sub-budgets, fleet upgrades and lockdown |
 | `MldsaSigner` | ML-DSA-44/65/87 keys and signatures (FIPS 204) |

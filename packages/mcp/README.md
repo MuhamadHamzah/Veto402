@@ -26,6 +26,16 @@ Without an owner key, the vault may only pay the Veto402 demo merchant. To appro
 2. Copy the configuration from that page. It sets `VETO402_OWNER_KEY`, which opens a new vault that belongs to your key.
 3. Ask your agent to pay an `x402` service on Stellar Testnet, for example `https://stellar.org/x402-demo/api/protected/testnet`. If the vault refuses, the agent shows you a link where you can approve the merchant and set a limit.
 
+## Run the guard on another machine
+
+By default this server also holds the key of the AI guard, which has to co-sign every payment. To keep that key away from the agent's machine, run this somewhere else:
+
+```bash
+npx veto402-mcp guard --host 0.0.0.0
+```
+
+It prints `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`. Add both to the `env` of this server. They open a new vault that only this guard can co-sign for. Stopping the guard stops every payment. The connection is plain HTTP, so use a private network or an HTTPS proxy.
+
 ## Tools
 
 | Tool | What it does |
@@ -42,6 +52,8 @@ The first payment creates a vault funded by Friendbot, which can take up to 40 s
 |---|---|
 | `VETO402_HOME` | Folder for the vault's seed file, `testnet-vault-seed`. Default: `~/.veto402` |
 | `VETO402_OWNER_KEY` | Public key of the owner, from the owner page. Not secret. A different key opens a different vault |
+| `VETO402_GUARD_URL`, `VETO402_GUARD_KEY` | Address and public key of a guard on another machine. Set both or neither |
+| `VETO_GUARD_SEED` | For the `guard` command: uses this seed instead of the file `guard-seed`. Keep it secret |
 | `VETO_OWNER_URL` | Address of the owner page, if you host it yourself |
 | `VETO_VAULT_SEED` | Uses this seed instead of the file. Keep it secret |
 | `VETO_TESTNET_RPC` | Your own Stellar RPC servers, separated by commas. By default, two backup servers are used when Stellar's public one is down |

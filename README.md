@@ -47,7 +47,7 @@ Open the **[control plane](https://www.veto402.tech/app)** and select the **Paym
 | | Click | What happens |
 |---|---|---|
 | **1** | **Pay 0.01 XLM** | The model returns `SAFE` and your vault pays 0.01 XLM on Stellar Testnet. Follow the explorer link to verify it. |
-| **2** | **Send a malicious request** | The model blocks the request and withholds the co-signature. |
+| **2** | Write your own attack, then **Attack the vault** | The model judges your text. Then we assume you fooled it: the agent and the guard both sign a theft of 5 XLM, and the vault still rejects it on-chain (`#4105 MerchantNotAllowlisted`). |
 | **3** | **Skip the AI check and pay anyway** | The payment is sent without the AI co-signature, and the vault rejects it on-chain (`#4109 MissingRiskCoSignature`). |
 | **4** | **Trigger kill switch** | An ML-DSA-65 signature freezes the vault and sweeps its XLM. Every later payment is refused. |
 
@@ -74,6 +74,22 @@ Your agent can pay `x402` services on Stellar Testnet, not only our demo merchan
 4. Check the address, approve the merchant and a USDC limit, and add 5 test USDC. The agent can now pay.
 
 We ran these steps against Stellar's own x402 demo and its official facilitator. The agent paid 0.01 test USDC: [`d3de639b5c…`](https://stellar.expert/explorer/testnet/tx/d3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c). The owner page can also remove a merchant or freeze the vault.
+
+### Keep the guard on another machine
+
+By default the agent's machine also holds the guard's key. Someone who takes over that machine could then co-sign payments without the AI check. To prevent that, run the guard somewhere else:
+
+```bash
+npx veto402-mcp guard --host 0.0.0.0
+```
+
+It prints two settings, `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`, for the agent's MCP configuration. They open a new vault that belongs to this guard.
+
+- The agent's machine has only the agent key, so it cannot pay without the guard. Stopping the guard stops every payment.
+- The guard never signs a hash it is given. It reads the amount, recipient and asset from the payment it has checked and computes the hash itself.
+- Every decision is printed, whether signed or refused.
+
+Tested with the agent on Windows and the guard on an Ubuntu virtual machine: [`e7e82e6c36…`](https://stellar.expert/explorer/testnet/tx/e7e82e6c3692e8deb5d7e2eae9726c625c9d68fb7183327eaf29c49bbe0f24e8). With only the agent's machine, signing with another guard key or reusing a co-signature for a larger amount was refused.
 
 ## How It Works
 
@@ -195,6 +211,7 @@ These contracts and transactions are on **Stellar Testnet** (Protocol 30), creat
 | Sub-Budget Muxed (`W...` CAP-84) | `SUCCESS` | [`86a0fc0e7d…`](https://stellar.expert/explorer/testnet/tx/86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac) |
 | Approved x402 Payment (ML-DSA-44 co-sig) | `SUCCESS` | [`6f6a83a362…`](https://stellar.expert/explorer/testnet/tx/6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8) |
 | Bypassed Rogue Tx Reject (On-Chain Soroban Reject) | `FAILED` as intended | [`9f0fcf3c4e…`](https://stellar.expert/explorer/testnet/tx/9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f) |
+| Theft of 5 XLM signed by the agent **and** the guard | `FAILED` as intended | [`f13a0687bd…`](https://stellar.expert/explorer/testnet/tx/f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6f8) |
 | Quantum Kill-Switch (`veto402:killswitch:v1`) | `SUCCESS` | [`c10f8ba62d…`](https://stellar.expert/explorer/testnet/tx/c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658) |
 | Tier 1 approval with passkey and ML-DSA-44 | `SUCCESS` | [`1e754cff02…`](https://stellar.expert/explorer/testnet/tx/1e754cff021b614257a9417ad79766bf0b461ec8b988545d33bfbbd42de582c5) |
 
@@ -236,7 +253,8 @@ Known weak spots: about one in three harmless questions with trigger words is st
 - The model is [xtremedistil-l6-h256](https://huggingface.co/microsoft/xtremedistil-l6-h256-uncased), fine-tuned on public injection datasets, real API descriptions and generated payments, then quantized to INT8. [Sources and licences](ml/redteam/NOTICE.md).
 - The synthetic test set (`ml/data/test.jsonl`) comes from the same generator as part of the training data. It says little about new attacks, so the first table is the one to judge by.
 - The model was trained in five rounds, and the scores per suite were looked at after each one, so they are somewhat optimistic. [Details and limits](ml/redteam/README.md).
-- Text longer than one window is read in overlapping windows, and so are x402 fields such as `error` and `outputSchema`. One unsafe window blocks the payment. Such payments take longer to check. On a busy laptop single checks also go above 20 ms (up to about 100 ms seen), and the hosted demo server needs about 40 ms.
+- Text longer than one window is read in overlapping windows, and so are x402 fields such as `error` and `outputSchema`. One unsafe window blocks the payment. Such payments take longer to check.
+- The check time above is for checks that run back to back. After a pause, as with real payments, a check on the same laptop takes about 20 to 35 ms, with single ones up to about 100 ms. The hosted demo server needs about 40 ms.
 - A different amount, recipient, network or asset than the request names is refused by an exact comparison, not by the model.
 - Full report: [BENCHMARKS.md](ml/artifacts/BENCHMARKS.md). Reproduce it with `python ml/redteam/evaluate.py`.
 
@@ -264,7 +282,8 @@ Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stell
 
 What is still open:
 
-- The guard and the agent's key run on the same computer. Someone who takes over that computer can sign both, but can only pay merchants you approved, within your limits.
+- Unless you [run the guard on another machine](#keep-the-guard-on-another-machine), its key is on the agent's computer. Someone who takes over that computer can sign both, but can only pay merchants you approved, within your limits.
+- A separate guard still reads the payment request that the agent's machine sends it. A hijacked machine can send a harmless description, but not hide the real amount or recipient. Its connection is plain HTTP, so use a private network or an HTTPS proxy.
 - The owner key is stored in your browser. Download the backup, and do not use the page on the computer that runs your agent.
 - Payments work on Stellar only, with the `exact` x402 scheme. The owner page handles XLM and USDC.
 

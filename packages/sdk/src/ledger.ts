@@ -340,6 +340,8 @@ export interface TestnetVaultSnapshot {
   nextEscalationId: number;
   /** Key commitment (hex) of the only key that can change this vault's settings. */
   ownerPublicKey: string;
+  /** Key commitment (hex) of the risk guard that has to co-sign payments. */
+  guardPublicKey: string;
   verifierId: string;
   /** Counter that every owner signature covers, so that none can be used twice. */
   ownerNonce: string;
@@ -387,6 +389,7 @@ export async function readTestnetVault(contractId: string): Promise<TestnetVault
     spentInWindow: String(state.window_spent),
     nextEscalationId: Number(storage.get('NextEscalationId') ?? 1),
     ownerPublicKey: toHex(state.owner_pq_key),
+    guardPublicKey: toHex(state.risk_cosigner_key),
     verifierId: String(state.verifier_contract),
     ownerNonce: String(storage.get('PqNonce') ?? 0),
   };

@@ -1,13 +1,15 @@
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { tmpdir, type NetworkInterfaceInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StrKey } from '@stellar/stellar-sdk';
 import { STELLAR_IDENTIFIERS, encodeBase64Json } from '@veto402/sdk';
 import { describe, expect, it } from 'vitest';
+import { reachableAddresses } from '../src/guard-command.js';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 const MCP_ENTRY = resolve(REPO_ROOT, 'packages/mcp/dist/index.js');
@@ -195,4 +197,55 @@ describe('veto402-mcp Stdio Server', () => {
       /UnhandledPromiseRejection|uncaughtException|ReferenceError|TypeError/i
     );
   });
+});
+
+describe('veto402-mcp guard', () => {
+  it('shows an address that other machines can reach', () => {
+    const address = (ip: string, internal = false) =>
+      ({ address: ip, family: 'IPv4', internal }) as NetworkInterfaceInfo;
+    const interfaces = { lo: [address('127.0.0.1', true)], eth0: [address('192.168.1.5')] };
+    expect(reachableAddresses('0.0.0.0', interfaces)).toEqual(['192.168.1.5']);
+    expect(reachableAddresses('10.0.0.2', interfaces)).toEqual(['10.0.0.2']);
+  });
+
+  it('runs on its own and shows the settings for the agent machine', async () => {
+    const env = zeroSecretEnv();
+    const guard = spawn(process.execPath, [MCP_ENTRY, 'guard', '--port', '0'], { env });
+    try {
+      let output = '';
+      for await (const chunk of guard.stdout) {
+        output += String(chunk);
+        if (output.includes('VETO402_GUARD_KEY')) break;
+      }
+      const url = /"VETO402_GUARD_URL": "(.+)"/.exec(output)![1]!;
+      const key = /"VETO402_GUARD_KEY": "(01[0-9a-f]{64})"/.exec(output)![1]!;
+      const info = (await (await fetch(url)).json()) as { publicKey: string };
+      expect(info.publicKey).toBe(key);
+      // The agent's own seed is not on this machine.
+      expect(readdirSync(env.VETO402_HOME!)).toEqual(['guard-seed']);
+    } finally {
+      guard.kill();
+    }
+  }, 30_000);
+
+  it('does not fall back to a local guard when only one setting is given', async () => {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [MCP_ENTRY],
+      env: { ...zeroSecretEnv(), VETO402_GUARD_URL: 'http://127.0.0.1:4402' },
+      stderr: 'pipe',
+    });
+    const client = new Client({ name: 'guard-test', version: '0.1.0' }, { capabilities: {} });
+    await client.connect(transport);
+    try {
+      const res = await client.callTool({
+        name: 'veto402_pay_x402',
+        arguments: { url: 'http://127.0.0.1:9/never-asked' },
+      });
+      expect(res.isError).toBe(true);
+      expect(JSON.stringify(res)).toMatch(/VETO402_GUARD_KEY/);
+    } finally {
+      await client.close();
+    }
+  }, 30_000);
 });

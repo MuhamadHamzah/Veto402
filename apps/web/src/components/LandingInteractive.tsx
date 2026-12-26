@@ -163,7 +163,7 @@ type TerminalStep =
 const TERMINAL_STEPS: TerminalStep[] = [
   { kind: 'cmd', text: 'npm install @veto402/sdk' },
   { kind: 'out', text: 'added packages in 2.4s', tone: 'muted' },
-  { kind: 'out', text: '✓ @veto402/sdk@0.1.6 installed (ML-DSA · CAP-84/85 · ONNX)', tone: 'ok' },
+  { kind: 'out', text: '✓ @veto402/sdk@0.1.7 installed (ML-DSA · CAP-84/85 · ONNX)', tone: 'ok' },
   { kind: 'cmd', text: 'npx veto402-mcp' },
   { kind: 'out', text: '[veto402-mcp] Starting stdio server (zero-secret mode)...', tone: 'muted' },
   { kind: 'out', text: '✓ VetoGuard-ONNX INT8 loaded (11.41 MB · 0 API keys)', tone: 'ok' },
