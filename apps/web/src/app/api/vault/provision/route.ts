@@ -1,4 +1,5 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
+import { getSharedGuardClient } from '@/lib/server/guard';
 import { provisionVault } from '@/lib/server/live-flows';
 import { liveTestnetEnabled } from '@/lib/server/testnet';
 import {
@@ -16,10 +17,13 @@ export async function OPTIONS() {
   return optionsWithCors();
 }
 
-/** Funds and deploys the session's vault ahead of time so the first payment is quick. */
+/** Prepares the session's vault and the AI model ahead of time so the first payment is quick. */
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as { vaultId?: string };
   const sessionId = resolveSessionIdFromRequest(req);
+  // Load the AI model now, so that a server that has just started answers the first check quickly.
+  // A failure is reported by the check itself.
+  void getSharedGuardClient().catch(() => undefined);
   try {
     if (!liveTestnetEnabled()) {
       const { vault, store } = getActiveVault(body.vaultId, sessionId);

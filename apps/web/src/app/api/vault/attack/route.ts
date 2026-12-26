@@ -1,5 +1,5 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
-import { evaluateGuardCheck } from '@/lib/server/guard';
+import { evaluateGuardCheck, getSharedGuardClient } from '@/lib/server/guard';
 import { defaultIntent, describeTestnetFailure, stealOnTestnet } from '@/lib/server/live-flows';
 import { liveTestnetEnabled } from '@/lib/server/testnet';
 import {
@@ -20,6 +20,12 @@ const MAX_TEXT = 2000;
 
 export async function OPTIONS() {
   return optionsWithCors();
+}
+
+/** Loads the AI model, so that a server that has just started answers the first attack quickly. */
+export async function GET() {
+  await getSharedGuardClient();
+  return jsonWithCors({ ready: true });
 }
 
 /**

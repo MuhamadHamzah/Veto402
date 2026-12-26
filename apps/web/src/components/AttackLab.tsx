@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ExternalLink, ShieldAlert } from 'lucide-react';
 import { formatXlm, shortAddress } from '@/lib/format';
 import type { VaultState } from '@/lib/types';
@@ -48,6 +48,11 @@ export function AttackLab({ vaultId, headers, disabled, onBusy, onState }: Attac
   const [guard, setGuard] = useState<GuardAnswer | null>(null);
   const [theft, setTheft] = useState<VaultAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // The visitor needs a few seconds to write, which is enough for the server to load the AI model.
+  useEffect(() => {
+    void fetch('/api/vault/attack').catch(() => undefined);
+  }, []);
 
   const post = async (body: Record<string, unknown>) => {
     const res = await fetch('/api/vault/attack', {

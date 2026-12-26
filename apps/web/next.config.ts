@@ -13,14 +13,13 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/**': ['../../ml/artifacts/**/*'],
   },
+  // The server runs on Linux x64 without a GPU. Every other build of the ONNX runtime only makes it
+  // start more slowly. The paths start at this folder, so they must go up to the workspace root.
   outputFileTracingExcludes: {
-    '/api/**': [
-      '**/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so',
-      '**/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_tensorrt.so',
-      '**/onnxruntime-node/bin/napi-v6/linux/arm64/**',
-      '**/onnxruntime-node/bin/napi-v6/win32/**',
-      '**/onnxruntime-node/bin/napi-v6/darwin/**',
-    ],
+    '/**': ['linux/x64/libonnxruntime_providers_*', 'linux/arm64/**', 'win32/**', 'darwin/**'].map(
+      (file) =>
+        `../../node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v6/${file}`
+    ),
   },
   reactStrictMode: true,
 };
