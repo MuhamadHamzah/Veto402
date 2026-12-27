@@ -48,6 +48,7 @@ export function ScrollProgressBar() {
 // Same order as the sections on the page
 const NAV_LINKS = [
   { id: 'architecture', label: 'How it works' },
+  { id: 'wallets', label: 'Your wallet' },
   { id: 'primitives', label: 'Protocol' },
   { id: 'sdk', label: 'SDK & MCP' },
   { id: 'proofs', label: 'Proofs' },
@@ -101,7 +102,7 @@ export function SiteHeader() {
             return (
               <a
                 key={item.id}
-                href={`#${item.id}`}
+                href={`/#${item.id}`}
                 aria-current={active ? 'location' : undefined}
                 className={`relative flex h-full items-center px-3.5 text-[13px] transition-colors after:absolute after:inset-x-3.5 after:bottom-[-1px] after:h-px after:transition-colors ${
                   active

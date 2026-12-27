@@ -22,14 +22,13 @@ import {
   submitSubBudgetConfig,
   submitSubBudgetDeposit,
   submitSubBudgetSpend,
-  submitTheftAttempt,
   withVaultLock,
   type CheckRiskResult,
   type PasskeyAssertion,
   type PaymentRequiredV2,
   type SubmittedTx,
 } from '@veto402/sdk';
-import { Keypair, StrKey } from '@stellar/stellar-sdk';
+import { StrKey } from '@stellar/stellar-sdk';
 import { formatXlm } from '../format';
 import type { AuditEntry, EscalationItem, SubBudgetItem, VaultState } from '../types';
 import { describeCall, syncVault } from './chain-sync';
@@ -259,35 +258,6 @@ export async function bypassOnTestnet(
       }
     );
     return { tx, error };
-  });
-}
-
-const THEFT_AMOUNT = '50000000';
-
-/** Tries to pay a stranger with valid agent and AI guard signatures. The vault must refuse. */
-export async function stealOnTestnet(vault: InternalVault) {
-  const thief = Keypair.random().publicKey();
-  return withVaultLock(vault.contractId, async () => {
-    await deployIfNeeded(vault);
-    const tx = await submitTheftAttempt(vault, thief, THEFT_AMOUNT);
-    const name = Object.entries(VETO_ERROR_CODES).find(([, code]) => code === tx.errorCode)?.[0];
-    const error = `Transaction FAILED on Stellar Testnet: ${name ?? 'vault error'} (#${tx.errorCode})`;
-    record(
-      vault,
-      tx,
-      {
-        fn: 'transfer',
-        contract: XLM_SAC,
-        args: [vault.contractId, thief, THEFT_AMOUNT],
-        successful: false,
-      },
-      {
-        detail: `${error}. The payment had valid signatures from the agent and the AI guard`,
-        signature: `Ed25519 agent key + ${RISK_SIGNATURE}`,
-        riskSummary: 'Attack test: the AI guard was assumed to be fooled',
-      }
-    );
-    return { tx, thief, amount: THEFT_AMOUNT, error };
   });
 }
 

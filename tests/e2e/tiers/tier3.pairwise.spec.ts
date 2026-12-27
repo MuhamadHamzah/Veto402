@@ -38,6 +38,7 @@ import {
 } from '../fixtures/env.ts';
 import { connectVetoMcp } from '../fixtures/mcp.ts';
 import { TEST_IDS, locateControl } from '../fixtures/selectors.ts';
+import { testnetTxStatus } from '../fixtures/testnet.ts';
 
 // Structural interfaces matching frozen PROJECT.md § Interface Contracts (no src imports)
 interface SdkSignerInstance {
@@ -1250,8 +1251,7 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
     expect(ledgerRes.entries?.length ?? 0).toBeGreaterThan(0);
 
     for (const txHash of [deployTx, upgradeTx]) {
-      const txRes = await queryTestnetRpc<{ status?: string }>(env.testnetRpc, 'getTransaction', { hash: txHash });
-      expect(txRes.status).toBe('SUCCESS');
+      expect(await testnetTxStatus(env, txHash)).toBe('SUCCESS');
     }
   });
 
@@ -1351,20 +1351,9 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
     const rejectedTx = findTx(/reject|bypass/i, 'rejected bypass tx');
     const killSwitchTx = findTx(/kill[- ]?switch/i, 'quantum kill-switch');
 
-    const approvedRes = await queryTestnetRpc<{ status?: string }>(env.testnetRpc, 'getTransaction', {
-      hash: approvedTx,
-    });
-    expect(approvedRes.status).toBe('SUCCESS');
-
-    const rejectedRes = await queryTestnetRpc<{ status?: string }>(env.testnetRpc, 'getTransaction', {
-      hash: rejectedTx,
-    });
-    expect(rejectedRes.status).toBe('FAILED');
-
-    const killRes = await queryTestnetRpc<{ status?: string }>(env.testnetRpc, 'getTransaction', {
-      hash: killSwitchTx,
-    });
-    expect(killRes.status).toBe('SUCCESS');
+    expect(await testnetTxStatus(env, approvedTx)).toBe('SUCCESS');
+    expect(await testnetTxStatus(env, rejectedTx)).toBe('FAILED');
+    expect(await testnetTxStatus(env, killSwitchTx)).toBe('SUCCESS');
 
     runCargoTest('--workspace', env.workspaceRoot);
   });

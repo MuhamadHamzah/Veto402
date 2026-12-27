@@ -1,0 +1,22 @@
+[package]
+name = "veto-policy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "OpenZeppelin smart account policy: merchant allowlist, spending caps and a required co-signature for x402 payments"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+veto-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = "2.2.0"
+ml-dsa = { workspace = true }
+sha2 = "0.10.9"
+veto-mldsa-verifier = { path = "../veto-mldsa-verifier" }

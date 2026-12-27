@@ -2,9 +2,14 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { StrKey } from '@stellar/stellar-sdk';
 import { STELLAR_IDENTIFIERS, type VetoGuardLabel } from './constants.js';
 import { VetoGuardClient } from './guard.js';
-import { TestnetError, server as rpcServer, toHex } from './ledger.js';
+import { TestnetError, currentLedger, toHex } from './ledger.js';
 import type { MldsaSigner } from './mldsa.js';
-import { AUTH_TTL_LEDGERS, vaultPaymentDigest, type RemoteGuard } from './testnet.js';
+import {
+  AUTH_TTL_LEDGERS,
+  vaultPaymentDigest,
+  type AccountVersion,
+  type RemoteGuard,
+} from './payment.js';
 import type { PaymentRequiredV2 } from './x402.js';
 
 /**
@@ -24,9 +29,13 @@ export interface CoSignRequest {
   intent: string;
   /** The merchant's payment request, reduced to the one option that will be paid. */
   payload: PaymentRequiredV2;
+  /** The vault or smart account that pays. */
   vault: string;
   nonce: string;
   signatureExpirationLedger: number;
+  /** The next two are only needed for a smart account, see `VaultPaymentTerms`. */
+  contextRuleId?: number;
+  accountVersion?: AccountVersion;
 }
 
 export interface CoSignResponse {
@@ -74,6 +83,8 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   }
 }
 
+const isRuleId = (id: unknown) => Number.isInteger(id) && Number(id) >= 0 && Number(id) < 2 ** 32;
+
 function parseRequest(body: unknown): CoSignRequest {
   const input = (body ?? {}) as Partial<CoSignRequest>;
   const options = input.payload?.accepts;
@@ -89,6 +100,8 @@ function parseRequest(body: unknown): CoSignRequest {
     typeof input.nonce === 'string' &&
     /^\d{1,19}$/.test(input.nonce) &&
     Number.isSafeInteger(input.signatureExpirationLedger) &&
+    isRuleId(input.contextRuleId ?? 0) &&
+    ['0.7', '0.8'].includes(input.accountVersion ?? '0.8') &&
     typeof payTo === 'string' &&
     (StrKey.isValidEd25519PublicKey(payTo) || StrKey.isValidContract(payTo)) &&
     typeof asset === 'string' &&
@@ -121,7 +134,7 @@ export function createGuardService(opts: GuardServiceOptions): Server {
     }
     // A signature that stays valid for long could be collected now and used after the guard
     // has been switched off.
-    const latest = (await rpcServer().getLatestLedger()).sequence;
+    const latest = await currentLedger();
     if (request.signatureExpirationLedger > latest + AUTH_TTL_LEDGERS + 5) {
       throw new RequestError(400, 'The payment would stay valid for too long');
     }

@@ -1,6 +1,6 @@
 # veto402-mcp
 
-MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar Testnet through a [Veto402](https://github.com/MuhamadHamzah/Veto402) vault. Each payment is checked by a local AI model, and the vault contract enforces the spending limits.
+MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar Testnet, from the OpenZeppelin wallet you have or from a new [Veto402](https://github.com/MuhamadHamzah/Veto402) vault. A local AI model checks each payment, and the contract enforces your limits even when the AI is wrong.
 
 > Stellar Testnet only. The contracts have not had a third-party security audit.
 
@@ -18,9 +18,19 @@ Add it to your MCP client's configuration:
 
 Then ask your agent to pay `https://www.veto402.tech/api/x402/approved`.
 
-## Pay other services
+Without further settings, the server creates a vault that may only pay the Veto402 demo merchant. To pay other services, use your own wallet or a vault with an owner key.
 
-Without an owner key, the vault may only pay the Veto402 demo merchant. To approve other merchants:
+## Use the wallet you have
+
+This works with OpenZeppelin smart accounts, for example passkey wallets made with Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit).
+
+1. Add `"env": { "VETO402_ACCOUNT": "C..." }` with the address of your wallet to the configuration above, and ask your agent for its policy. It shows two public keys: its own and that of its AI guard.
+2. Add the rule for these two keys in your wallet. `guardRule()` from [`@veto402/sdk/smart-account`](https://www.npmjs.com/package/@veto402/sdk) creates it, with the merchants and limits that you choose.
+3. Ask your agent to pay. If a rule or a limit is missing, its answer says what you have to change.
+
+The server cannot change your wallet: it only holds the agent's key and, unless the guard runs elsewhere, the guard's key. It refuses to pay while another rule lets the agent pay without the guard.
+
+## Open a vault with an owner key
 
 1. Create an owner key at [veto402.tech/owner](https://www.veto402.tech/owner). It stays in your browser; the agent only gets the public key.
 2. Copy the configuration from that page. It sets `VETO402_OWNER_KEY`, which opens a new vault that belongs to your key.
@@ -34,15 +44,15 @@ By default this server also holds the key of the AI guard, which has to co-sign 
 npx veto402-mcp guard --host 0.0.0.0
 ```
 
-It prints `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`. Add both to the `env` of this server. They open a new vault that only this guard can co-sign for. Stopping the guard stops every payment. The connection is plain HTTP, so use a private network or an HTTPS proxy.
+It prints `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`. Add both to the `env` of this server. They open a new vault that only this guard can co-sign for. In your own wallet, add a rule with this guard's key instead. Stopping the guard stops every payment. The connection is plain HTTP, so use a private network or an HTTPS proxy.
 
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `veto402_get_policy` | Reads a vault's XLM and USDC limits, allowlist and lockdown status from the Testnet ledger. Returns an error if there is no vault at the address |
+| `veto402_get_policy` | Reads the limits, approved merchants and lockdown status of a vault, or the agent's rules in your wallet, from the Testnet ledger. Returns an error if there is no contract at the address |
 | `veto402_check_risk` | Runs the AI check on a payment request |
-| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link. If the owner has to approve something first, it returns `ownerUrl` |
+| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link. If the owner has to do something first, it returns `ownerAction`, and `ownerUrl` for a vault |
 
 ## The server's vault
 
@@ -51,7 +61,8 @@ The first payment creates a vault funded by Friendbot, which can take up to 40 s
 | Variable | Effect |
 |---|---|
 | `VETO402_HOME` | Folder for the vault's seed file, `testnet-vault-seed`. Default: `~/.veto402` |
-| `VETO402_OWNER_KEY` | Public key of the owner, from the owner page. Not secret. A different key opens a different vault |
+| `VETO402_ACCOUNT` | Address (`C...`) of your OpenZeppelin wallet. The server then pays from it and does not create a vault |
+| `VETO402_OWNER_KEY` | Public key of the vault's owner, from the owner page. Not secret. A different key opens a different vault |
 | `VETO402_GUARD_URL`, `VETO402_GUARD_KEY` | Address and public key of a guard on another machine. Set both or neither |
 | `VETO_GUARD_SEED` | For the `guard` command: uses this seed instead of the file `guard-seed`. Keep it secret |
 | `VETO_OWNER_URL` | Address of the owner page, if you host it yourself |

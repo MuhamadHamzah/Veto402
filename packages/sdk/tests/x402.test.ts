@@ -300,4 +300,40 @@ describe('VetoX402Client (x402 V2 & MPP Protocol)', () => {
       await server.close();
     }
   });
+
+  const network = STELLAR_IDENTIFIERS.TESTNET_NETWORK;
+  const usdc = STELLAR_IDENTIFIERS.TESTNET_USDC_SAC;
+  const option = { scheme: 'exact', network, amount: '100000', asset: usdc, payTo: usdc };
+  const x402 = { 'PAYMENT-REQUIRED': encodeBase64Json({ x402Version: 2, accepts: [option] }) };
+  const mppRequest = encodeBase64UrlNoPad({
+    amount: '100000',
+    currency: 'USDC',
+    recipient: usdc,
+    methodDetails: { network },
+  });
+  const mpp = {
+    'WWW-Authenticate': `Payment id="1", realm="veto402", method="stellar", intent="charge", request="${mppRequest}"`,
+  };
+
+  it.each([
+    {
+      where: 'its new challenge',
+      challenge: x402,
+      refusal: { 'PAYMENT-REQUIRED': encodeBase64Json({ x402Version: 2, error: 'Fee too high' }) },
+      body: { error: 'Payment Required' },
+    },
+    { where: 'the body', challenge: x402, refusal: {}, body: { errorReason: 'Fee too high' } },
+    { where: 'an MPP answer', challenge: mpp, refusal: {}, body: { error: 'Fee too high' } },
+  ])('passes on why a merchant refused a payment, from $where', async (merchant) => {
+    const fetchImpl = async (_url: unknown, init?: RequestInit) => {
+      const sent = new Headers(init?.headers);
+      const paid = sent.has('payment-signature') || sent.has('authorization');
+      const headers = (paid ? merchant.refusal : merchant.challenge) as Record<string, string>;
+      return Response.json(merchant.body, { status: 402, headers });
+    };
+    const { guard } = createDeterministicSafeGuard();
+    const client = new VetoX402Client({ guard, fetchImpl: fetchImpl as typeof fetch });
+    const { ok, errorReason } = await client.pay('https://shop.example/pay');
+    expect({ ok, errorReason }).toEqual({ ok: false, errorReason: 'Fee too high' });
+  });
 });

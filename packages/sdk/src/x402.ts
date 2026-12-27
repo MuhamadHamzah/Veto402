@@ -9,6 +9,8 @@ import { STELLAR_IDENTIFIERS } from './constants.js';
 import { VetoGuardClient, type CheckRiskResult } from './guard.js';
 import { requestCoSignature } from './guard-service.js';
 import type { MldsaSigner } from './mldsa.js';
+import type { GuardedCoSigner, PayingAccount, PaymentOptions } from './payment.js';
+import { prepareAccountPayment, readAgentAccess } from './smart-account.js';
 import {
   TestnetError,
   XLM_SAC,
@@ -106,6 +108,11 @@ export interface VetoX402ClientConfig {
    * with XLM and deployed on its first payment. Ignored when `signTransaction` is set.
    */
   testnetVault?: AgentVault;
+  /**
+   * Pays from an OpenZeppelin smart account that already exists (see `openAgentAccount`). Ignored
+   * when `signTransaction` is set.
+   */
+  smartAccount?: PayingAccount;
   signTransaction?: (
     ctx?: SignTransactionContext
   ) => Promise<string | { transaction: string; paymentSignature?: string }>;
@@ -150,6 +157,8 @@ export interface PayMppResult extends OnChainOutcome {
   ok: boolean;
   receiptHeader?: string;
   receipt?: Record<string, unknown>;
+  /** Why the merchant refused the payment, if it said so. */
+  errorReason?: string;
   transaction?: string;
   authorizationHeader: string;
   risk: CheckRiskResult;
@@ -454,14 +463,17 @@ async function tryParseJsonBody(res: Response): Promise<unknown> {
   }
 }
 
-/** The reason a merchant gives in the new challenge it answers a refused payment with. */
-function refusalReason(res: Response): string | undefined {
+/** Why a merchant refused a payment: from its new challenge, or else from the body it answered. */
+function refusalReason(res: Response, body: unknown): string | undefined {
   const header = res.headers.get('payment-required');
+  let challenge: { error?: unknown } = {};
   try {
-    return header ? decodeBase64Json<PaymentRequiredV2>(header).error : undefined;
+    if (header) challenge = decodeBase64Json(header);
   } catch {
-    return undefined;
+    // An unreadable header gives no reason.
   }
+  const { errorReason, error } = Object(body);
+  return [challenge.error, errorReason, error].find((reason) => typeof reason === 'string');
 }
 
 export class VetoX402Client {
@@ -523,72 +535,93 @@ export class VetoX402Client {
     });
   }
 
+  /** The vault or smart account that pays, unless the caller signs payments itself. */
+  private get payingAccount(): PayingAccount | undefined {
+    if (this.config.signTransaction) return undefined;
+    return this.config.smartAccount ?? this.config.testnetVault;
+  }
+
   /**
    * Reads the challenge and picks the option this client can pay. Merchants often list other
-   * networks first. A vault client's guard only ever sees the option that will be signed, so a
-   * harmless first option cannot hide a different one behind it.
+   * networks first. The guard only ever sees the option that will be signed, so a harmless first
+   * option cannot hide a different one behind it.
    */
-  private readChallenge(header: string): PaymentRequiredV2 {
+  private async readChallenge(header: string): Promise<PaymentRequiredV2> {
     const offered = decodeBase64Json<PaymentRequiredV2>(header);
     const payable = (Array.isArray(offered?.accepts) ? offered.accepts : []).filter(
       (option) => option?.scheme === 'exact' && this.allowedNetworks.includes(option.network)
     );
-    const vaultPays = this.config.testnetVault && !this.config.signTransaction;
-    // XLM needs no extra permission from the vault's owner, so it is preferred.
-    const choice =
-      (vaultPays ? payable.find((option) => option.asset === XLM_SAC) : undefined) ?? payable[0];
-    if (!choice || (!vaultPays && choice === offered.accepts[0])) {
+    const account = this.payingAccount;
+    if (!payable[0] || (!account && payable[0] === offered.accepts[0])) {
       return this.parsePaymentRequired(header);
     }
+    const choice = (account && (await this.chooseOption(account, payable))) ?? payable[0];
     return this.parsePaymentRequired(encodeBase64Json({ ...offered, accepts: [choice] }));
   }
 
-  private async signWithTestnetVault(
-    vault: AgentVault,
+  /** XLM if the owner allows it. A vault needs no extra permission for XLM. */
+  private async chooseOption(account: PayingAccount, options: X402AcceptOption[]) {
+    let allowed = options;
+    if (account === this.config.smartAccount && options.length > 1) {
+      const { guarded } = await readAgentAccess(account);
+      allowed = options.filter(({ asset }) => guarded.some(({ contract }) => contract === asset));
+    }
+    return allowed.find(({ asset }) => asset === XLM_SAC) ?? allowed[0];
+  }
+
+  private async signPayment(
+    account: PayingAccount,
     payload: PaymentRequiredV2,
     intent: string,
     payer?: string
   ): Promise<string> {
     const accept = payload.accepts[0]!;
-    if (payer && payer !== vault.contractId) {
+    if (payer && payer !== account.contractId) {
       throw new TestnetError(
-        `This client holds no keys for vault ${payer}. It can only pay from ${vault.contractId}`
+        `This client holds no keys for ${payer}. It can only pay from ${account.contractId}`
       );
     }
     if (accept.network !== STELLAR_IDENTIFIERS.TESTNET_NETWORK) {
-      throw new TestnetError(`This vault is on Stellar Testnet and cannot pay on ${accept.network}`);
+      throw new TestnetError(
+        `${account.contractId} is on Stellar Testnet and cannot pay on ${accept.network}`
+      );
     }
-    return withVaultLock(vault.contractId, async () => {
-      await ensureVaultDeployed(vault);
-      const prepared = await prepareVaultPayment(
-        vault,
-        accept.payTo,
-        accept.amount,
-        async (digest, terms) => {
-          if (vault.remoteGuard) {
-            const { nonce, signatureExpirationLedger } = terms!;
-            return requestCoSignature(vault.remoteGuard, {
-              intent,
-              payload,
-              vault: vault.contractId,
-              nonce,
-              signatureExpirationLedger,
-            });
-          }
-          const res = await this.getGuard().coSignIfSafe({
-            intent,
-            payload,
-            txDigest: digest,
-            signer: vault.riskSigner,
-          });
-          return res.sigData ?? null;
-        },
-        {
-          asset: accept.asset,
-          maxTimeoutSeconds: accept.maxTimeoutSeconds,
-          feesSponsored: accept.extra?.areFeesSponsored === true,
-        }
-      ).catch((err: unknown) => {
+    const coSign: GuardedCoSigner = async (digest, terms) => {
+      if (account.remoteGuard) {
+        const { vault, nonce, signatureExpirationLedger, contextRuleId, accountVersion } = terms!;
+        return requestCoSignature(account.remoteGuard, {
+          intent,
+          payload,
+          vault,
+          nonce,
+          signatureExpirationLedger,
+          contextRuleId,
+          accountVersion,
+        });
+      }
+      const res = await this.getGuard().coSignIfSafe({
+        intent,
+        payload,
+        txDigest: digest,
+        signer: account.riskSigner,
+      });
+      return res.sigData ?? null;
+    };
+    const opts: PaymentOptions = {
+      asset: accept.asset,
+      maxTimeoutSeconds: accept.maxTimeoutSeconds,
+      feesSponsored: accept.extra?.areFeesSponsored === true,
+    };
+    const prepare = async () => {
+      const { testnetVault } = this.config;
+      if (account !== testnetVault) {
+        return prepareAccountPayment(account, accept.payTo, accept.amount, coSign, opts);
+      }
+      await ensureVaultDeployed(testnetVault);
+      return prepareVaultPayment(testnetVault, accept.payTo, accept.amount, coSign, opts);
+    };
+    return withVaultLock(account.contractId, async () => {
+      const prepared = await prepare().catch((err: unknown) => {
         if (err instanceof TestnetError) {
           err.payment = { payTo: accept.payTo, asset: accept.asset, amount: accept.amount };
         }
@@ -602,10 +635,10 @@ export class VetoX402Client {
   /**
    * Checks the ledger instead of trusting the merchant's word that the payment settled. A
    * facilitator sends the payment in a transaction of its own, so the hash it reports counts
-   * only if that transaction really contains this vault's payment.
+   * only if that transaction really contains this account's payment.
    */
   private async confirmOnChain(signedXdr?: string, reportedHash?: string): Promise<OnChainOutcome> {
-    if (!signedXdr || !this.config.testnetVault || this.config.signTransaction) {
+    if (!signedXdr || !this.payingAccount) {
       return { settledOnChain: false };
     }
     const signed = parseTransferEnvelope(signedXdr)!;
@@ -699,11 +732,11 @@ export class VetoX402Client {
       });
     }
 
-    const vault = this.config.testnetVault;
-    const signed = vault
+    const account = this.payingAccount;
+    const signed = account
       ? {
-          xdr: await this.signWithTestnetVault(vault, pr, intent, payer),
-          source: vault.contractId,
+          xdr: await this.signPayment(account, pr, intent, payer),
+          source: account.contractId,
         }
       : buildDefaultEphemeralTestnetXdr(accept.network);
     return encodeBase64Json({
@@ -725,7 +758,7 @@ export class VetoX402Client {
     prHeader: string,
     opts: PayX402Options = {}
   ): Promise<PayX402Result> {
-    const pr = this.readChallenge(prHeader);
+    const pr = await this.readChallenge(prHeader);
     const accept = pr.accepts[0]!;
     const explicitIntent = opts.intent ?? opts.prompt;
     const intent = explicitIntent ?? buildNeutralX402Intent(accept, url);
@@ -770,7 +803,7 @@ export class VetoX402Client {
       ok,
       paymentResponseHeader,
       settlement,
-      errorReason: ok ? undefined : (settlement?.errorReason ?? refusalReason(settleRes)),
+      errorReason: ok ? undefined : (settlement?.errorReason ?? refusalReason(settleRes, data)),
       transaction:
         settlement?.transaction ??
         (typeof data === 'object' &&
@@ -823,10 +856,9 @@ export class VetoX402Client {
         asset,
       });
       txXdr = typeof signed === 'string' ? signed : signed.transaction;
-    } else if (this.config.testnetVault) {
-      const vault = this.config.testnetVault;
-      txXdr = await this.signWithTestnetVault(vault, canonicalX402, intent, source);
-      source = vault.contractId;
+    } else if (this.payingAccount) {
+      txXdr = await this.signPayment(this.payingAccount, canonicalX402, intent, source);
+      source = this.payingAccount.contractId;
     } else {
       const fallback = buildDefaultEphemeralTestnetXdr(network);
       txXdr = fallback.xdr;
@@ -868,6 +900,7 @@ export class VetoX402Client {
       ok: settleRes.ok,
       receiptHeader,
       receipt,
+      errorReason: settleRes.ok ? undefined : refusalReason(settleRes, data),
       transaction:
         typeof receipt?.transaction === 'string'
           ? receipt.transaction

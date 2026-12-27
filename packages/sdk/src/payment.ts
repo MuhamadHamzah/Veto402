@@ -1,0 +1,246 @@
+/**
+ * Signing a call that a contract account authorizes, such as a payment. Veto402 vaults and
+ * OpenZeppelin smart accounts both use it. Must stay free of Node-only imports, because owners sign
+ * in browsers.
+ */
+import {
+  Address,
+  Keypair,
+  Networks,
+  Operation,
+  StrKey,
+  hash,
+  xdr,
+} from '@stellar/stellar-sdk';
+import { addr, currentLedger, fromHex, i128, toHex } from './ledger.js';
+import { MldsaSigner, parseKeyCommitment } from './mldsa.js';
+import { buildAuthPayload, computeOzAuthDigest, type AuthSignerEntry } from './policy.js';
+
+/** Longest time a payment signature stays valid, in ledgers. */
+export const AUTH_TTL_LEDGERS = 100;
+const LEDGER_SECONDS = 5;
+
+/** A risk guard on another machine. See `createGuardService`. */
+export interface RemoteGuard {
+  url: string;
+  /** Commitment (hex) of the guard's ML-DSA-44 key, as the guard prints it. */
+  publicKey: string;
+}
+
+/** What an agent's machine needs to pay: its own key, and the guard's key or where to find it. */
+export interface PayingAccount {
+  /** The vault or smart account that holds the money. */
+  contractId: string;
+  verifierId: string;
+  agentKeypair: Keypair;
+  /** Commitment of the risk guard's ML-DSA-44 key. */
+  riskCommitment: Uint8Array;
+  /** The guard's key. Missing when the guard runs on another machine. */
+  riskSigner?: MldsaSigner;
+  remoteGuard?: RemoteGuard;
+}
+
+/** Version of OpenZeppelin's `stellar-accounts`. It decides what exactly a signature covers. */
+export type AccountVersion = '0.7' | '0.8';
+
+/** Everything the signatures of one payment cover. */
+export interface VaultPaymentTerms {
+  /** The vault or smart account that pays. */
+  vault: string;
+  asset: string;
+  payTo: string;
+  amount: string;
+  /** Random number that makes the authorization usable only once. */
+  nonce: string;
+  signatureExpirationLedger: number;
+  /** The rule of a smart account that allows the payment. Vaults only have rule 0, the default. */
+  contextRuleId?: number;
+  /** Vaults sign like version 0.8, the default. */
+  accountVersion?: AccountVersion;
+}
+
+/**
+ * Signs a digest only if VetoGuard returns SAFE; returns null otherwise. For a payment from the
+ * account itself it also gets the terms, so that a guard elsewhere can compute the digest itself.
+ */
+export type GuardedCoSigner = (
+  digest: Uint8Array,
+  terms?: VaultPaymentTerms
+) => Promise<Uint8Array | null>;
+
+export interface PaymentOptions {
+  asset?: string;
+  maxTimeoutSeconds?: number;
+  /** The merchant's facilitator sends the payment and pays the network fee. */
+  feesSponsored?: boolean;
+}
+
+/** A contract call that needs the authorization of `account`. */
+export interface AccountCall {
+  account: string;
+  contract: string;
+  function: string;
+  args: xdr.ScVal[];
+  nonce: string;
+  signatureExpirationLedger: number;
+  contextRuleId: number;
+  accountVersion: AccountVersion;
+}
+
+export function sha256(data: Uint8Array | string): Uint8Array {
+  return new Uint8Array(hash(data));
+}
+
+/** Address of the contract that `deployer` creates with `salt`, known before it exists. */
+export function deriveContractId(deployer: string, salt: Uint8Array): string {
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
+    new xdr.HashIdPreimageContractId({
+      networkId: sha256(Networks.TESTNET),
+      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
+        new xdr.ContractIdPreimageFromAddress({
+          address: Address.fromString(deployer).toScAddress(),
+          salt,
+        })
+      ),
+    })
+  );
+  return StrKey.encodeContract(sha256(preimage.toXDR()));
+}
+
+function rootInvocation(call: AccountCall): xdr.SorobanAuthorizedInvocation {
+  return new xdr.SorobanAuthorizedInvocation({
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+      new xdr.InvokeContractArgs({
+        contractAddress: Address.fromString(call.contract).toScAddress(),
+        functionName: call.function,
+        args: call.args,
+      })
+    ),
+    subInvocations: [],
+  });
+}
+
+/** The digest that the account's signers sign to authorize `call`. */
+export function callDigest(call: AccountCall): Uint8Array {
+  const preimage = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(
+    new xdr.HashIdPreimageSorobanAuthorization({
+      networkId: sha256(Networks.TESTNET),
+      nonce: xdr.Int64.fromString(call.nonce),
+      signatureExpirationLedger: call.signatureExpirationLedger,
+      invocation: rootInvocation(call),
+    })
+  );
+  const signaturePayload = sha256(preimage.toXDR());
+  const contextRuleIds = [call.contextRuleId];
+  if (call.accountVersion === '0.7') {
+    const rules = xdr.ScVal.scvVec(contextRuleIds.map((id) => xdr.ScVal.scvU32(id)));
+    return sha256(Uint8Array.from([...signaturePayload, ...rules.toXDR()]));
+  }
+  return computeOzAuthDigest({ account: call.account, signaturePayload, contextRuleIds });
+}
+
+/** The operation that makes `call`, authorized by these signatures over its digest. */
+export function signedCallOp(call: AccountCall, signers: AuthSignerEntry[]): xdr.Operation {
+  const payload = buildAuthPayload({ signers, contextRuleIds: [call.contextRuleId] });
+  const entry = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: Address.fromString(call.account).toScAddress(),
+        nonce: xdr.Int64.fromString(call.nonce),
+        signatureExpirationLedger: call.signatureExpirationLedger,
+        signature: payload.scVal,
+      })
+    ),
+    rootInvocation: rootInvocation(call),
+  });
+  return Operation.invokeContractFunction({
+    contract: call.contract,
+    function: call.function,
+    args: call.args,
+    auth: [entry],
+  });
+}
+
+/** The token transfer that `terms` describe. */
+export function paymentCall(terms: VaultPaymentTerms): AccountCall {
+  return {
+    account: terms.vault,
+    contract: terms.asset,
+    function: 'transfer',
+    args: [addr(terms.vault), addr(terms.payTo), i128(terms.amount)],
+    nonce: terms.nonce,
+    signatureExpirationLedger: terms.signatureExpirationLedger,
+    contextRuleId: terms.contextRuleId ?? 0,
+    accountVersion: terms.accountVersion ?? '0.8',
+  };
+}
+
+/** The digest that the agent key and the risk guard sign for this payment. */
+export function vaultPaymentDigest(terms: VaultPaymentTerms): Uint8Array {
+  return callDigest(paymentCall(terms));
+}
+
+/** A random nonce, and an expiration `ttlLedgers` from now. */
+export async function newValidity(ttlLedgers: number) {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(8));
+  bytes[0]! &= 0x7f;
+  return {
+    nonce: new DataView(bytes.buffer).getBigInt64(0).toString(),
+    signatureExpirationLedger: (await currentLedger()) + ttlLedgers,
+  };
+}
+
+/** How long a payment stays valid. An x402 facilitator refuses more than the merchant's limit. */
+export function paymentTtl(maxTimeoutSeconds = 60): number {
+  return Math.min(Math.max(2, Math.floor(maxTimeoutSeconds / LEDGER_SECONDS)), AUTH_TTL_LEDGERS);
+}
+
+export function guardSignature(account: PayingAccount, sigData: Uint8Array): AuthSignerEntry {
+  return {
+    kind: 'External',
+    address: account.verifierId,
+    verifierAddress: account.verifierId,
+    keyData: account.riskCommitment,
+    sigData,
+  };
+}
+
+/** Reads a public key as the owner page or the guard prints it. `prefix` names the key types. */
+export function parsePublicKey(hex: string, whose: string, prefix: string): Uint8Array {
+  const clean = hex.trim().toLowerCase().replace(/^0x/, '');
+  if (!new RegExp(`^(${prefix})[0-9a-f]{64}$`).test(clean)) {
+    throw new Error(
+      `Invalid ${whose} public key: expected 66 hexadecimal characters that start with ${prefix.replace('|', ' or ')}`
+    );
+  }
+  const commitment = fromHex(clean);
+  parseKeyCommitment(commitment);
+  return commitment;
+}
+
+/** The agent key that belongs to `seed`. */
+export function agentKey(seed: string): Keypair {
+  return Keypair.fromRawEd25519Seed(sha256(`${seed}:agent`));
+}
+
+/** The guard key that belongs to `seed`, for a guard on the agent's own machine. */
+export function localGuard(seed: string) {
+  const riskSigner = MldsaSigner.fromSeed('ML-DSA-44', sha256(`${seed}:risk`));
+  return { riskSigner, riskCommitment: riskSigner.getCommitment() };
+}
+
+export function openGuard(
+  seed: string,
+  remote?: RemoteGuard
+): Pick<PayingAccount, 'riskCommitment' | 'riskSigner' | 'remoteGuard'> {
+  if (!remote) return localGuard(seed);
+  const riskCommitment = parsePublicKey(remote.publicKey, 'guard', '01');
+  const { protocol } = new URL(remote.url);
+  if (protocol !== 'http:' && protocol !== 'https:') {
+    throw new Error('The guard URL must start with http:// or https://');
+  }
+  return {
+    riskCommitment,
+    remoteGuard: { url: remote.url, publicKey: toHex(riskCommitment) },
+  };
+}

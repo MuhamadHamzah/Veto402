@@ -18,6 +18,7 @@ import {
   STELLAR_IDENTIFIERS,
   OZ_ACCOUNT_LIMITS,
 } from './constants.js';
+import { fromHex } from './ledger.js';
 import { MldsaSigner, decodeSigData } from './mldsa.js';
 
 export interface VetoPolicyClientConfig {
@@ -128,7 +129,7 @@ function toBytes32(val: Uint8Array | string, label: string): Uint8Array {
   if (typeof val === 'string') {
     const clean = val.startsWith('0x') ? val.slice(2) : val;
     if (/^[0-9a-fA-F]{64}$/.test(clean)) {
-      return new Uint8Array(Buffer.from(clean, 'hex'));
+      return fromHex(clean);
     }
   }
   throw new Error(`${label} must be a 32-byte Uint8Array or 64-char hex string`);
@@ -412,9 +413,7 @@ export function buildAuthDigestPreimage(
     return new Uint8Array(scVal.toXdr());
   }
 
-  const networkId = Buffer.from(
-    args.networkId ?? sha256(Networks.TESTNET)
-  );
+  const networkId = args.networkId ?? sha256(Networks.TESTNET);
   if (networkId.length !== 32) {
     throw new Error(`networkId must be 32 bytes, got ${networkId.length}`);
   }
@@ -578,7 +577,7 @@ export class VetoPolicyClient {
     this.networkId = config.networkId ?? sha256(this.networkPassphrase);
     this.defaultSource =
       config.defaultSource ??
-      StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 0x01));
+      StrKey.encodeEd25519PublicKey(new Uint8Array(32).fill(0x01));
     this.vaultId = config.vaultId;
     this.factoryId = config.factoryId;
     this.verifierId = config.verifierId;
@@ -765,7 +764,7 @@ export class VetoPolicyClient {
     const verifier =
       args.verifierId ??
       this.verifierId ??
-      StrKey.encodeContract(Buffer.alloc(32, 0x09));
+      StrKey.encodeContract(new Uint8Array(32).fill(0x09));
     const authPayload = buildAuthPayload({
       digest,
       contextRuleIds,
@@ -969,7 +968,7 @@ export class VetoPolicyClient {
         `Kill-switch requires Tier 2 ML-DSA-65 or ML-DSA-87 signature (got algId=0x${decoded.algId.toString(16)})`
       );
     }
-    const embeddedCtx = Buffer.from(decoded.context).toString('utf8');
+    const embeddedCtx = new TextDecoder().decode(decoded.context);
     if (embeddedCtx !== DOMAIN_CONTEXTS.KILLSWITCH) {
       throw new Error(
         `Kill-switch sigData context "${embeddedCtx}" must equal "${DOMAIN_CONTEXTS.KILLSWITCH}"`

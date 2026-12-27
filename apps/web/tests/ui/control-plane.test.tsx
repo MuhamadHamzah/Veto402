@@ -188,11 +188,11 @@ describe('ControlPlaneApp UI & 67 TEST_IDS contract', () => {
     expect(screen.getByTestId(TEST_IDS.KILLSWITCH_SWEEP_INPUT)).toBeTruthy();
   });
 
-  it('opens on the attack demo when a link asks for the Payments tab', () => {
+  it('opens the Payments tab when a link asks for it, and points to the attack demo', () => {
     render(<ControlPlaneApp initialVault={buildSampleVaultState()} initialTab="x402" />);
 
     expect(screen.getByTestId(TEST_IDS.NAV_X402).getAttribute('aria-current')).toBe('page');
-    expect(screen.getByTestId('veto-attack-text').closest('#attack')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'attack demo' }).getAttribute('href')).toBe('/attack');
   });
 
   it('renders lockdown, fleet upgrade, and all 67 TEST_IDS definitions cleanly', () => {

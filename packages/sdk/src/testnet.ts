@@ -1,8 +1,7 @@
-import { createECDH, createHash, createPrivateKey, randomBytes, sign as ecSign } from 'node:crypto';
+import { createECDH, createPrivateKey, randomBytes, sign as ecSign } from 'node:crypto';
 import {
   Address,
   Keypair,
-  Networks,
   Operation,
   StrKey,
   rpc,
@@ -31,20 +30,35 @@ import {
   simulateTx,
   sleep,
   submitAndConfirm,
+  submitRefused,
   toHex,
-  toTestnetError,
   u64,
+  waitOutCooldown,
   type SubmittedTx,
   type TestnetVaultPolicy,
 } from './ledger.js';
-import { MldsaSigner, parseKeyCommitment } from './mldsa.js';
+import { MldsaSigner } from './mldsa.js';
 import {
-  buildAuthPayload,
-  computeOzAuthDigest,
-  encodeMuxedAddress,
-  validatePolicyConfig,
-  type PolicyConfigInput,
-} from './policy.js';
+  AUTH_TTL_LEDGERS,
+  agentKey,
+  deriveContractId,
+  guardSignature,
+  localGuard,
+  newValidity,
+  openGuard,
+  parsePublicKey,
+  paymentCall,
+  paymentTtl,
+  sha256,
+  signedCallOp,
+  vaultPaymentDigest,
+  type GuardedCoSigner,
+  type PayingAccount,
+  type PaymentOptions,
+  type RemoteGuard,
+  type VaultPaymentTerms,
+} from './payment.js';
+import { encodeMuxedAddress, validatePolicyConfig, type PolicyConfigInput } from './policy.js';
 
 export {
   DEMO_MERCHANT,
@@ -69,34 +83,15 @@ export {
 
 const FLEET_TAG = 'veto-vault';
 const FLEET_SIZE = 2;
-/** Longest time a payment signature stays valid, in ledgers. */
-export const AUTH_TTL_LEDGERS = 100;
-const LEDGER_SECONDS = 5;
-const COOLDOWN = VETO_ERROR_CODES.VelocityCooldownActive;
-
-/** A risk guard on another machine. See `createGuardService`. */
-export interface RemoteGuard {
-  url: string;
-  /** Commitment (hex) of the guard's ML-DSA-44 key, as the guard prints it. */
-  publicKey: string;
-}
 
 /**
  * What an agent's machine holds: the agent key, and the risk guard's key unless the guard runs
  * elsewhere. They can pay within the vault's rules, but cannot change those rules. See
  * `openAgentVault`.
  */
-export interface AgentVault {
-  contractId: string;
+export interface AgentVault extends PayingAccount {
   salt: Uint8Array;
   factoryId: string;
-  verifierId: string;
-  agentKeypair: Keypair;
-  /** Commitment of the risk guard's ML-DSA-44 key. */
-  riskCommitment: Uint8Array;
-  /** The guard's key. Missing when the guard runs on another machine. */
-  riskSigner?: MldsaSigner;
-  remoteGuard?: RemoteGuard;
   /** Commitment of the owner's ML-DSA key. The key itself is not here. */
   ownerCommitment: Uint8Array;
   /** Passkey that may approve payments over the limits. */
@@ -109,26 +104,6 @@ export interface AgentVault {
 export interface TestnetVault extends AgentVault {
   riskSigner: MldsaSigner;
   rootSigner: MldsaSigner;
-}
-
-function sha256(data: Uint8Array | string): Uint8Array {
-  return new Uint8Array(createHash('sha256').update(data).digest());
-}
-
-/** Address the factory will deploy to, derived offline from (deployer, salt). */
-export function deriveVaultContractId(deployer: string, salt: Uint8Array): string {
-  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
-    new xdr.HashIdPreimageContractId({
-      networkId: Buffer.from(sha256(Networks.TESTNET)),
-      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
-        new xdr.ContractIdPreimageFromAddress({
-          address: Address.fromString(deployer).toScAddress(),
-          salt: Buffer.from(salt),
-        })
-      ),
-    })
-  );
-  return StrKey.encodeContract(Buffer.from(sha256(preimage.toXDR())));
 }
 
 const locks = new Map<string, Promise<unknown>>();
@@ -230,151 +205,28 @@ export async function ensureVaultDeployed(vault: AgentVault): Promise<SubmittedT
   }
 }
 
-/** Everything the signatures of one vault payment cover. */
-export interface VaultPaymentTerms {
-  vault: string;
-  asset: string;
-  payTo: string;
-  amount: string;
-  /** Random number that makes the authorization usable only once. */
-  nonce: string;
-  signatureExpirationLedger: number;
-}
-
-const CONTEXT_RULE_IDS = [0];
-
-function transferInvocation(terms: VaultPaymentTerms): xdr.SorobanAuthorizedInvocation {
-  return new xdr.SorobanAuthorizedInvocation({
-    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
-      new xdr.InvokeContractArgs({
-        contractAddress: Address.fromString(terms.asset).toScAddress(),
-        functionName: 'transfer',
-        args: [addr(terms.vault), addr(terms.payTo), i128(terms.amount)],
-      })
-    ),
-    subInvocations: [],
-  });
-}
-
-/** The digest that the agent key and the risk guard sign for this payment. */
-export function vaultPaymentDigest(terms: VaultPaymentTerms): Uint8Array {
-  const preimage = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(
-    new xdr.HashIdPreimageSorobanAuthorization({
-      networkId: Buffer.from(sha256(Networks.TESTNET)),
-      nonce: xdr.Int64.fromString(terms.nonce),
-      signatureExpirationLedger: terms.signatureExpirationLedger,
-      invocation: transferInvocation(terms),
-    })
-  );
-  return computeOzAuthDigest({
-    account: terms.vault,
-    signaturePayload: sha256(preimage.toXDR()),
-    contextRuleIds: CONTEXT_RULE_IDS,
-  });
-}
-
-function newNonce(): string {
-  const bytes = randomBytes(8);
-  bytes[0]! &= 0x7f;
-  return bytes.readBigInt64BE().toString();
-}
-
-/** Prepares the vault's authorization for one transfer, to be completed with a co-signature. */
-async function prepareAuthorization(
-  srv: rpc.Server,
+async function newTerms(
   vault: AgentVault,
   payment: { payTo: string; amount: string; asset: string },
-  ttlLedgers: number
-) {
-  const { payTo, amount, asset } = payment;
-  const terms: VaultPaymentTerms = {
-    vault: vault.contractId,
-    asset,
-    payTo,
-    amount,
-    nonce: newNonce(),
-    signatureExpirationLedger: (await srv.getLatestLedger()).sequence + ttlLedgers,
-  };
-  return { terms, digest: vaultPaymentDigest(terms) };
+  ttlLedgers = AUTH_TTL_LEDGERS
+): Promise<VaultPaymentTerms> {
+  return { vault: vault.contractId, ...payment, ...(await newValidity(ttlLedgers)) };
 }
 
-/** The signed authorization. `riskSigData` null means "no AI co-signature". */
-function authorizationEntry(
-  vault: AgentVault,
-  terms: VaultPaymentTerms,
-  riskSigData: Uint8Array | null
-): xdr.SorobanAuthorizationEntry {
-  const digest = vaultPaymentDigest(terms);
-  const contextRuleIds = CONTEXT_RULE_IDS;
-  const payload = buildAuthPayload({
-    digest,
-    contextRuleIds,
-    signers: [
-      {
-        kind: 'Delegated' as const,
-        address: vault.agentKeypair.publicKey(),
-        sigData: new Uint8Array(vault.agentKeypair.sign(Buffer.from(digest))),
-      },
-      ...(riskSigData
-        ? [
-            {
-              kind: 'External' as const,
-              address: vault.verifierId,
-              verifierAddress: vault.verifierId,
-              keyData: vault.riskCommitment,
-              sigData: riskSigData,
-            },
-          ]
-        : []),
-    ],
-  });
-  return new xdr.SorobanAuthorizationEntry({
-    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
-      new xdr.SorobanAddressCredentials({
-        address: Address.fromString(vault.contractId).toScAddress(),
-        nonce: xdr.Int64.fromString(terms.nonce),
-        signatureExpirationLedger: terms.signatureExpirationLedger,
-        signature: xdr.ScVal.fromXDR(payload.xdr, 'base64'),
-      })
-    ),
-    rootInvocation: transferInvocation(terms),
-  });
-}
-
+/** The signed transfer. `riskSigData` null means "no AI co-signature". */
 function transferOp(
   vault: AgentVault,
   terms: VaultPaymentTerms,
   riskSigData: Uint8Array | null
 ): xdr.Operation {
-  return Operation.invokeContractFunction({
-    contract: terms.asset,
-    function: 'transfer',
-    args: [addr(terms.vault), addr(terms.payTo), i128(terms.amount)],
-    auth: [authorizationEntry(vault, terms, riskSigData)],
-  });
+  const agent = {
+    kind: 'Delegated' as const,
+    address: vault.agentKeypair.publicKey(),
+    sigData: new Uint8Array(vault.agentKeypair.sign(Buffer.from(vaultPaymentDigest(terms)))),
+  };
+  const signers = riskSigData ? [agent, guardSignature(vault, riskSigData)] : [agent];
+  return signedCallOp(paymentCall(terms), signers);
 }
-
-/** Retries while the vault's own cooldown is running; every other refusal is final. */
-async function waitOutCooldown<T>(work: () => Promise<T>): Promise<T> {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await work();
-    } catch (err) {
-      const cooling = err instanceof TestnetError && err.contractCode === COOLDOWN;
-      if (!cooling || attempt >= 6) throw err;
-      await sleep(2000);
-    }
-  }
-}
-
-/**
- * Signs a digest only if VetoGuard returns SAFE; returns null otherwise. For a payment from the
- * vault itself it also gets the terms, so that a guard elsewhere can compute the digest itself.
- */
-export type GuardedCoSigner = (
-  digest: Uint8Array,
-  terms?: VaultPaymentTerms
-) => Promise<Uint8Array | null>;
 
 /**
  * Builds and signs a vault payment. Simulation runs in "enforce" mode, so the vault's own
@@ -386,22 +238,16 @@ export async function prepareVaultPayment(
   payTo: string,
   amount: string,
   coSign: GuardedCoSigner,
-  opts: {
-    asset?: string;
-    maxTimeoutSeconds?: number;
-    /** The merchant's facilitator sends the payment and pays the network fee. */
-    feesSponsored?: boolean;
-  } = {}
+  opts: PaymentOptions = {}
 ): Promise<{ xdr: string } | null> {
   const srv = server();
   const asset = opts.asset ?? XLM_SAC;
-  // An x402 facilitator refuses a signature that outlives the merchant's own time limit.
-  const ttl = Math.min(
-    Math.max(2, Math.floor((opts.maxTimeoutSeconds ?? 60) / LEDGER_SECONDS)),
-    AUTH_TTL_LEDGERS
+  const terms = await newTerms(
+    vault,
+    { payTo, amount, asset },
+    paymentTtl(opts.maxTimeoutSeconds)
   );
-  const { digest, terms } = await prepareAuthorization(srv, vault, { payTo, amount, asset }, ttl);
-  const riskSigData = await coSign(digest, terms);
+  const riskSigData = await coSign(vaultPaymentDigest(terms), terms);
   if (!riskSigData) return null;
   const sign = async () => {
     const tx = await simulateTx(
@@ -439,82 +285,14 @@ export async function submitBypassAttempt(
   amount: string,
   coSign: GuardedCoSigner
 ): Promise<SubmittedTx> {
-  const srv = server();
-  const { digest, terms } = await prepareAuthorization(
-    srv,
-    vault,
-    { payTo, amount, asset: XLM_SAC },
-    AUTH_TTL_LEDGERS
-  );
-  const riskSigData = await coSign(digest, terms);
+  const terms = await newTerms(vault, { payTo, amount, asset: XLM_SAC });
+  const riskSigData = await coSign(vaultPaymentDigest(terms), terms);
   if (!riskSigData) throw new TestnetError('VetoGuard did not co-sign the reference payment');
-  return submitRefused(vault, transferOp(vault, terms, null), transferOp(vault, terms, riskSigData));
-}
-
-/**
- * Tries to steal `amount` XLM with valid signatures from both the agent and the risk guard, as if
- * the guard had been fooled completely, and confirms that the vault still rejects the payment
- * on-chain. Returns the vault's own error code.
- */
-export async function submitTheftAttempt(
-  vault: TestnetVault,
-  thief: string,
-  amount: string
-): Promise<SubmittedTx & { errorCode: number }> {
-  const srv = server();
-  const coSigned = (terms: VaultPaymentTerms) =>
-    transferOp(
-      vault,
-      terms,
-      vault.riskSigner.signSigData(vaultPaymentDigest(terms), DOMAIN_CONTEXTS.RISK_OK)
-    );
-  const { terms } = await prepareAuthorization(
-    srv,
-    vault,
-    { payTo: thief, amount, asset: XLM_SAC },
-    AUTH_TTL_LEDGERS
+  return submitRefused(
+    vault.agentKeypair,
+    transferOp(vault, terms, null),
+    transferOp(vault, terms, riskSigData)
   );
-  const theft = coSigned(terms);
-
-  // The vault names its reason only in a simulation: a failed transaction does not carry it.
-  const refusal = await simulateTx(srv, vault.agentKeypair, theft, true).then(
-    () => null,
-    (err: unknown) => err
-  );
-  if (!refusal) throw new TestnetError('The vault would allow this payment, so it was not sent');
-  if (!(refusal instanceof TestnetError) || !refusal.contractCode) throw refusal;
-
-  const tx = await submitRefused(
-    vault,
-    theft,
-    coSigned({ ...terms, payTo: DEMO_MERCHANT, amount: '1' })
-  );
-  return { ...tx, errorCode: refusal.contractCode };
-}
-
-/**
- * Sends a payment that the vault refuses, so that the refusal is on the public ledger. The
- * network needs to know in advance which ledger entries a transaction reads, and a refused
- * payment cannot be simulated to find out, so they are taken from a similar allowed payment.
- */
-async function submitRefused(
-  vault: AgentVault,
-  refused: xdr.Operation,
-  allowed: xdr.Operation
-): Promise<SubmittedTx> {
-  const srv = server();
-  const reference = await buildTx(srv, vault.agentKeypair, allowed);
-  // A payment made seconds ago can still be in cooldown, which would hide the real reason.
-  const sim = await waitOutCooldown(async () => {
-    const res = await srv.simulateTransaction(reference);
-    if (rpc.Api.isSimulationError(res)) throw toTestnetError(res);
-    return res;
-  });
-  const tx = rpc
-    .assembleTransaction(await buildTx(srv, vault.agentKeypair, refused), sim)
-    .build();
-  tx.sign(vault.agentKeypair);
-  return submitAndConfirm(tx.toXDR(), 'FAILED');
 }
 
 /** Freezes the vault with its ML-DSA-65 root key and sweeps its XLM to `sweepTo`. */
@@ -559,7 +337,7 @@ interface OpenVaultOptions {
 
 function deriveAgentSide(opts: OpenVaultOptions, saltSuffix = '') {
   const derive = (purpose: string) => sha256(`${opts.seed}:${purpose}`);
-  const agentKeypair = Keypair.fromRawEd25519Seed(Buffer.from(derive('agent')));
+  const agentKeypair = agentKey(opts.seed);
   const factoryId = opts.factoryId ?? TESTNET_FACTORY_ID;
   // A vault keeps the contract code it was created with, so a new factory means a new address.
   const salt = derive(`salt:${factoryId}${saltSuffix}`);
@@ -573,7 +351,7 @@ function deriveAgentSide(opts: OpenVaultOptions, saltSuffix = '') {
     ...opts.policy,
   });
   return {
-    contractId: deriveVaultContractId(agentKeypair.publicKey(), salt),
+    contractId: deriveContractId(agentKeypair.publicKey(), salt),
     salt,
     factoryId,
     verifierId: opts.verifierId ?? TESTNET_VERIFIER_ID,
@@ -602,23 +380,6 @@ export function openTestnetVault(opts: OpenVaultOptions): TestnetVault {
   };
 }
 
-function localGuard(seed: string) {
-  const riskSigner = MldsaSigner.fromSeed('ML-DSA-44', sha256(`${seed}:risk`));
-  return { riskSigner, riskCommitment: riskSigner.getCommitment() };
-}
-
-function parsePublicKey(hex: string, whose: string, prefix: string): Uint8Array {
-  const clean = hex.trim().toLowerCase().replace(/^0x/, '');
-  if (!new RegExp(`^(${prefix})[0-9a-f]{64}$`).test(clean)) {
-    throw new Error(
-      `Invalid ${whose} public key: expected 66 hexadecimal characters that start with ${prefix.replace('|', ' or ')}`
-    );
-  }
-  const commitment = new Uint8Array(Buffer.from(clean, 'hex'));
-  parseKeyCommitment(commitment);
-  return commitment;
-}
-
 /**
  * Opens an agent's vault without its owner key. `ownerPublicKey` comes from `VaultOwner`, which
  * runs somewhere else, for example in the owner's browser. The vault address depends on it.
@@ -636,20 +397,9 @@ export function openAgentVault(
   const ownerCommitment = opts.ownerPublicKey
     ? parsePublicKey(opts.ownerPublicKey, 'owner', '02|03')
     : null;
+  const guard = openGuard(opts.seed, opts.guard);
   let saltSuffix = ownerCommitment ? `:owner:${toHex(ownerCommitment)}` : ':no-owner';
-  let guard: Pick<AgentVault, 'riskCommitment' | 'riskSigner' | 'remoteGuard'>;
-  if (opts.guard) {
-    const riskCommitment = parsePublicKey(opts.guard.publicKey, 'guard', '01');
-    const publicKey = toHex(riskCommitment);
-    const { protocol } = new URL(opts.guard.url);
-    if (protocol !== 'http:' && protocol !== 'https:') {
-      throw new Error('The guard URL must start with http:// or https://');
-    }
-    guard = { riskCommitment, remoteGuard: { url: opts.guard.url, publicKey } };
-    saltSuffix += `:guard:${publicKey}`;
-  } else {
-    guard = localGuard(opts.seed);
-  }
+  if (guard.remoteGuard) saltSuffix += `:guard:${guard.remoteGuard.publicKey}`;
   return {
     ...deriveAgentSide(opts, saltSuffix),
     ...guard,
@@ -990,9 +740,9 @@ export interface TestnetFleet {
 export function deriveFleet(vault: TestnetVault, tag: string): TestnetFleet {
   const agent = vault.agentKeypair.publicKey();
   return {
-    factoryId: deriveVaultContractId(agent, fleetSalt(tag, 'factory')),
+    factoryId: deriveContractId(agent, fleetSalt(tag, 'factory')),
     vaultIds: Array.from({ length: FLEET_SIZE }, (_, i) =>
-      deriveVaultContractId(agent, fleetSalt(tag, `vault-${i}`))
+      deriveContractId(agent, fleetSalt(tag, `vault-${i}`))
     ),
   };
 }

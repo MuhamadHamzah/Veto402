@@ -6,8 +6,10 @@ import {
   Account,
   Address,
   Asset,
+  BASE_FEE,
   Networks,
   Operation,
+  SorobanDataBuilder,
   TransactionBuilder,
   XdrLargeInt,
   rpc,
@@ -15,6 +17,7 @@ import {
   scvSortedMap,
   xdr,
   type Keypair,
+  type Transaction,
 } from '@stellar/stellar-sdk';
 import { STELLAR_IDENTIFIERS, VETO_ERROR_CODES } from './constants.js';
 
@@ -41,6 +44,14 @@ export const DEMO_MERCHANT =
 /** Public Veto402 contracts on Testnet. */
 export const TESTNET_FACTORY_ID = 'CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG';
 export const TESTNET_VERIFIER_ID = 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC';
+/** Payment limits for OpenZeppelin smart accounts (`contracts/veto-policy`). */
+export const TESTNET_POLICY_ID = 'CBWAOAYN2UUZKHT5WCQNZQ3QLBMR3EW33MCU2BN37KHCSWXD2ELTLGXH';
+
+/** OpenZeppelin's own contracts on Testnet, as deployed by Smart Account Kit. */
+export const OPENZEPPELIN_TESTNET = {
+  ACCOUNT_WASM_HASH: 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1',
+  ED25519_VERIFIER_ID: 'CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4',
+} as const;
 
 /** SHA-256 of the contract code already uploaded to Testnet. */
 export const TESTNET_WASM_HASHES = {
@@ -50,6 +61,7 @@ export const TESTNET_WASM_HASHES = {
 } as const;
 
 export const INCLUSION_FEE = '100000';
+const LEDGERS_PER_DAY = 17_280;
 /** `BalanceError` of the Stellar Asset Contract. */
 const ASSET_BALANCE_ERROR = 10;
 
@@ -81,6 +93,8 @@ export class TestnetError extends Error {
 const RPC_TIMEOUT_MS = 10_000;
 /** How long a server that did not answer is asked last. */
 const RPC_RETRY_AFTER_MS = 60_000;
+/** Errors of a server that is too busy to answer, as opposed to an answer that is an error. */
+const RPC_BUSY_CODES = [-32001, -32003, -32004];
 const rpcDownUntil = new Map<string, number>();
 
 /** `VETO_TESTNET_RPC` may list several servers, separated by commas. Only those are then used. */
@@ -95,12 +109,13 @@ function rpcUrls(): string[] {
 }
 
 /**
- * Testnet RPC client that moves on to the next server when one is down. An answer that reports an
- * error, such as a refused payment, is final and is never asked again elsewhere.
+ * Testnet RPC client that moves on to the next server when one is down or busy. An answer that
+ * reports an error, such as a refused payment, is final and is never asked again elsewhere.
  */
 export function server(): rpc.Server {
   const urls = rpcUrls();
-  const srv = new rpc.Server(urls[0]!, { timeout: RPC_TIMEOUT_MS });
+  const allowHttp = /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(urls[0]!);
+  const srv = new rpc.Server(urls[0]!, { timeout: RPC_TIMEOUT_MS, allowHttp });
   const post = srv.httpClient.post.bind(srv.httpClient);
   srv.httpClient.post = (async (_url: string, ...rest: [unknown?, object?]) => {
     const isDown = (url: string) => (rpcDownUntil.get(url) ?? 0) > Date.now();
@@ -111,6 +126,8 @@ export function server(): rpc.Server {
         const res = await post(url, ...rest);
         // A proxy in front of a broken server can answer with an HTML page.
         if (typeof res.data !== 'object' || res.data === null) throw new Error('not a JSON answer');
+        const { error } = res.data as { error?: { code: number; message: string } };
+        if (error && RPC_BUSY_CODES.includes(error.code)) throw new Error(error.message);
         rpcDownUntil.delete(url);
         return res;
       } catch (err) {
@@ -126,6 +143,10 @@ export function server(): rpc.Server {
 
 export function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function fromHex(hex: string): Uint8Array {
+  return Uint8Array.from(hex.match(/../g) ?? [], (byte) => parseInt(byte, 16));
 }
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -155,12 +176,12 @@ export function toTestnetError(sim: rpc.Api.SimulateTransactionErrorResponse): T
   const code = codes.find((c) => c >= 4001 && c <= 4205);
   if (code !== undefined) {
     return new TestnetError(
-      `The vault contract rejected the call: ${ERROR_NAMES.get(code) ?? 'VetoError'} (#${code})`,
+      `The contract rejected the call: ${ERROR_NAMES.get(code) ?? 'VetoError'} (#${code})`,
       code
     );
   }
   if (codes.includes(ASSET_BALANCE_ERROR)) {
-    return new TestnetError('The vault does not hold enough of this asset for the payment');
+    return new TestnetError('The account does not hold enough of this asset for the payment');
   }
   return new TestnetError(raw.split('\n')[0]!.slice(0, 240));
 }
@@ -225,6 +246,11 @@ export function instanceKey(contractId: string): xdr.LedgerKey {
 
 export async function contractExists(srv: rpc.Server, contractId: string): Promise<boolean> {
   return (await srv.getLedgerEntries(instanceKey(contractId))).entries.length > 0;
+}
+
+/** Number of the newest ledger. `getLatestLedger` would also send everything in it, about 1 MB. */
+export async function currentLedger(): Promise<number> {
+  return (await server().getLedgerEntries(instanceKey(XLM_SAC))).latestLedger;
 }
 
 export async function buildTx(srv: rpc.Server, source: Keypair, op: xdr.Operation) {
@@ -308,6 +334,81 @@ export async function submitAndConfirm(
   throw new TestnetError(`Transaction ${sent.hash} was not confirmed within 30 seconds`);
 }
 
+/** Retries while the vault's own cooldown is running; every other refusal is final. */
+export async function waitOutCooldown<T>(work: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await work();
+    } catch (err) {
+      const cooling =
+        err instanceof TestnetError &&
+        err.contractCode === VETO_ERROR_CODES.VelocityCooldownActive;
+      if (!cooling || attempt >= 6) throw err;
+      await sleep(2000);
+    }
+  }
+}
+
+/**
+ * Sends a payment that will be refused, so that the refusal is on the public ledger. The network
+ * needs to know in advance which ledger entries a transaction reads, and a refused payment cannot
+ * be simulated to find out, so they are taken from a similar allowed payment.
+ */
+export async function submitRefused(
+  source: Keypair,
+  refused: xdr.Operation,
+  allowed: xdr.Operation
+): Promise<SubmittedTx> {
+  const srv = server();
+  const reference = await buildTx(srv, source, allowed);
+  // A payment made seconds ago can still be in cooldown, which would hide the real reason.
+  const sim = await waitOutCooldown(async () => {
+    const res = await srv.simulateTransaction(reference);
+    if (rpc.Api.isSimulationError(res)) throw toTestnetError(res);
+    return res;
+  });
+  const tx = rpc.assembleTransaction(await buildTx(srv, source, refused), sim).build();
+  tx.sign(source);
+  return submitAndConfirm(tx.toXDR(), 'FAILED');
+}
+
+/** What a facilitator pays to send a simulated payment itself. It refuses more than its limit. */
+export function facilitatorFee(tx: Transaction): number {
+  return Number(tx.fee) - Number(INCLUSION_FEE) + Number(BASE_FEE);
+}
+
+/** The storage and contract code that a simulated transaction uses and that can expire. */
+export function expiringEntries(tx: Transaction): xdr.LedgerKey[] {
+  const envelope = tx.toEnvelope();
+  if (envelope.type !== 'envelopeTypeTx' || envelope.v1.tx.ext.type !== 'sorobanData') return [];
+  const { readOnly, readWrite } = envelope.v1.tx.ext.sorobanData.resources.footprint;
+  return [...readOnly, ...readWrite].filter(
+    (key) =>
+      key.type === 'contractCode' ||
+      (key.type === 'contractData' && key.contractData.durability.name === 'persistent')
+  );
+}
+
+/** Keeps ledger entries live for `days` from now. Anyone may do this for any contract. */
+export async function extendLifetime(
+  payer: Keypair,
+  keys: xdr.LedgerKey[],
+  days: number
+): Promise<SubmittedTx> {
+  const srv = server();
+  const tx = new TransactionBuilder(await loadAccount(srv, payer.publicKey()), {
+    fee: INCLUSION_FEE,
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.extendFootprintTtl({ extendTo: days * LEDGERS_PER_DAY }))
+    .setSorobanData(new SorobanDataBuilder().setReadOnly(keys).build())
+    .setTimeout(60)
+    .build();
+  const ready = await srv.prepareTransaction(tx);
+  ready.sign(payer);
+  return submitAndConfirm(ready.toXDR());
+}
+
 export function policyScVal(policy: TestnetVaultPolicy): xdr.ScVal {
   const entry = (key: string, val: xdr.ScVal) =>
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val });
@@ -354,19 +455,27 @@ export interface TestnetAssetLimit {
   spentInWindow: string;
 }
 
+/** The code of a contract and its instance storage by name, or null if there is no contract. */
+export async function readInstance(contractId: string) {
+  const { entries, latestLedger } = await server().getLedgerEntries(instanceKey(contractId));
+  const entry = entries[0]?.val;
+  if (entry?.type !== 'contractData' || entry.contractData.val.type !== 'scvContractInstance') {
+    return null;
+  }
+  const { executable, storage: rows } = entry.contractData.val.instance;
+  const storage = new Map<string, any>();
+  for (const { key, val } of rows ?? []) {
+    const name: unknown = scValToNative(key);
+    if (Array.isArray(name)) storage.set(String(name[0]), scValToNative(val));
+  }
+  return { executable, storage, latestLedger };
+}
+
 /** Reads a vault straight from the ledger. Returns null if no contract exists at the address. */
 export async function readTestnetVault(contractId: string): Promise<TestnetVaultSnapshot | null> {
-  const { entries } = await server().getLedgerEntries(instanceKey(contractId));
-  const entry = entries[0]?.val;
-  if (!entry) return null;
-  const value = entry.type === 'contractData' ? entry.contractData.val : undefined;
-  const storage = new Map<string, any>();
-  if (value?.type === 'scvContractInstance') {
-    for (const { key, val } of value.instance.storage ?? []) {
-      const name: unknown = scValToNative(key);
-      if (Array.isArray(name)) storage.set(String(name[0]), scValToNative(val));
-    }
-  }
+  const instance = await readInstance(contractId);
+  if (!instance) return null;
+  const { storage } = instance;
   const state = storage.get('State');
   const policy = storage.get('Policy');
   if (!state || !policy) {
@@ -395,18 +504,26 @@ export async function readTestnetVault(contractId: string): Promise<TestnetVault
   };
 }
 
-export async function readEntries(contractId: string, keys: xdr.ScVal[]): Promise<any[]> {
+/** Values of contract storage in the order of `keys`, with undefined for entries without one. */
+export async function readValues(keys: xdr.LedgerKey[]): Promise<any[]> {
   if (keys.length === 0) return [];
-  const { entries } = await server().getLedgerEntries(
-    ...keys.map((key) => dataKey(contractId, key))
+  const { entries } = await server().getLedgerEntries(...keys);
+  const values = new Map(
+    entries.flatMap(({ key, val }) =>
+      val.type === 'contractData'
+        ? [[key.toXDR('base64'), scValToNative(val.contractData.val)] as const]
+        : []
+    )
   );
-  return entries.flatMap(({ val }) =>
-    val.type === 'contractData' ? [scValToNative(val.contractData.val)] : []
-  );
+  return keys.map((key) => values.get(key.toXDR('base64')));
+}
+
+export async function readEntries(contractId: string, keys: xdr.ScVal[]): Promise<any[]> {
+  const values = await readValues(keys.map((key) => dataKey(contractId, key)));
+  return values.filter((value) => value !== undefined);
 }
 
 export const u64 = (value: string | number | bigint) => xdr.ScVal.scvU64(BigInt(value));
-
 
 /** Limits of an asset other than XLM, or null if the vault refuses to pay in it. */
 export async function readAssetLimit(

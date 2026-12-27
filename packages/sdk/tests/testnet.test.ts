@@ -174,6 +174,15 @@ describe('RPC failover', () => {
     ['refuses with HTTP 503', () => new Response('busy', { status: 503 })],
     ['answers with a web page', () => new Response('<html>maintenance</html>')],
     [
+      'is too busy',
+      () =>
+        Response.json({
+          jsonrpc: '2.0',
+          id: 1,
+          error: { code: -32004, message: 'preflight queue full; retry later' },
+        }),
+    ],
+    [
       'cannot be reached',
       () => {
         throw new TypeError('fetch failed');

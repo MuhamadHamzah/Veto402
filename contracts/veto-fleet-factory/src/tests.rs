@@ -10,7 +10,7 @@ use p256::ecdsa::SigningKey as P256Sk;
 use proptest::prelude::*;
 use sha2::{Digest as _, Sha256};
 use soroban_sdk::{
-    testutils::{Address as _, Events as _, Ledger as _, MuxedAddress as _},
+    testutils::{Address as _, EnvTestConfig, Events as _, Ledger as _, MuxedAddress as _},
     token, vec,
     xdr::{
         Int128Parts, InvokeContractArgs, Limits, ReadXdr as _, ScAddress, ScVal,
@@ -31,6 +31,13 @@ use crate::events::{FactoryInitialized, FleetUpgraded, TagRegistered, VaultDeplo
 use crate::{VetoFleetFactory, VetoFleetFactoryClient};
 
 const BASE32_ALPHABET: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+/// For tests with large or many snapshots. In WSL, writing them to a Windows drive takes minutes.
+fn env_without_snapshot() -> Env {
+    Env::new_with_config(EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    })
+}
 
 fn crc16_xmodem(data: &[u8]) -> u16 {
     let mut crc: u16 = 0;
@@ -1084,7 +1091,7 @@ fn test_cap85_real_wasm_v1_to_v2_fleet_upgrade() {
     let v2_wasm = std::fs::read(&v2_wasm_path).expect("read veto_vault_v2.wasm");
     let verifier_wasm = std::fs::read(&verifier_wasm_path).expect("read veto_mldsa_verifier.wasm");
 
-    let env = Env::default();
+    let env = env_without_snapshot();
     env.ledger().set_sequence_number(20);
     env.ledger().set_timestamp(20_000);
 
@@ -1271,7 +1278,7 @@ proptest! {
     ) {
         prop_assume!(salt_a != salt_b);
 
-        let env = Env::default();
+        let env = env_without_snapshot();
         let v1_hash = env.upload(VetoVault);
         let v2_hash = env.upload(v2_compat::VetoVaultV2Compat);
         let verifier_id = env.register(VetoMldsaVerifier, ());
@@ -1349,7 +1356,7 @@ proptest! {
     ) {
         prop_assume!(init_tag_raw != other_tag_raw);
 
-        let env = Env::default();
+        let env = env_without_snapshot();
         let v1_hash = env.upload(VetoVault);
         let v2_hash = env.upload(v2_compat::VetoVaultV2Compat);
         let factory_id = env.register(VetoFleetFactory, ());

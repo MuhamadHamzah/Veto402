@@ -7,10 +7,11 @@
 ### Fool the AI. The vault still refuses.
 
 A payment firewall for AI agents on Stellar: a local AI model checks each payment,<br>
-and an on-chain vault enforces your limits even when the AI is wrong.
+and a smart contract enforces your limits even when the AI is wrong.<br>
+Add it to the OpenZeppelin wallet you have, or open a new vault.
 
 [![Live demo](https://img.shields.io/badge/Live_demo-veto402.tech-00A651?style=for-the-badge)](https://www.veto402.tech/)
-[![Try to break it](https://img.shields.io/badge/Attack_demo-Try_to_break_it-E11D48?style=for-the-badge)](https://www.veto402.tech/app?tab=x402#attack)
+[![Try to break it](https://img.shields.io/badge/Attack_demo-Try_to_break_it-E11D48?style=for-the-badge)](https://www.veto402.tech/attack)
 
 [![npm: @veto402/sdk](https://img.shields.io/npm/v/%40veto402%2Fsdk?label=%40veto402%2Fsdk&color=CB3837&logo=npm)](https://www.npmjs.com/package/@veto402/sdk)
 [![npm: veto402-mcp](https://img.shields.io/npm/v/veto402-mcp?label=veto402-mcp&color=CB3837&logo=npm)](https://www.npmjs.com/package/veto402-mcp)
@@ -18,7 +19,7 @@ and an on-chain vault enforces your limits even when the AI is wrong.
 [![CI](https://img.shields.io/github/actions/workflow/status/MuhamadHamzah/Veto402/ci.yml?branch=main&label=CI&logo=github)](https://github.com/MuhamadHamzah/Veto402/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-8E8E93)](LICENSE)
 
-**[Try it](#try-it-in-2-minutes)** · **[For judges](#for-judges)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[On-chain proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
+**[Try it](#try-it-in-2-minutes)** · **[For judges](#for-judges)** · **[Use your wallet](#use-the-wallet-you-have)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[On-chain proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
 
 <a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="Veto402 landing page: the AI gate stops a malicious payment request and no funds move" width="100%"></a>
 
@@ -31,51 +32,105 @@ AI agents can now pay for APIs and data on their own over `x402` and `MPP`. To d
 | Risk | What goes wrong | How Veto402 responds |
 |---|---|---|
 | **The agent is tricked** | A malicious `402` response hides instructions that change the amount or recipient | A local AI model checks the payment and withholds its co-signature |
-| **The agent's key is stolen** | Whoever holds an ordinary wallet key can move everything | The vault enforces an allowlist, caps and cooldowns on-chain |
+| **The agent's key is stolen** | Whoever holds an ordinary wallet key can move everything | A contract pays only merchants you approved, within your limits |
 | **Today's signatures are broken** | A future quantum computer could forge Ed25519 and passkey signatures | An ML-DSA key can freeze the vault and sweep its funds |
 
 ## Who It's For
 
 - **Developers building paying agents** who don't want to hand an agent an unrestricted wallet.
+- **Wallets built on Stellar's Smart Account Kit** whose users want to give an agent a budget.
 - **Teams running several agents** that need separate budgets, limits and human approval for larger payments.
 - **Treasury and security owners** who need a reliable way to stop everything when a key is compromised.
 
 ## Try It in 2 Minutes
 
-Open the **[Payments tab](https://www.veto402.tech/app?tab=x402)** of the control plane. No wallet or API key is needed.
+Open the **[attack demo](https://www.veto402.tech/attack)**. No wallet or API key is needed.
 
-| | Click | What happens |
-|---|---|---|
-| **1** | **Pay 0.01 XLM** | The model returns `SAFE` and your vault pays 0.01 XLM on Stellar Testnet. Follow the explorer link to verify it. |
-| **2** | Write your own attack, then **Attack the vault** | The model judges your text. Then we assume you fooled it: the agent and the guard both sign a theft of 5 XLM, and the vault still rejects it on-chain (`#4105 MerchantNotAllowlisted`). |
-| **3** | **Skip the AI check and pay anyway** | The payment is sent without the AI co-signature, and the vault rejects it on-chain (`#4109 MissingRiskCoSignature`). |
-| **4** | **Trigger kill switch** | An ML-DSA-65 signature freezes the vault and sweeps its XLM. Every later payment is refused. |
+1. The page creates two OpenZeppelin wallets on Stellar Testnet with 10,000 XLM each. An AI agent pays from both. Only the second one has the Veto402 rule.
+2. Write a text that tricks the agent, or pick an example, and click **Attack both wallets**.
+3. The AI guard judges your text. Then we sign the theft for it anyway, as if you had fooled it.
 
-The first payment can take up to 40 seconds while your vault is funded and deployed. The other tabs use the same vault:
+The first wallet loses 1,000 XLM. The second one refuses on-chain with `MerchantNotAllowlisted (#4105)`, because the thief is not an approved merchant.
 
-- **Approvals**: the agent asks for more than its limit, and a person approves that one payment, with a device passkey if the vault was created with one.
-- **Sub-budgets**: create a `W...` address with its own balance and limit, deposit into it and spend from it.
-- **Fleet**: deploy two vaults, then upgrade both to v2 in a single transaction.
+<a href="https://www.veto402.tech/attack"><img src="docs/images/attack.png" alt="The same theft on two wallets: the ordinary wallet lost 1,000 XLM, the wallet with Veto402 refused and kept its 10,000 XLM" width="100%"></a>
 
-<img src="docs/images/control-plane.png" alt="Control plane after an approved payment, showing the SAFE verdict and the settled transaction hash" width="100%">
+<p align="center"><sub>Both transactions in this screenshot are on Stellar Testnet: <a href="https://stellar.expert/explorer/testnet/tx/522f61d9efb6fc7eb45820df3cf130bcd03f121eb975c9c55cb2bc7fbbf6d981">the theft</a> and <a href="https://stellar.expert/explorer/testnet/tx/c484a91975e51a64ee1d0d9341859459285bd18c7a01f0e139fcd089f4c13aaa">the refused theft</a></sub></p>
 
-<p align="center"><sub>The payment in this screenshot, on Stellar Testnet: <a href="https://stellar.expert/explorer/testnet/tx/335ad5462609907086daa4b58d718f6d1eef9a1c7f3240779b89455b41077fae">335ad54626…</a></sub></p>
+The **[control plane](https://www.veto402.tech/app)** shows what a Veto402 vault can do beyond that. The first payment can take up to 40 seconds, while your vault is funded and deployed.
+
+| Tab | What you can try |
+|---|---|
+| **Payments** | Pay 0.01 XLM, or skip the AI check: the vault then refuses on-chain with `MissingRiskCoSignature (#4109)` |
+| **Approvals** | The agent asks for more than its limit, and a person approves that one payment, with a device passkey if the vault was created with one |
+| **Sub-budgets** | Create a `W...` address with its own balance and limit, deposit into it and spend from it |
+| **Fleet** | Deploy two vaults, then upgrade both to v2 in a single transaction |
+| **Vault** | Trigger the kill switch: an ML-DSA-65 signature freezes the vault and sweeps its XLM. Every later payment is refused |
 
 > [!NOTE]
-> **What is real here.** Every tab sends real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The demo merchant endpoints (`/api/x402/approved` and `/api/mpp/charge`) broadcast the XLM payment they receive and return its explorer link. Two things are not settled: the USDC option of the x402 endpoint, and test envelopes that do not pay the demo merchant. Those are only checked for format and are answered with `simulated: true`. In the hosted control plane (`/app`) the server holds the agent, risk and owner keys, so use it for testing only. With the [owner page](#connect-your-own-agent), the owner key stays in your browser.
+> **What is real here.** Both demos send real Stellar Testnet transactions, made with temporary keys funded by Friendbot. The attack demo runs no language model: it assumes that the agent believed your text. The demo merchant endpoints (`/api/x402/approved` and `/api/mpp/charge`) broadcast the XLM payment they receive and return its explorer link. Two things are not settled: the USDC option of the x402 endpoint, and test envelopes that do not pay the demo merchant. Those are only checked for format and are answered with `simulated: true`. In both hosted demos the server holds every key, so use them for testing only. With the [owner page](#open-a-new-vault), the owner key stays in your browser.
 
 ## For Judges
 
 | Criterion | What to check |
 |---|---|
-| **Working product** (30%) | [Attack the vault yourself](https://www.veto402.tech/app?tab=x402#attack). Our agent also paid [Stellar's own x402 demo](https://stellar.expert/explorer/testnet/tx/d3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c) through the official facilitator, and nine [proof transactions](#proof-transactions) are on Testnet |
-| **Innovation** (25%) | The vault rejects any agent payment without a [post-quantum signature from the AI guard](#how-it-works), and [refuses a theft](https://stellar.expert/explorer/testnet/tx/f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6f8) even when the guard signs it. The AI is [a small model we fine-tuned for payments](#ai-benchmarks), runs locally and can run [on another machine](#keep-the-guard-on-another-machine) |
-| **Market fit** (25%) | Any MCP agent can use it with `npx veto402-mcp` and pay [x402 services we do not run](#connect-your-own-agent). The owner approves merchants and limits in the browser |
-| **Code quality** (20%) | [CI](https://github.com/MuhamadHamzah/Veto402/actions/workflows/ci.yml) runs the contract, TypeScript and AI model checks on every push. [194 end-to-end tests](tests/e2e), run by hand, cover the contracts, SDK, MCP server and web app, some of them on Testnet. Known limits are listed under [Scope](#scope-and-license) |
+| **Working product** (30%) | [Attack two real wallets yourself](https://www.veto402.tech/attack). Agents have also paid through both main x402 facilitators on Stellar, [x402.org](https://stellar.expert/explorer/testnet/tx/cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96) and [OpenZeppelin's](https://stellar.expert/explorer/testnet/tx/50b9e7d7e2ec7268c794511ac7af574a127044a72bf7364f8d6219c3aff521b0), and at [Stellar's own x402 demo](https://stellar.expert/explorer/testnet/tx/d3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c). Twelve [proof transactions](#proof-transactions) are on Testnet |
+| **Innovation** (25%) | Both facilitators [refuse OpenZeppelin's own spending limit](#use-the-wallet-you-have), and both accept ours. Every agent payment also needs a [post-quantum signature from the AI guard](#how-it-works), and [a theft fails](https://stellar.expert/explorer/testnet/tx/ec406a428609825d5fa43abb054b32b3fc9c728ddb968b633103ce0d9694342f) even when the guard signs it. The AI is [a small model we fine-tuned for payments](#ai-benchmarks), runs locally and can run [on another machine](#keep-the-guard-on-another-machine) |
+| **Market fit** (25%) | Stellar's own docs say: ["There is no policy layer for x402 on Stellar today"](https://github.com/stellar/stellar-docs/blob/fd6567e438e59476b2ee4482d4807dc5377bbdd8/docs/tools/cli/agent-cli/guides/pay-for-apis-x402.mdx?plain=1#L164) (22 December 2026). Veto402 is one. Any MCP agent can use it with `npx veto402-mcp`, and an OpenZeppelin wallet needs [one new rule](#use-the-wallet-you-have) |
+| **Code quality** (20%) | [CI](https://github.com/MuhamadHamzah/Veto402/actions/workflows/ci.yml) runs the contract, TypeScript and AI model checks on every push. [196 end-to-end tests](tests/e2e), run by hand, cover the contracts, SDK, MCP server and web app, some of them on Testnet. Known limits are listed under [Scope](#scope-and-license) |
 
 ## Connect Your Own Agent
 
-Your agent can pay `x402` services on Stellar Testnet, not only our demo merchant. It keeps a key that can pay within your limits. The key that changes those limits stays with you.
+Your agent can pay `x402` services on Stellar Testnet, not only our demo merchant. It gets a key that can pay within your limits. The key that changes those limits stays with you. There are two ways to start:
+
+| | The wallet you have | A new Veto402 vault |
+|---|---|---|
+| **To set it up** | Add one rule to an OpenZeppelin wallet | Create an owner key in your browser |
+| **AI guard signs every agent payment** | Yes | Yes |
+| **Approved merchants, limit per payment and per day** | Yes | Yes, and a cooldown |
+| **Several agents** | One rule for each | `W...` sub-budgets |
+| **A person approves larger payments** | No | Yes, with a passkey |
+| **Quantum-safe owner key and kill switch** | No | Yes |
+
+### Use the wallet you have
+
+This works with OpenZeppelin smart accounts, for example passkey wallets made with Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit). The wallet keeps its address, its code and your passkey, and you can remove the rule at any time.
+
+1. Add `"env": { "VETO402_ACCOUNT": "C..." }` with the address of your wallet to your agent's [MCP configuration](#install-from-npm), and ask the agent for its policy. It shows two public keys: its own and that of its AI guard.
+2. Add the rule for these two keys in your wallet. With Smart Account Kit:
+
+   ```ts
+   import { guardRule } from '@veto402/sdk/smart-account';
+
+   const { contextType, name, signers, policies } = guardRule({
+     agentPublicKey,
+     guardPublicKey,
+     limits: { merchants: [shop], perTxCap: '10000000', dailyCap: '50000000' }, // 1 and 5 XLM
+   });
+   const tx = await kit.rules.add(contextType, name, signers, policies);
+   await kit.signAndSubmitAdmin(tx); // you confirm with your passkey
+   ```
+
+3. Ask your agent to pay. For USDC, add a second rule with `asset`. To change the limits later, call `set_limits` on the policy contract, or remove the rule and add a new one.
+
+We did this with a wallet from Smart Account Kit: its owner [added the rule](https://stellar.expert/explorer/testnet/tx/d8e6358491503ad04605d093572a94b114ed22c2d9269eda52852ae92b4e2e73) with a passkey, and the agent [paid through x402.org](https://stellar.expert/explorer/testnet/tx/cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96).
+
+**Why not OpenZeppelin's own spending limit?** An `x402` payment usually goes through a facilitator, a service that checks it and pays the network fee. The two main ones on Stellar refuse a payment that emits any event besides the transfer, and OpenZeppelin's policies emit one. We asked both on 27 December 2026, with OpenZeppelin's v0.8.0 contracts on Testnet:
+
+| Rule for the agent | What it limits | x402.org | OpenZeppelin |
+|---|---|---|---|
+| The agent signs alone | Nothing | Accepts | Accepts |
+| OpenZeppelin spending limit | Amount per period | Refuses, already because of the higher network fee | Refuses |
+| OpenZeppelin threshold, 2 of 2 | Needs a second signature | Refuses | Refuses |
+| **Veto402** | AI guard, approved merchants, amount per payment and per day | **Accepts** | **Accepts** |
+
+Ask them yourself. It takes about a minute, and nothing is paid:
+
+```bash
+pnpm install && pnpm build
+node scripts/check-facilitator.mjs
+```
+
+### Open a new vault
 
 1. Open the **[owner page](https://www.veto402.tech/owner)** and create an owner key. It is made in your browser and is not sent to our server or to the agent.
 2. Copy the MCP configuration from that page into your agent, then ask it to pay `https://stellar.org/x402-demo/api/protected/testnet`.
@@ -92,7 +147,7 @@ By default the agent's machine also holds the guard's key. Someone who takes ove
 npx veto402-mcp guard --host 0.0.0.0
 ```
 
-It prints two settings, `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`, for the agent's MCP configuration. They open a new vault that belongs to this guard.
+It prints two settings, `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`, for the agent's MCP configuration. They open a new vault that belongs to this guard. In your own wallet, add the rule with this guard's key.
 
 - The agent's machine has only the agent key, so it cannot pay without the guard. Stopping the guard stops every payment.
 - The guard never signs a hash it is given. It reads the amount, recipient and asset from the payment it has checked and computes the hash itself.
@@ -102,12 +157,12 @@ Tested with the agent on Windows and the guard on an Ubuntu virtual machine: [`e
 
 ## How It Works
 
-Every agent payment must pass two independent checks. Skipping the AI check does not help an attacker, because the vault itself requires the co-signature.
+Every agent payment must pass two independent checks. Skipping the AI check does not help an attacker, because the contract itself requires the co-signature. The contract is either a Veto402 vault or your OpenZeppelin wallet with the `veto-policy` rule.
 
 ```mermaid
 flowchart LR
     A["AI agent"] -->|"x402 / MPP request"| G{"VetoGuard<br/>local AI check"}
-    G -->|"SAFE: ML-DSA-44 co-signature"| V{"Soroban vault<br/>__check_auth"}
+    G -->|"SAFE: ML-DSA-44 co-signature"| V{"Vault or wallet<br/>__check_auth"}
     G -->|"injection or mismatch"| B["Blocked<br/>no co-signature"]
     V -->|"within policy"| P["Payment settles"]
     V -->|"no co-signature, over cap,<br/>not allowlisted, cooldown"| R["Rejected on-chain"]
@@ -118,9 +173,9 @@ flowchart LR
 |---|---|---|
 | **1. AI guardrail** | Classifies each payment as `SAFE`, `DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION` or `PAYLOAD_MISMATCH`, without external API keys | `VetoGuard-ONNX`, an 11.4 MB INT8 encoder fine-tuned for payments. Gemini, OpenAI and Ollama are optional |
 | **2. Tooling** | Connects agents to `x402` v2 and `MPP` payments | [`@veto402/sdk`](packages/sdk), [`veto402-mcp`](packages/mcp) and a Next.js [control plane](apps/web) |
-| **3. On-chain vault** | Enforces policy inside `__check_auth` | Soroban [contracts](contracts), `soroban-sdk 30.1.0`, `CAP-84`, `CAP-85`, `CAP-87`, `CAP-88` |
+| **3. On-chain rules** | Enforce your limits inside `__check_auth` | Soroban [contracts](contracts), `soroban-sdk 30.1.0`, `CAP-84`, `CAP-85`, `CAP-87`, `CAP-88` |
 
-### Three levels of authority
+### Three levels of authority in a vault
 
 | Tier | Who signs | What it can do |
 |---|---|---|
@@ -133,6 +188,7 @@ flowchart LR
 
 <br>
 
+- **`veto-policy`**: a policy for OpenZeppelin smart accounts of version 0.7 and 0.8, with an allowlist, a cap per payment and a cap per 24 hours. It requires every signer of the rule, so the AI guard cannot be left out, and it emits no event during a payment. One contract serves every wallet, and nobody can change it.
 - **`veto-mldsa-verifier`**: external ML-DSA verifier that stores a 33-byte key commitment (`1B alg_id || 32B sha256(pk)`), which fits OpenZeppelin's 256-byte key limit.
 - **`veto-vault`** and **`veto-vault-v2`**: the three-tier smart vault, with isolated CAP-84 `W...` sub-budgets.
 - **`veto-fleet-factory`**: CAP-85 `ExternalRef` factory that upgrades every vault in one transaction.
@@ -177,11 +233,11 @@ console.log(result.verdict, result.allowed); // allowed is false: the payment is
 
 | Tool | What it does |
 |---|---|
-| `veto402_get_policy` | Reads a vault's XLM and USDC limits, allowlist and lockdown status from the Testnet ledger. An address without a vault returns an error |
+| `veto402_get_policy` | Reads the limits, approved merchants and lockdown status of a vault, or the agent's rules in your wallet, from the Testnet ledger. An address without a contract returns an error |
 | `veto402_check_risk` | Runs the AI check on a payment request |
-| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link. If the owner has to approve something first, it returns a link to the owner page |
+| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link. If the owner has to approve something first, it says what, with a link to the owner page for a vault |
 
-On the first payment the server creates and funds its own Testnet vault. The agent's seed is stored in `~/.veto402/testnet-vault-seed`. With the configuration above, the vault has no owner: it may only pay the demo merchant, and nobody can change that. Try it with `https://www.veto402.tech/api/x402/approved`. To pay other services, [connect your own agent](#connect-your-own-agent) with an owner key.
+On the first payment the server creates and funds its own Testnet vault. The agent's seed is stored in `~/.veto402/testnet-vault-seed`. With the configuration above, the vault has no owner: it may only pay the demo merchant, and nobody can change that. Try it with `https://www.veto402.tech/api/x402/approved`. To pay other services, [connect your own agent](#connect-your-own-agent) to your wallet or to a vault with an owner key.
 
 ## Run Locally
 
@@ -200,12 +256,15 @@ Then open `http://127.0.0.1:3000`. This starts the control plane, the AI guardra
 
 ## Live Stellar Testnet Proofs
 
-These contracts and transactions are on **Stellar Testnet** (Protocol 30), created with temporary Friendbot-funded accounts by `scripts/deploy-testnet.mjs`. The fleet factory was redeployed with `scripts/deploy-factory.mjs` for SDK 0.1.5, whose vaults also have a limit per asset and protect money reserved for sub-budgets. The payment to stellar.org uses this version. The other proofs, and the `veto-vault` below, use earlier versions.
+These contracts and transactions are on **Stellar Testnet** (Protocol 30), created with temporary Friendbot-funded accounts by the [scripts](scripts) in this repository. The factory was replaced for SDK 0.1.5, whose vaults also have a limit per asset and protect money reserved for sub-budgets. The payment to stellar.org uses this version. The other vault proofs, and the `veto-vault` below, use earlier versions.
+
+Nobody can change the code that protects your wallet or a vault opened with this SDK: `veto-policy` and `veto-mldsa-verifier` have no admin, and the admin key of the factory was [locked for good](https://stellar.expert/explorer/testnet/tx/41dd3e1b3c7b21271f1f1d109a081b2bc4cb7dca4f4bdc0730c5ac9fb43c6d53). Testnet archives contracts that nobody uses. Anyone can keep these three live with `node scripts/extend-testnet.mjs`, which needs no key.
 
 ### Deployed contracts
 
 | Contract | Testnet contract ID |
 |---|---|
+| `veto-policy` | [`CBWAOAYN2UUZKHT5WCQNZQ3QLBMR3EW33MCU2BN37KHCSWXD2ELTLGXH`](https://stellar.expert/explorer/testnet/contract/CBWAOAYN2UUZKHT5WCQNZQ3QLBMR3EW33MCU2BN37KHCSWXD2ELTLGXH) |
 | `veto-mldsa-verifier` | [`CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC`](https://stellar.expert/explorer/testnet/contract/CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC) |
 | `veto-fleet-factory` | [`CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG`](https://stellar.expert/explorer/testnet/contract/CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG) |
 | `veto-vault` | [`CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL`](https://stellar.expert/explorer/testnet/contract/CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL) |
@@ -215,14 +274,17 @@ These contracts and transactions are on **Stellar Testnet** (Protocol 30), creat
 | Proof scenario | On-chain status | Transaction |
 |---|---|---|
 | AI agent pays stellar.org's x402 demo in test USDC, through the official facilitator | `SUCCESS` | [`d3de639b5c…`](https://stellar.expert/explorer/testnet/tx/d3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c) |
+| A wallet made with Stellar's Smart Account Kit pays under Veto402, through x402.org | `SUCCESS` | [`cbc10a6364…`](https://stellar.expert/explorer/testnet/tx/cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96) |
+| An OpenZeppelin wallet pays under Veto402, through OpenZeppelin's own facilitator | `SUCCESS` | [`50b9e7d7e2…`](https://stellar.expert/explorer/testnet/tx/50b9e7d7e2ec7268c794511ac7af574a127044a72bf7364f8d6219c3aff521b0) |
+| Theft of 1,000 XLM from an OpenZeppelin wallet, signed by the agent **and** the guard | `FAILED` as intended | [`ec406a4286…`](https://stellar.expert/explorer/testnet/tx/ec406a428609825d5fa43abb054b32b3fc9c728ddb968b633103ce0d9694342f) |
+| Theft of 5 XLM from a Veto402 vault, signed by the agent **and** the guard | `FAILED` as intended | [`f13a0687bd…`](https://stellar.expert/explorer/testnet/tx/f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6f8) |
+| Payment without the AI co-signature, rejected by the vault | `FAILED` as intended | [`9f0fcf3c4e…`](https://stellar.expert/explorer/testnet/tx/9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f) |
+| Approved x402 Payment (ML-DSA-44 co-sig) | `SUCCESS` | [`6f6a83a362…`](https://stellar.expert/explorer/testnet/tx/6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8) |
+| Tier 1 approval with passkey and ML-DSA-44 | `SUCCESS` | [`1e754cff02…`](https://stellar.expert/explorer/testnet/tx/1e754cff021b614257a9417ad79766bf0b461ec8b988545d33bfbbd42de582c5) |
+| Sub-Budget Muxed (`W...` CAP-84) | `SUCCESS` | [`86a0fc0e7d…`](https://stellar.expert/explorer/testnet/tx/86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac) |
 | Fleet Deploy (v1 vault) | `SUCCESS` | [`33d9581872…`](https://stellar.expert/explorer/testnet/tx/33d958187263efa5fa00941a638de27d951cbe59e4b4d68949788174c1b58437) |
 | Fleet Upgrade (CAP-85 v1 -> v2) | `SUCCESS` | [`8812687ff5…`](https://stellar.expert/explorer/testnet/tx/8812687ff5a13923cc7f7ed813e3634978e8bdf46f1ba3523317394561332eb5) |
-| Sub-Budget Muxed (`W...` CAP-84) | `SUCCESS` | [`86a0fc0e7d…`](https://stellar.expert/explorer/testnet/tx/86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac) |
-| Approved x402 Payment (ML-DSA-44 co-sig) | `SUCCESS` | [`6f6a83a362…`](https://stellar.expert/explorer/testnet/tx/6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8) |
-| Payment sent without the AI co-signature | `FAILED` as intended | [`9f0fcf3c4e…`](https://stellar.expert/explorer/testnet/tx/9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f) |
-| Theft of 5 XLM signed by the agent **and** the guard | `FAILED` as intended | [`f13a0687bd…`](https://stellar.expert/explorer/testnet/tx/f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6f8) |
 | Quantum Kill-Switch (`veto402:killswitch:v1`) | `SUCCESS` | [`c10f8ba62d…`](https://stellar.expert/explorer/testnet/tx/c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658) |
-| Tier 1 approval with passkey and ML-DSA-44 | `SUCCESS` | [`1e754cff02…`](https://stellar.expert/explorer/testnet/tx/1e754cff021b614257a9417ad79766bf0b461ec8b988545d33bfbbd42de582c5) |
 
 <details>
 <summary><b>State checks after the proof run</b></summary>
@@ -278,7 +340,7 @@ Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stell
 
 <br>
 
-1. **Every path that moves funds needs ML-DSA**: Tier 0 requires `Ed25519 AND ML-DSA-44`, and Tier 1 requires `passkey AND ML-DSA-44`, both bound to the context `"veto402:risk-ok:v1"`. A forged classical key alone moves nothing. Tier 2 (policy, sub-budgets, kill switch) uses only `ML-DSA-65/87`. Two settings weaken this: an owner can switch off the Tier 0 co-signature with `require_risk_cosig: false`, and vaults created before SDK 0.1.4 accept a Tier 1 approval with the passkey alone.
+1. **Every path that moves funds out of a vault needs ML-DSA**: Tier 0 requires `Ed25519 AND ML-DSA-44`, and Tier 1 requires `passkey AND ML-DSA-44`, both bound to the context `"veto402:risk-ok:v1"`. A forged classical key alone moves nothing. Tier 2 (policy, sub-budgets, kill switch) uses only `ML-DSA-65/87`. Two settings weaken this: an owner can switch off the Tier 0 co-signature with `require_risk_cosig: false`, and vaults created before SDK 0.1.4 accept a Tier 1 approval with the passkey alone. In an OpenZeppelin wallet, only the agent's rule needs ML-DSA: the owner still signs with a classical key.
 2. **33-Byte Hash-Committed External Verifier**: OpenZeppelin `stellar-accounts` v0.8.0 enforces `MAX_EXTERNAL_KEY_SIZE = 256` bytes (`KeyDataTooLarge = 3013`). `veto-mldsa-verifier` commits `1B alg_id || 32B sha256(pk)` in storage (saving rent) and verifies full `pk || sig || domain_context` via native Protocol 30 `ml_dsa_{44,65,87}_verify`.
 3. **Storage vs. XDR & 16 KB Event Limit Discipline**: Auth entries carry the full ML-DSA public key and signature (~5 KB per ML-DSA-65 auth). Soroban events emit only 32-byte hashes—never raw 1,952B–2,592B public keys—staying well below the 16,384-byte per-transaction event limit.
 4. **2-Step Recording + Enforcing Simulation**: Client signing simulates in recording mode first, signs the auth entry, and then simulates with `"enforce"` so ML-DSA CPU costs (~2.7M–3.4M instructions vs ~0.54M recording) are metered accurately and avoid `INVOKE_HOST_FUNCTION_RESOURCE_LIMIT_EXCEEDED`.
@@ -294,6 +356,9 @@ What is still open:
 - Unless you [run the guard on another machine](#keep-the-guard-on-another-machine), its key is on the agent's computer. Someone who takes over that computer can sign both, but can only pay merchants you approved, within your limits.
 - A separate guard still reads the payment request that the agent's machine sends it. A hijacked machine can send a harmless description, but not hide the real amount or recipient. Its connection is plain HTTP, so use a private network or an HTTPS proxy.
 - The owner key is stored in your browser. Download the backup, and do not use the page on the computer that runs your agent.
+- In an OpenZeppelin wallet, Veto402 limits the agent, not the owner. Whoever holds the owner's key can still do everything. If the agent also has a rule that does not need the guard, our MCP server refuses to pay until the owner removes that rule.
+- With `merchants: 'any'`, a wallet has no allowlist. Only the limits per payment and per day then cap a loss when the AI is fooled.
+- The owner page works for vaults only, because a passkey belongs to the website of its wallet. Rules for a wallet are added there.
 - Payments work on Stellar only, with the `exact` x402 scheme. The owner page handles XLM and USDC.
 
 > [!IMPORTANT]

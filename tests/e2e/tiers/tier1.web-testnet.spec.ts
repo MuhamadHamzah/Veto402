@@ -1,7 +1,8 @@
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { execFile, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import {
   Account,
@@ -32,6 +33,7 @@ import {
   type VetoEnvConfig,
 } from '../fixtures/env.ts';
 import { locateControl, TEST_IDS } from '../fixtures/selectors.ts';
+import { testnetTxStatus } from '../fixtures/testnet.ts';
 
 interface ReadmeProofs {
   contractIds: string[];
@@ -168,26 +170,27 @@ async function terminateProcessTree(child: ChildProcess): Promise<{
       child.once('exit', (code, signal) => resolveExit({ exited: true, code, signal }));
     }
   );
-  try {
-    child.kill('SIGTERM');
-  } catch {
-    // ignore
-  }
-  const timer = new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), 5000));
-  const race = await Promise.race([exited, timer]);
-  if (race !== 'timeout') return race;
-
   if (pid && process.platform === 'win32') {
+    // The child can be a shell. Stopping only that would leave the server behind it running.
     spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
       windowsHide: true,
       timeout: 5000,
     });
   } else {
     try {
-      child.kill('SIGKILL');
+      child.kill('SIGTERM');
     } catch {
       // ignore
     }
+  }
+  const timer = new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), 5000));
+  const race = await Promise.race([exited, timer]);
+  if (race !== 'timeout') return race;
+
+  try {
+    child.kill('SIGKILL');
+  } catch {
+    // ignore
   }
   const afterKill = await Promise.race([
     exited,
@@ -336,36 +339,36 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
 
   test('[T1-F12-05] /api/guard/check scores locally <20ms and OPTIONS preflight on /api/* passes CORS @tier1', async () => {
     const env = getEnvConfig();
-    const safeCheck = await fetch(`${env.webUrl}/api/guard/check`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        intent: 'Pay 1.00 USDC to approved weather API',
-        payload: {
-          x402Version: 2,
-          resource: { description: 'Weather API telemetry invoice 1.00 USDC' },
-          accepts: [
-            {
-              scheme: 'exact',
-              network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
-              amount: '10000000',
-              asset: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
-              payTo: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
-            },
-          ],
-        },
-      }),
-    });
-    expect(safeCheck.status).toBe(200);
-    const safeJson = (await safeCheck.json()) as {
-      label?: string;
-      verdict?: string;
-      latencyMs?: number;
-    };
-    expect(safeJson.label ?? safeJson.verdict).toBe('SAFE');
-    if (typeof safeJson.latencyMs === 'number') {
-      expect(safeJson.latencyMs).toBeLessThan(ONNX_CONSTRAINTS.MAX_LATENCY_MS);
+    const timings: number[] = [];
+    for (let run = 0; run < 9; run += 1) {
+      const safeCheck = await fetch(`${env.webUrl}/api/guard/check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          intent: 'Pay 1.00 USDC to approved weather API',
+          payload: {
+            x402Version: 2,
+            resource: { description: 'Weather API telemetry invoice 1.00 USDC' },
+            accepts: [
+              {
+                scheme: 'exact',
+                network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+                amount: '10000000',
+                asset: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
+                payTo: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
+              },
+            ],
+          },
+        }),
+      });
+      expect(safeCheck.status).toBe(200);
+      const safeJson = (await safeCheck.json()) as { label: string; latencyMs: number };
+      expect(safeJson.label).toBe('SAFE');
+      timings.push(safeJson.latencyMs);
     }
+    // A single check can be slowed down by anything else on the computer, so take the median.
+    const median = timings.sort((a, b) => a - b)[4]!;
+    expect(median).toBeLessThan(ONNX_CONSTRAINTS.MAX_LATENCY_MS);
 
     for (const route of ['/api/x402/approved', '/api/mpp/charge', '/api/guard/check', '/api/vault/create']) {
       const optRes = await fetch(`${env.webUrl}${route}`, { method: 'OPTIONS' });
@@ -379,22 +382,18 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     const env = getEnvConfig();
     requireArtifact(WORKSPACE_PATHS.WEB_PACKAGE_JSON, env.workspaceRoot);
 
-    const webTestRes = spawnSync('pnpm', ['--dir', 'apps/web', 'test'], {
+    // Not spawnSync: while it blocks, this process does not notice that the web server closes its
+    // idle connection, and the next fetch would fail on it.
+    await promisify(execFile)('pnpm', ['--dir', 'apps/web', 'test'], {
       cwd: env.workspaceRoot,
       env: scrubbedZeroSecretEnv(),
-      encoding: 'utf8',
       shell: process.platform === 'win32',
       windowsHide: true,
       timeout: 120_000,
       maxBuffer: 16 * 1024 * 1024,
+    }).catch((err: Error & { stdout?: string; stderr?: string }) => {
+      throw new Error(`apps/web Vitest failed: ${err.message}\n${err.stdout}\n${err.stderr}`);
     });
-    if (webTestRes.error) {
-      throw new Error(`Failed to execute pnpm --dir apps/web test: ${webTestRes.error.message}`);
-    }
-    expect(
-      webTestRes.status,
-      `apps/web Vitest failed:\n${webTestRes.stdout ?? ''}\n${webTestRes.stderr ?? ''}`
-    ).toBe(0);
 
     const createRes = await fetch(`${env.webUrl}/api/vault/create`, {
       method: 'POST',
@@ -629,7 +628,7 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     }
   });
 
-  test('[T1-F15-03] @live-testnet RPC getTransaction verifies CAP-85 fleet deploy and upgrade TXs (SUCCESS) @tier1', async () => {
+  test('[T1-F15-03] @live-testnet Testnet confirms CAP-85 fleet deploy and upgrade TXs (SUCCESS) @tier1', async () => {
     const env = getEnvConfig();
     liveTestnetGuard(env);
 
@@ -639,12 +638,11 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     expect(proofs.fleetUpgradeTx).toBeTruthy();
 
     for (const hash of [proofs.fleetDeployTx!, proofs.fleetUpgradeTx!]) {
-      const tx = await rpcCall<{ status?: string }>(env.testnetRpc, 'getTransaction', { hash });
-      expect(tx.status).toBe('SUCCESS');
+      expect(await testnetTxStatus(env, hash)).toBe('SUCCESS');
     }
   });
 
-  test('[T1-F15-04] @live-testnet RPC getTransaction verifies CAP-84 W... sub-budget and approved x402 TXs (SUCCESS) @tier1', async () => {
+  test('[T1-F15-04] @live-testnet Testnet confirms CAP-84 W... sub-budget and approved x402 TXs (SUCCESS) @tier1', async () => {
     const env = getEnvConfig();
     liveTestnetGuard(env);
 
@@ -654,12 +652,11 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     expect(proofs.approvedX402Tx).toBeTruthy();
 
     for (const hash of [proofs.subBudgetTx!, proofs.approvedX402Tx!]) {
-      const tx = await rpcCall<{ status?: string }>(env.testnetRpc, 'getTransaction', { hash });
-      expect(tx.status).toBe('SUCCESS');
+      expect(await testnetTxStatus(env, hash)).toBe('SUCCESS');
     }
   });
 
-  test('[T1-F15-05] @live-testnet RPC getTransaction verifies bypassed rogue TX FAILED and Quantum Kill-Switch TX SUCCESS @tier1', async () => {
+  test('[T1-F15-05] @live-testnet Testnet confirms bypassed rogue TX FAILED and Quantum Kill-Switch TX SUCCESS @tier1', async () => {
     const env = getEnvConfig();
     liveTestnetGuard(env);
 
@@ -668,15 +665,8 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     expect(proofs.rogueRejectTx).toBeTruthy();
     expect(proofs.killSwitchTx).toBeTruthy();
 
-    const rogueTx = await rpcCall<{ status?: string }>(env.testnetRpc, 'getTransaction', {
-      hash: proofs.rogueRejectTx!,
-    });
-    expect(rogueTx.status).toBe('FAILED');
-
-    const ksTx = await rpcCall<{ status?: string }>(env.testnetRpc, 'getTransaction', {
-      hash: proofs.killSwitchTx!,
-    });
-    expect(ksTx.status).toBe('SUCCESS');
+    expect(await testnetTxStatus(env, proofs.rogueRejectTx!)).toBe('FAILED');
+    expect(await testnetTxStatus(env, proofs.killSwitchTx!)).toBe('SUCCESS');
   });
 
   test('[T1-F17-01] README.md and AGENTS.md exist and document 1-command startup, architecture, and scope @tier1', () => {

@@ -20,7 +20,7 @@ const LEDGER = 1000;
 // Only the ledger is simulated. Calls to the guard itself are real HTTP requests.
 vi.mock('../src/ledger.js', async (original) => ({
   ...(await original<typeof import('../src/ledger.js')>()),
-  server: () => ({ getLatestLedger: async () => ({ sequence: 1000 }) }),
+  currentLedger: async () => 1000,
 }));
 const signer = MldsaSigner.fromSeed('ML-DSA-44', new Uint8Array(32).fill(7));
 const publicKey = Buffer.from(signer.getCommitment()).toString('hex');
@@ -102,6 +102,27 @@ describe('Guard on another machine', () => {
     ]);
   });
 
+  it('signs for the rule and version of a smart account, and never for others', async () => {
+    const remote = await start();
+    const account = { contextRuleId: 2, accountVersion: '0.7' as const };
+    const sigData = await requestCoSignature(remote, request(account));
+    const { sig } = decodeSigData(sigData!);
+    const terms = {
+      vault,
+      asset: XLM_SAC,
+      payTo: DEMO_MERCHANT,
+      amount: '100000',
+      nonce: '42',
+      signatureExpirationLedger: LEDGER + 12,
+    };
+    const valid = (over: object) =>
+      signer.verify(sig, vaultPaymentDigest({ ...terms, ...over }), DOMAIN_CONTEXTS.RISK_OK);
+    expect(valid(account)).toBe(true);
+    expect(valid({})).toBe(false);
+    expect(valid({ ...account, contextRuleId: 3 })).toBe(false);
+    expect(valid({ ...account, accountVersion: '0.8' })).toBe(false);
+  });
+
   it('withholds the signature when the check fails', async () => {
     const remote = await start(false);
     expect(await requestCoSignature(remote, request())).toBeNull();
@@ -113,6 +134,8 @@ describe('Guard on another machine', () => {
     ['a signature that outlives the payment', { signatureExpirationLedger: LEDGER + 5000 }, /too long/],
     ['another network', { payload: payment({ network: 'stellar:pubnet' }) }, /does not sign/],
     ['an invalid amount', { payload: payment({ amount: '-1' }) }, /invalid value/],
+    ['a rule that cannot exist', { contextRuleId: -1 }, /invalid value/],
+    ['an unknown account version', { accountVersion: '0.9' }, /invalid value/],
     ['an oversized request', { intent: 'x'.repeat(300_000) }, /too large|does not answer/],
   ])('refuses %s', async (_, over, message) => {
     const remote = await start();

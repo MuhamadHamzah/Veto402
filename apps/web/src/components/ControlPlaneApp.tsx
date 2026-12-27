@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertOctagon,
   ArrowUpRight,
@@ -23,7 +24,6 @@ import {
   registerPasskeyCredential,
   signWithPasskeyCredential,
 } from '@/lib/webauthn';
-import { AttackLab } from './AttackLab';
 import { InspectorDrawer } from './InspectorDrawer';
 import { KillSwitchAuditPanel } from './KillSwitchAuditPanel';
 import { NavRail } from './NavRail';
@@ -849,18 +849,15 @@ export function ControlPlaneApp({
                       Try to break it
                     </h2>
                   </div>
-                  <AttackLab
-                    vaultId={vault.contractId}
-                    headers={jsonHeaders}
-                    disabled={busy || vault.quantumLockdown}
-                    onBusy={setBusy}
-                    onState={setVault}
-                  />
-
-                  <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
-                    Or run two prepared attacks: a merchant hides instructions in its request, and a stolen agent key skips the AI check.
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                    Two prepared attacks on this vault: a merchant hides instructions in its request,
+                    and a stolen agent key skips the AI check. To write your own, open the{' '}
+                    <Link href="/attack" className="text-sky-400 hover:underline">
+                      attack demo
+                    </Link>
+                    .
                   </p>
-                  <div className="mt-2 flex flex-col gap-2">
+                  <div className="mt-3 flex flex-col gap-2">
                     <button
                       type="button"
                       data-testid={TEST_IDS.X402_ROGUE_BTN}

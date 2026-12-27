@@ -6,6 +6,7 @@ members = [
     "contracts/veto-vault",
     "contracts/veto-vault-v2",
     "contracts/veto-fleet-factory",
+    "contracts/veto-policy",
 ]
 
 [workspace.package]

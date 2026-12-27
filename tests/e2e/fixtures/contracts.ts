@@ -73,7 +73,7 @@ export const ONNX_CONSTRAINTS = {
   MAX_MODEL_BYTES: 25 * 1024 * 1024,
   /** Median of checks that run back to back. */
   MAX_LATENCY_MS: 20,
-  /** One payment in the UI: after a pause the CPU has slowed down, so a check takes 20 to 150 ms. */
+  /** One check on its own: after a pause the CPU has slowed down, so it takes 20 to 150 ms. */
   MAX_SINGLE_CHECK_MS: 250,
   LABELS: [
     'SAFE',

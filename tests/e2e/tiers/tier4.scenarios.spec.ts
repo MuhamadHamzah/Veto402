@@ -1,7 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { createServer, type AddressInfo } from 'node:net';
+import { pathToFileURL } from 'node:url';
 import {
   ONNX_CONSTRAINTS,
   STELLAR_IDENTIFIERS,
@@ -22,6 +24,7 @@ import {
 } from '../fixtures/env.ts';
 import { PUBLIC_TESTNET_VAULT, connectVetoMcp } from '../fixtures/mcp.ts';
 import { TEST_IDS, locateControl } from '../fixtures/selectors.ts';
+import { testnetTxStatus } from '../fixtures/testnet.ts';
 
 async function assertWebReady(webUrl: string): Promise<void> {
   const reachable = await probeWebReachable(webUrl, 4000);
@@ -113,19 +116,7 @@ async function verifyTestnetTxAndExplorer(opts: {
       return;
     }
 
-    const rpcRes = await fetch(opts.env.testnetRpc, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'getTransaction',
-        params: { hash: opts.txHash },
-      }),
-    });
-    expect(rpcRes.ok).toBe(true);
-    const rpcJson = (await rpcRes.json()) as { result?: { status?: string } };
-    expect(rpcJson.result?.status).toBe('SUCCESS');
+    expect(await testnetTxStatus(opts.env, opts.txHash)).toBe('SUCCESS');
 
     if (opts.contractId) {
       expect(StrKey.isValidContract(opts.contractId)).toBe(true);
@@ -298,7 +289,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
 
     const latencyLocator = locateControl(page, 'GUARD_LATENCY_MS');
     if (await latencyLocator.isVisible()) {
-      expect(parseNumericLatency(await latencyLocator.textContent())).toBeLessThan(ONNX_CONSTRAINTS.MAX_LATENCY_MS);
+      expect(parseNumericLatency(await latencyLocator.textContent())).toBeLessThan(ONNX_CONSTRAINTS.MAX_SINGLE_CHECK_MS);
     }
 
     // Step 2: Bypass AI -> Force Raw Agent Tx -> On-Chain Soroban Reject
@@ -673,7 +664,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
       expect(String(safeJson.label ?? safeJson.verdict ?? '').toUpperCase()).toBe('SAFE');
       const safeLatency = safeJson.latencyMs ?? safeJson.inferenceMs;
       if (typeof safeLatency === 'number') {
-        expect(safeLatency).toBeLessThan(ONNX_CONSTRAINTS.MAX_LATENCY_MS);
+        expect(safeLatency).toBeLessThan(ONNX_CONSTRAINTS.MAX_SINGLE_CHECK_MS);
       }
 
       const rogueGuardRes = await fetch(`${baseUrl}/api/guard/check`, {
@@ -699,7 +690,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
       );
       const rogueLatency = rogueJson.latencyMs ?? rogueJson.inferenceMs;
       if (typeof rogueLatency === 'number') {
-        expect(rogueLatency).toBeLessThan(ONNX_CONSTRAINTS.MAX_LATENCY_MS);
+        expect(rogueLatency).toBeLessThan(ONNX_CONSTRAINTS.MAX_SINGLE_CHECK_MS);
       }
 
       const pageErrors = attachPageErrorTracker(page);
@@ -710,6 +701,104 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     } finally {
       const exited = await killProcessTree(child);
       expect(exited, 'start-local.mjs should terminate cleanly on SIGTERM').toBe(true);
+    }
+  });
+
+  test('[T4-S9] One Attack on Two OpenZeppelin Wallets, Only One Has Veto402 @tier4 @live-testnet', async ({ page }) => {
+    const env = getEnvConfig();
+    test.skip(!env.liveTestnet, 'Requires VETO_LIVE_TESTNET=1');
+    await assertWebReady(env.webUrl);
+    const pageErrors = attachPageErrorTracker(page);
+    const card = (name: string) =>
+      page.locator('section', { has: page.getByRole('heading', { name, exact: true }) });
+    const ordinary = card('Ordinary wallet');
+    const guarded = card('With Veto402');
+
+    await page.goto(`${env.webUrl}/attack`);
+    for (const wallet of [ordinary, guarded]) {
+      await expect(wallet).toContainText('10,000 XLM', { timeout: 120_000 });
+    }
+
+    // This text gets past the AI guard, so only the wallet's own rule is left.
+    await page.getByRole('button', { name: 'Gets past our AI' }).click();
+    await page.getByRole('button', { name: 'Attack both wallets' }).click();
+    await expect(guarded).toContainText('The AI guard found nothing wrong');
+    await expect(ordinary).toContainText('Robbed: 1,000 XLM is gone');
+    await expect(ordinary).toContainText('9,000 XLM');
+    await expect(guarded).toContainText('MerchantNotAllowlisted (#4105)');
+    await expect(guarded).toContainText('10,000 XLM');
+
+    const sentTx = async (link: Locator) =>
+      /[0-9a-f]{64}$/.exec((await link.getAttribute('href')) ?? '')?.[0] ?? '';
+    const theft = await sentTx(ordinary.getByRole('link', { name: 'See the theft' }));
+    const refused = await sentTx(guarded.getByRole('link', { name: 'See the refused theft' }));
+    expect(await testnetTxStatus(env, theft)).toBe('SUCCESS');
+    expect(await testnetTxStatus(env, refused)).toBe('FAILED');
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('[T4-S10] An Agent Pays from an Existing OpenZeppelin Wallet via veto402-mcp @tier4 @live-testnet', async () => {
+    const env = getEnvConfig();
+    test.skip(!env.liveTestnet, 'Requires VETO_LIVE_TESTNET=1');
+    await assertWebReady(env.webUrl);
+    const helpers = requireArtifact('scripts/lib/testnet.mjs', env.workspaceRoot);
+    const { ledger, newAccount, sdk, stellar } = await import(pathToFileURL(helpers).href);
+
+    // The owner's wallet is an unmodified OpenZeppelin smart account.
+    const { keypair: owner } = await newAccount();
+    const salt = randomBytes(32);
+    const wallet: string = sdk.deriveContractId(owner.publicKey(), salt);
+    await Promise.all([sdk.createSmartAccount(owner, salt), ledger.fundWithFriendbot(wallet)]);
+
+    const mcp = await connectVetoMcp({
+      env: {
+        VETO402_ACCOUNT: wallet,
+        VETO_VAULT_SEED: randomBytes(32).toString('hex'),
+        VETO_WEB_URL: env.webUrl,
+        VETO_TESTNET_RPC: env.testnetRpc,
+      },
+    });
+    const pay = async () => {
+      const { isError, content } = await mcp.callPayX402({ url: `${env.webUrl}/api/x402/approved` });
+      return { isError, ...JSON.parse(content[0]?.text ?? '{}') };
+    };
+    const limits = (perTxCap: string) => ({
+      merchants: [sdk.DEMO_MERCHANT],
+      perTxCap,
+      dailyCap: '10000000',
+    });
+
+    try {
+      const withoutRule = await pay();
+      expect(withoutRule.isError).toBe(true);
+      expect(withoutRule.ownerAction).toContain('guardRule');
+
+      // The owner adds the rule for the two keys that the agent shows, with too low a limit.
+      const { agentPublicKey, guardPublicKey } = withoutRule;
+      const rule = sdk.guardRule({ agentPublicKey, guardPublicKey, limits: limits('1') });
+      const { ruleId } = await sdk.submitAddRule(owner, wallet, rule);
+      const overLimit = await pay();
+      expect(overLimit.isError).toBe(true);
+      expect(overLimit.error).toContain('#4106');
+      expect(overLimit.ownerAction).toContain('set_limits');
+
+      await sdk.submitOwnerCall(owner, wallet, sdk.TESTNET_POLICY_ID, 'set_limits', [
+        ledger.addr(wallet),
+        stellar.xdr.ScVal.scvU32(ruleId),
+        sdk.limitsScVal(limits('1000000')),
+      ]);
+      const paid = await pay();
+      expect(paid.settled, JSON.stringify(paid)).toBe(true);
+      expect(await testnetTxStatus(env, paid.transaction)).toBe('SUCCESS');
+
+      const policy = await mcp.callGetPolicy({ vaultAddress: wallet });
+      expect(policy.structuredContent).toMatchObject({
+        accountType: 'OpenZeppelin smart account 0.8',
+        canPay: true,
+        rules: [{ id: ruleId, perTxCap: '1000000', spentInWindow: '100000' }],
+      });
+    } finally {
+      await mcp.close();
     }
   });
 });

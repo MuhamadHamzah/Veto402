@@ -27,6 +27,7 @@ import {
   type VetoEnvConfig,
 } from '../fixtures/env.ts';
 import { locateControl } from '../fixtures/selectors.ts';
+import { testnetTxStatus } from '../fixtures/testnet.ts';
 
 function liveTestnetGuard(env: VetoEnvConfig): void {
   if (!env.liveTestnet) {
@@ -453,10 +454,7 @@ test.describe('Tier 2 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     const readme = readFileSync(requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot), 'utf8');
     const proofs = parseReadmeProofs(readme);
     expect(proofs.rogueRejectTx).toBeTruthy();
-    const tx = await rpcCall<{ status?: string }>(env.testnetRpc, 'getTransaction', {
-      hash: proofs.rogueRejectTx!,
-    });
-    expect(tx.status).toBe('FAILED');
+    expect(await testnetTxStatus(env, proofs.rogueRejectTx!)).toBe('FAILED');
   });
 
   test('[T2-F15-04] @live-testnet Post-Kill-Switch vault state on Testnet confirms irreversible lockdown @tier2', async () => {
@@ -466,10 +464,7 @@ test.describe('Tier 2 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     const readme = readFileSync(requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot), 'utf8');
     const proofs = parseReadmeProofs(readme);
     expect(proofs.killSwitchTx).toBeTruthy();
-    const tx = await rpcCall<{ status?: string }>(env.testnetRpc, 'getTransaction', {
-      hash: proofs.killSwitchTx!,
-    });
-    expect(tx.status).toBe('SUCCESS');
+    expect(await testnetTxStatus(env, proofs.killSwitchTx!)).toBe('SUCCESS');
   });
 
   test('[T2-F15-05] @live-testnet Recorded Explorer URLs in README.md target testnet and never pubnet or localhost @tier2', () => {

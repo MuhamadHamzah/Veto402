@@ -1,14 +1,16 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readdirSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, type RequestListener } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir, type NetworkInterfaceInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StrKey } from '@stellar/stellar-sdk';
-import { STELLAR_IDENTIFIERS, encodeBase64Json } from '@veto402/sdk';
+import { DEMO_MERCHANT, STELLAR_IDENTIFIERS, XLM_SAC, encodeBase64Json } from '@veto402/sdk';
 import { describe, expect, it } from 'vitest';
+import { answerFrom, recorded } from '../../sdk/tests/fixtures/recorded-ledger.js';
 import { reachableAddresses } from '../src/guard-command.js';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
@@ -32,12 +34,12 @@ function zeroSecretEnv(): Record<string, string> {
   return out;
 }
 
-async function connectMcp() {
+async function connectMcp(env: Record<string, string> = {}) {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [MCP_ENTRY],
     cwd: REPO_ROOT,
-    env: zeroSecretEnv(),
+    env: { ...zeroSecretEnv(), ...env },
     stderr: 'pipe',
   });
   const client = new Client(
@@ -196,6 +198,90 @@ describe('veto402-mcp Stdio Server', () => {
     expect(stderrLog).not.toMatch(
       /UnhandledPromiseRejection|uncaughtException|ReferenceError|TypeError/i
     );
+  });
+});
+
+describe('veto402-mcp with an existing smart account', () => {
+  async function listen(handler: RequestListener) {
+    const http = createServer(handler);
+    await new Promise<void>((done) => http.listen(0, '127.0.0.1', done));
+    return { url: `http://127.0.0.1:${(http.address() as AddressInfo).port}`, http };
+  }
+
+  /** Connects to a server that pays from the recorded account, and asks a merchant for 0.01 XLM. */
+  async function use(seed: string) {
+    const rpc = await listen(async (req, res) => {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify(answerFrom(JSON.parse(body))));
+    });
+    let signed = false;
+    const accepts = [
+      {
+        scheme: 'exact',
+        network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+        amount: '100000',
+        asset: XLM_SAC,
+        payTo: DEMO_MERCHANT,
+      },
+    ];
+    const resource = { description: 'Hourly weather forecast' };
+    const shop = await listen((req, res) => {
+      signed ||= 'payment-signature' in req.headers;
+      const request = encodeBase64Json({ x402Version: 2, resource, accepts });
+      res.writeHead(402, { 'PAYMENT-REQUIRED': request }).end();
+    });
+    const { client } = await connectMcp({
+      VETO402_ACCOUNT: recorded.contractId,
+      VETO_VAULT_SEED: seed,
+      VETO_TESTNET_RPC: rpc.url,
+    });
+    try {
+      const call = async (name: string, args = {}) => {
+        const res = await client.callTool({ name, arguments: args });
+        const [first] = res.content as { text: string }[];
+        return { isError: Boolean(res.isError), ...JSON.parse(first!.text) };
+      };
+      const policy = await call('veto402_get_policy');
+      const intent = 'Buy a weather forecast for 0.01 XLM';
+      const payment = await call('veto402_pay_x402', { url: shop.url, intent });
+      return { policy, payment, signed };
+    } finally {
+      await client.close();
+      rpc.http.close();
+      shop.http.close();
+    }
+  }
+
+  it('shows its limits, and does not pay while the guard can be left out', async () => {
+    const { policy, payment, signed } = await use(recorded.seed);
+    expect(policy).toMatchObject({
+      isError: false,
+      accountAddress: recorded.contractId,
+      canPay: false,
+      agentPublicKey: recorded.agentPublicKey,
+      guardPublicKey: recorded.guardPublicKey,
+      rules: [{ id: 2, merchants: [DEMO_MERCHANT], perTxCap: '10000000', dailyCap: '50000000' }],
+    });
+    expect(policy.ownerAction).toMatch(/Rule 3 .* without the AI guard/);
+    expect(payment).toMatchObject({ isError: true, settled: false });
+    expect(payment.error).toMatch(/Rule 3 .* without the AI guard/);
+    expect(signed).toBe(false);
+  });
+
+  it('tells an agent without a rule which keys the owner needs', async () => {
+    const { policy, payment, signed } = await use('agent that the owner does not know');
+    expect(policy).toMatchObject({ canPay: false, rules: [] });
+    expect(payment).toMatchObject({
+      isError: true,
+      agentPublicKey: policy.agentPublicKey,
+      guardPublicKey: policy.guardPublicKey,
+      payment: { payTo: DEMO_MERCHANT, asset: XLM_SAC, amount: '100000' },
+    });
+    expect(payment.ownerAction).toMatch(/guardRule/);
+    expect(policy.agentPublicKey).not.toBe(recorded.agentPublicKey);
+    expect(signed).toBe(false);
   });
 });
 

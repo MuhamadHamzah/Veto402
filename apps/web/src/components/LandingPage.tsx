@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
   Fingerprint,
   GitBranch,
   Stack,
@@ -13,8 +14,14 @@ import { CircuitBridge } from './CircuitBridge';
 import { PipelineStageMachines } from './PipelineStageMachines';
 import { CopyCommand, ScrollProgressBar, ScrollReveal, SiteHeader } from './LandingMotion';
 import { CountUpTicker, LiveSdkTerminal, SpotlightCard, StandardsTicker } from './LandingInteractive';
+import { SiteFooter } from './SiteFooter';
 
 const TESTNET_CONTRACTS = [
+  {
+    name: 'veto-policy',
+    role: 'The rule for an OpenZeppelin wallet you already have',
+    id: 'CBWAOAYN2UUZKHT5WCQNZQ3QLBMR3EW33MCU2BN37KHCSWXD2ELTLGXH',
+  },
   {
     name: 'veto-vault',
     role: '3-Tier Quantum-Safe Smart Vault (CAP-84 / CAP-88)',
@@ -32,7 +39,31 @@ const TESTNET_CONTRACTS = [
   },
 ];
 
-const ATTACK_DEMO = '/app?tab=x402#attack';
+const WAYS_TO_USE = [
+  {
+    title: 'Your OpenZeppelin wallet',
+    text: 'Add one rule for your agent and confirm it with your passkey. The wallet keeps its address and its code.',
+    points: [
+      'The AI guard has to sign every agent payment',
+      'Only shops you approved, with a limit per payment and per day',
+      'Works with x402 facilitators, which refuse OpenZeppelin\'s own spending limit',
+    ],
+    link: 'Add the rule',
+    href: '/attack#add-rule',
+  },
+  {
+    title: 'A new Veto402 vault',
+    text: 'The same two checks, in a contract made for agents, for when you need more control.',
+    points: [
+      'A person approves larger payments with a passkey',
+      'Each agent gets its own budget',
+      'A quantum-safe key can freeze everything and move the money out',
+    ],
+    link: 'Launch app',
+    href: '/app',
+  },
+];
+
 const THEFT_TX = 'f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6f8';
 
 const TESTNET_TXS = [
@@ -43,7 +74,25 @@ const TESTNET_TXS = [
     tone: 'ok' as const,
   },
   {
-    label: 'Theft of 5 XLM signed by the agent and the AI guard',
+    label: 'A wallet made with Stellar\'s Smart Account Kit pays under Veto402, through x402.org',
+    hash: 'cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96',
+    status: 'SUCCESS',
+    tone: 'ok' as const,
+  },
+  {
+    label: 'An OpenZeppelin wallet pays under Veto402, through OpenZeppelin\'s own facilitator',
+    hash: '50b9e7d7e2ec7268c794511ac7af574a127044a72bf7364f8d6219c3aff521b0',
+    status: 'SUCCESS',
+    tone: 'ok' as const,
+  },
+  {
+    label: 'Theft of 1,000 XLM from an OpenZeppelin wallet, signed by the agent and the AI guard',
+    hash: 'ec406a428609825d5fa43abb054b32b3fc9c728ddb968b633103ce0d9694342f',
+    status: 'FAILED',
+    tone: 'err' as const,
+  },
+  {
+    label: 'Theft of 5 XLM from a Veto402 vault, signed by the agent and the AI guard',
     hash: THEFT_TX,
     status: 'FAILED',
     tone: 'err' as const,
@@ -114,7 +163,7 @@ export function LandingPage() {
             the AI is wrong.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <Link href={ATTACK_DEMO} className="veto-btn px-6 py-3.5 text-sm">
+            <Link href="/attack" className="veto-btn px-6 py-3.5 text-sm">
               Try to break it
               <ArrowRight size={16} weight="bold" />
             </Link>
@@ -213,7 +262,7 @@ export function LandingPage() {
                   <CountUpTicker target={TESTNET_TXS.length} />
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  On Stellar Testnet, including two intended rejections
+                  On Stellar Testnet, including three intended rejections
                 </div>
               </div>
             </div>
@@ -224,6 +273,41 @@ export function LandingPage() {
               <SystemArchitectureExplainer />
             </div>
           </ScrollReveal>
+        </div>
+      </section>
+
+      <section id="wallets" className="relative scroll-mt-16 border-t border-line">
+        <div className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6 lg:py-28">
+          <ScrollReveal>
+            <h2 className="veto-display max-w-3xl text-3xl leading-[1.08] text-white sm:text-[44px]">
+              Use the wallet you have, or open a vault
+            </h2>
+          </ScrollReveal>
+          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {WAYS_TO_USE.map(({ title, text, points, link, href }, idx) => (
+              <ScrollReveal key={title} delay={80 * (idx + 1)}>
+                <SpotlightCard glowColor="rgba(48, 209, 88, 0.18)" className="flex h-full flex-col p-6">
+                  <h3 className="text-lg font-semibold text-white">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
+                  <ul className="mt-5 space-y-2.5 text-sm leading-relaxed text-silver">
+                    {points.map((point) => (
+                      <li key={point} className="flex gap-2.5">
+                        <Check size={16} weight="bold" className="mt-1 shrink-0 text-emerald" />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href={href}
+                    className="mt-6 inline-flex items-center gap-1.5 text-sm text-[#38bdf8] hover:underline"
+                  >
+                    {link}
+                    <ArrowRight size={14} weight="bold" />
+                  </Link>
+                </SpotlightCard>
+              </ScrollReveal>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -372,7 +456,7 @@ env.crypto().ml_dsa_65_verify(
             </h2>
           </ScrollReveal>
 
-          <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {TESTNET_CONTRACTS.map((c, idx) => (
               <ScrollReveal key={c.id} delay={idx * 70}>
                 <SpotlightCard
@@ -452,117 +536,7 @@ env.crypto().ml_dsa_65_verify(
         </div>
       </section>
 
-      <footer className="relative overflow-hidden border-t border-line pt-16 sm:pt-20">
-        <div className="relative mx-auto max-w-[1240px] px-4 sm:px-6">
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-            {/* Brand column */}
-            <div className="md:col-span-5">
-              <Link href="/" className="inline-flex items-center gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/logo-veto-clean.png"
-                  alt="Veto402 logo"
-                  className="h-9 w-9 object-contain"
-                />
-                <div>
-                  <div className="veto-display text-lg text-white">
-                    Veto402
-                  </div>
-                  <div className="text-xs text-muted">
-                    Payment firewall for AI agents
-                  </div>
-                </div>
-              </Link>
-              <p className="mt-4 max-w-md text-[13px] leading-relaxed text-muted">
-                Stellar Testnet and local zero-secret demonstration built for Protocol 28 &amp; 30
-                evaluation. Aligns with SDF&apos;s official{' '}
-                <code className="font-mono text-[rgba(235,235,245,0.82)]">stellar-post-quantum</code>{' '}
-                skill: hybrid AND enforcement on Tier 0, pure ML-DSA-65/87 on Tier 2. Network-level{' '}
-                <code className="font-mono text-[rgba(235,235,245,0.82)]">feePayer</code> envelopes
-                remain Ed25519 until Stellar Stage 2 (Q1 2027). Not audited for mainnet custody.
-              </p>
-            </div>
-
-            {/* Navigation */}
-            <div className="md:col-span-2">
-              <div className="text-xs font-semibold text-white">
-                Navigate
-              </div>
-              <ul className="mt-3 space-y-2.5 text-[13px] text-muted">
-                <li>
-                  <a href="#architecture" className="transition-colors hover:text-white">
-                    How it works
-                  </a>
-                </li>
-                <li>
-                  <a href="#primitives" className="transition-colors hover:text-white">
-                    Protocol
-                  </a>
-                </li>
-                <li>
-                  <a href="#proofs" className="transition-colors hover:text-white">
-                    Proofs
-                  </a>
-                </li>
-                <li>
-                  <a href="#sdk" className="transition-colors hover:text-white">
-                    SDK &amp; MCP
-                  </a>
-                </li>
-                <li>
-                  <Link href="/owner" className="transition-colors hover:text-white">
-                    Owner page
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Standards */}
-            <div className="md:col-span-2">
-              <div className="text-xs font-semibold text-white">
-                Standards
-              </div>
-              <ul className="mt-3 space-y-2.5 text-[13px] text-muted">
-                <li>CAP-84 · Muxed W...</li>
-                <li>CAP-85 · Fleet Upgrade</li>
-                <li>CAP-87 · FIPS 204</li>
-                <li>CAP-88 · Cooldown</li>
-              </ul>
-            </div>
-
-            {/* Action */}
-            <div className="flex flex-col items-start md:col-span-3 md:items-end">
-              <Link
-                href="/app"
-                className="veto-btn px-5 py-3 text-[13px]"
-              >
-                Launch app
-                <ArrowRight size={14} weight="bold" />
-              </Link>
-              <div className="mt-3 text-xs text-muted">
-                Stellar Hacks: Full Orbit 2026
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-10 flex flex-col items-center justify-between gap-2 pb-2 text-xs text-muted sm:flex-row">
-            <span className="font-mono">Veto402 · Open Evaluation Build</span>
-            <span className="font-mono">Zero-Secret Local Mode · P28 &amp; P30 Ready</span>
-          </div>
-        </div>
-
-        {/* Oversized gradient-masked wordmark (Aceternity Footer With Big Text) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none relative mt-2 flex select-none justify-center overflow-hidden"
-        >
-          <div
-            className="bg-gradient-to-b from-white/[0.14] via-white/[0.04] to-transparent bg-clip-text veto-display text-[clamp(3.5rem,16vw,14rem)] leading-[0.82] text-transparent"
-          >
-            VETO402
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

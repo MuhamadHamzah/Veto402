@@ -137,3 +137,26 @@ export interface GuardCheckResponse {
   coSignature?: string;
   sigDataHex?: string;
 }
+
+/** The two wallets of the attack demo. They differ only in the rule for the agent. */
+export type WalletKind = 'ordinary' | 'protected';
+
+export interface DemoWallet {
+  address: string;
+  balance: string;
+}
+
+/** What is left in the wallet after a theft, and how the theft went. */
+export interface WalletTheft extends DemoWallet {
+  thief: string;
+  amount: string;
+  explorerUrl: string;
+  /** Why the wallet refused. Missing if the thief got the money. */
+  refusal?: string;
+}
+
+export interface GuardAnswer {
+  label: string;
+  allowed: boolean;
+  latencyMs: number;
+}

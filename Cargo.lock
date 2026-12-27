@@ -2312,6 +2312,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "veto-policy"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "ml-dsa",
+ "sha2",
+ "soroban-sdk",
+ "veto-mldsa-verifier",
+ "veto-types",
+]
+
+[[package]]
 name = "veto-types"
 version = "0.1.0"
 dependencies = [

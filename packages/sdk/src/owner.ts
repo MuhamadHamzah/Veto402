@@ -56,9 +56,7 @@ const USDC = new Asset('USDC', 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH
 const ASSET_LIMIT_DOMAIN = 'veto402:asset-limit:v1';
 
 function bytes(value: Uint8Array | string): xdr.ScVal {
-  return xdr.ScVal.scvBytes(
-    Buffer.from(typeof value === 'string' ? new TextEncoder().encode(value) : value)
-  );
+  return xdr.ScVal.scvBytes(typeof value === 'string' ? new TextEncoder().encode(value) : value);
 }
 
 /**

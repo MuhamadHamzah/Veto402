@@ -1,6 +1,6 @@
 # @veto402/sdk
 
-TypeScript SDK for [Veto402](https://github.com/MuhamadHamzah/Veto402), a payment firewall for AI agents on Stellar. It checks `x402` and `MPP` payment requests with a local AI model and pays from a smart vault that enforces spending limits on-chain.
+TypeScript SDK for [Veto402](https://github.com/MuhamadHamzah/Veto402), a payment firewall for AI agents on Stellar. It checks `x402` and `MPP` payment requests with a local AI model, and pays from an OpenZeppelin smart account or a Veto402 vault that enforces your limits on-chain.
 
 > Stellar Testnet only. The contracts have not had a third-party security audit.
 
@@ -24,7 +24,41 @@ console.log(result.settledOnChain, result.explorerUrl);
 
 The vault is funded by Friendbot and deployed on the first payment, which can take up to 40 seconds. All of its keys come from `seed`: the same seed always opens the same vault, so use a long random value and keep it secret. By default the vault may only pay the Veto402 demo merchant, up to 1 XLM per payment and 5 XLM per 24 hours. Pass `policy` to change that.
 
-## Keep the owner key away from the agent
+## Pay from an OpenZeppelin smart account
+
+An account that already exists needs one new rule, for example a passkey wallet made with Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit). Under this rule the agent pays only together with the AI guard, only approved merchants, and only within the limits.
+
+```ts
+// Where the agent runs
+import { VetoX402Client, openAgentAccount } from '@veto402/sdk';
+
+const account = openAgentAccount({ contractId: 'C...', seed: process.env.AGENT_SEED! });
+const agentPublicKey = account.agentKeypair.publicKey();
+const guardPublicKey = Buffer.from(account.riskCommitment).toString('hex');
+
+const client = new VetoX402Client({ smartAccount: account }); // can pay once the rule exists
+```
+
+```ts
+// In the owner's wallet, with both public keys
+import { guardRule } from '@veto402/sdk/smart-account';
+
+const { contextType, name, signers, policies } = guardRule({
+  agentPublicKey,
+  guardPublicKey,
+  limits: { merchants: ['G...'], perTxCap: '10000000', dailyCap: '50000000' }, // 1 and 5 XLM
+});
+const tx = await kit.rules.add(contextType, name, signers, policies);
+await kit.signAndSubmitAdmin(tx); // the owner confirms with a passkey
+```
+
+- The client refuses to pay while another rule lets the agent pay without the guard. `readAgentAccess(account)` shows both kinds of rules.
+- `merchants: 'any'` allows every merchant. Only the limits then cap a loss if the AI is fooled.
+- The rule is for one asset, XLM by default. Add another rule with `asset` for USDC.
+- Facilitators such as x402.org accept these payments, because the policy emits no event. They refuse OpenZeppelin's own spending limit.
+- `@veto402/sdk/smart-account` also runs in the browser. Accounts of version 0.7 and 0.8 are supported.
+
+## Keep the owner key of a vault away from the agent
 
 `openTestnetVault` derives every key from one seed, including the owner's. For a real agent, use a separate owner key:
 
@@ -49,8 +83,9 @@ Without `testnetVault` or your own signer, the client completes the HTTP exchang
 |---|---|
 | `VetoX402Client` | Pays `x402` v2 and `MPP` endpoints after the AI check passes |
 | `VetoGuardClient` | Runs the bundled VetoGuard model locally, without an API key |
+| `openAgentAccount`, `guardRule` | Agent and owner side of an OpenZeppelin smart account |
 | `openAgentVault`, `VaultOwner` | Agent and owner side of a vault with separate keys |
-| `createGuardService` | Runs the guard on another machine, so that the agent's machine cannot co-sign for itself. Pass its URL and key to `openAgentVault` as `guard` |
+| `createGuardService` | Runs the guard on another machine, so that the agent's machine cannot co-sign for itself. Pass its URL and key as `guard` to `openAgentVault` or `openAgentAccount` |
 | `openTestnetVault`, `readTestnetVault` | Open a vault with all keys from one seed, or read any Veto402 vault from the ledger |
 | `submitEscalation`, `submitSubBudgetConfig`, `submitFleetDeploy`, `submitKillSwitch` and related functions | Human approval, sub-budgets, fleet upgrades and lockdown |
 | `MldsaSigner` | ML-DSA-44/65/87 keys and signatures (FIPS 204) |
