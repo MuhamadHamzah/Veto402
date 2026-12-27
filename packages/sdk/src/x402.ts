@@ -10,7 +10,12 @@ import { VetoGuardClient, type CheckRiskResult } from './guard.js';
 import { requestCoSignature } from './guard-service.js';
 import type { MldsaSigner } from './mldsa.js';
 import type { GuardedCoSigner, PayingAccount, PaymentOptions } from './payment.js';
-import { prepareAccountPayment, readAgentAccess } from './smart-account.js';
+import {
+  prepareAccountPayment,
+  readAgentAccess,
+  ruleAllows,
+  type AccountRule,
+} from './smart-account.js';
 import {
   TestnetError,
   XLM_SAC,
@@ -19,6 +24,7 @@ import {
   parseTransferEnvelope,
   prepareVaultPayment,
   readConfirmedTransfer,
+  readTokenBalance,
   withVaultLock,
   type AgentVault,
 } from './testnet.js';
@@ -463,6 +469,14 @@ async function tryParseJsonBody(res: Response): Promise<unknown> {
   }
 }
 
+/** The options that `holder` has enough money for. */
+async function affordable(holder: string, options: X402AcceptOption[]): Promise<X402AcceptOption[]> {
+  const balances = await Promise.all(
+    options.map(({ asset }) => readTokenBalance(holder, asset).catch(() => 0))
+  );
+  return options.filter(({ amount }, i) => BigInt(balances[i]!) >= BigInt(amount));
+}
+
 /** Why a merchant refused a payment: from its new challenge, or else from the body it answered. */
 function refusalReason(res: Response, body: unknown): string | undefined {
   const header = res.headers.get('payment-required');
@@ -549,7 +563,10 @@ export class VetoX402Client {
   private async readChallenge(header: string): Promise<PaymentRequiredV2> {
     const offered = decodeBase64Json<PaymentRequiredV2>(header);
     const payable = (Array.isArray(offered?.accepts) ? offered.accepts : []).filter(
-      (option) => option?.scheme === 'exact' && this.allowedNetworks.includes(option.network)
+      (option) =>
+        option?.scheme === 'exact' &&
+        this.allowedNetworks.includes(option.network) &&
+        /^\d+$/.test(option.amount)
     );
     const account = this.payingAccount;
     if (!payable[0] || (!account && payable[0] === offered.accepts[0])) {
@@ -559,14 +576,21 @@ export class VetoX402Client {
     return this.parsePaymentRequired(encodeBase64Json({ ...offered, accepts: [choice] }));
   }
 
-  /** XLM if the owner allows it. A vault needs no extra permission for XLM. */
+  /** What the owner allows already, or else the best option to ask them for. XLM comes first. */
   private async chooseOption(account: PayingAccount, options: X402AcceptOption[]) {
-    let allowed = options;
-    if (account === this.config.smartAccount && options.length > 1) {
-      const { guarded } = await readAgentAccess(account);
-      allowed = options.filter(({ asset }) => guarded.some(({ contract }) => contract === asset));
-    }
-    return allowed.find(({ asset }) => asset === XLM_SAC) ?? allowed[0];
+    const best = (some: X402AcceptOption[]) =>
+      some.find(({ asset }) => asset === XLM_SAC) ?? some[0];
+    // A vault needs no extra permission for XLM.
+    if (account !== this.config.smartAccount || options.length === 1) return best(options);
+    const { guarded } = await readAgentAccess(account);
+    const matching = (test: (rule: AccountRule, option: X402AcceptOption) => boolean) =>
+      best(options.filter((option) => guarded.some((rule) => test(rule, option))));
+    return (
+      matching(ruleAllows) ??
+      matching((rule, { asset }) => rule.contract === asset) ??
+      best(await affordable(account.contractId, options)) ??
+      best(options)
+    );
   }
 
   private async signPayment(

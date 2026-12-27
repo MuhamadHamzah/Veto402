@@ -2,28 +2,17 @@
  * The owner's side of a vault. Runs in browsers and in Node, on a device the agent cannot reach:
  * the owner key never has to exist on the agent's machine.
  */
-import {
-  Address,
-  Asset,
-  BASE_FEE,
-  Keypair,
-  Networks,
-  Operation,
-  TransactionBuilder,
-  hash,
-  scvSortedMap,
-  xdr,
-} from '@stellar/stellar-sdk';
-import { DOMAIN_CONTEXTS, STELLAR_IDENTIFIERS } from './constants.js';
+import { Address, Keypair, Networks, Operation, hash, scvSortedMap, xdr } from '@stellar/stellar-sdk';
+import { DOMAIN_CONTEXTS } from './constants.js';
 import {
   TestnetError,
   XLM_SAC,
   addr,
   fundWithFriendbot,
   i128,
-  loadAccount,
   policyScVal,
   readTestnetVault,
+  sendTestUsdc,
   server,
   simulateAndSign,
   submitAndConfirm,
@@ -38,6 +27,7 @@ import { MldsaSigner } from './mldsa.js';
 export {
   DEMO_MERCHANT,
   TestnetError,
+  USDC_SAC,
   XLM_SAC,
   explorerTxUrl,
   readAssetLimit,
@@ -48,10 +38,6 @@ export {
   type TestnetVaultPolicy,
   type TestnetVaultSnapshot,
 } from './ledger.js';
-
-/** Testnet USDC, issued by Circle. */
-export const USDC_SAC = STELLAR_IDENTIFIERS.TESTNET_USDC_SAC;
-const USDC = new Asset('USDC', 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5');
 
 const ASSET_LIMIT_DOMAIN = 'veto402:asset-limit:v1';
 
@@ -186,42 +172,9 @@ export class VaultOwner {
     );
   }
 
-  /**
-   * Buys Testnet USDC with free Testnet XLM on Stellar's exchange and sends it to the vault.
-   * Returns the transaction that reached the vault.
-   */
+  /** Buys Testnet USDC with free Testnet XLM and sends it to the vault. */
   async sendTestUsdc(contractId: string, amount: string): Promise<SubmittedTx> {
-    const payer = await this.getFeePayer();
-    const account = await loadAccount(server(), payer.publicKey());
-    const buy = new TransactionBuilder(account, {
-      fee: String(Number(BASE_FEE) * 100),
-      networkPassphrase: Networks.TESTNET,
-    })
-      .addOperation(Operation.changeTrust({ asset: USDC }))
-      .addOperation(
-        Operation.pathPaymentStrictReceive({
-          sendAsset: Asset.native(),
-          sendMax: '2000',
-          destination: payer.publicKey(),
-          destAsset: USDC,
-          destAmount: amount,
-        })
-      )
-      .setTimeout(60)
-      .build();
-    buy.sign(payer);
-    await submitAndConfirm(buy.toXDR());
-    const units = BigInt(Math.round(Number(amount) * 1e7));
-    const transfer = await simulateAndSign(
-      server(),
-      payer,
-      Operation.invokeContractFunction({
-        contract: USDC_SAC,
-        function: 'transfer',
-        args: [addr(payer.publicKey()), addr(contractId), i128(units)],
-      })
-    );
-    return submitAndConfirm(transfer.toXDR());
+    return sendTestUsdc(await this.getFeePayer(), contractId, amount);
   }
 
   /**

@@ -1,6 +1,6 @@
 {
   "name": "veto402-mcp",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Veto402 Model Context Protocol (MCP) stdio server exposing policy, VetoGuard-ONNX risk check, and x402 payment tools",
   "license": "MIT",
   "repository": {
@@ -34,6 +34,9 @@
   "types": "./dist/index.d.ts",
   "bin": {
     "veto402-mcp": "./dist/index.js"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

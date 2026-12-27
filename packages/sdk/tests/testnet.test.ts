@@ -183,6 +183,15 @@ describe('RPC failover', () => {
         }),
     ],
     [
+      'has lost its connection to the network',
+      () =>
+        Response.json({
+          jsonrpc: '2.0',
+          id: 1,
+          error: { code: -32603, message: 'could not query captive core: http request failed' },
+        }),
+    ],
+    [
       'cannot be reached',
       () => {
         throw new TypeError('fetch failed');

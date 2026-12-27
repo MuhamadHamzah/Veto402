@@ -1,12 +1,10 @@
-import type { NextConfig } from 'next';
 import { resolve } from 'node:path';
 
-const repoRoot = resolve(
-  typeof __dirname !== 'undefined' ? __dirname : process.cwd(),
-  '../..'
-);
+const repoRoot = resolve(import.meta.dirname, '../..');
 
-const nextConfig: NextConfig = {
+// Not a TypeScript file: with one, Next.js breaks `require` of ES modules on Node.js 22.12.
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   devIndicators: false,
   serverExternalPackages: ['onnxruntime-node', '@veto402/sdk'],
   outputFileTracingRoot: repoRoot,
@@ -22,6 +20,13 @@ const nextConfig: NextConfig = {
     ),
   },
   reactStrictMode: true,
+  // Otherwise another site could show these pages in a frame and trick the owner into a click.
+  headers: async () => [
+    {
+      source: '/:page(wallet|owner)',
+      headers: [{ key: 'Content-Security-Policy', value: "frame-ancestors 'none'" }],
+    },
+  ],
 };
 
 export default nextConfig;

@@ -146,13 +146,21 @@ export interface DemoWallet {
   balance: string;
 }
 
-/** What is left in the wallet after a theft, and how the theft went. */
-export interface WalletTheft extends DemoWallet {
-  thief: string;
+/** How a payment went that an agent on our server tried to make. */
+export interface PaymentAttempt {
+  payTo: string;
   amount: string;
-  explorerUrl: string;
-  /** Why the wallet refused. Missing if the thief got the money. */
+  /** Missing if the wallet refused before anything was sent. */
+  explorerUrl?: string;
+  /** Why the wallet refused. Missing if it paid. */
   refusal?: string;
+  /** What the AI guard said about the payment request. Missing for a theft, which skips it. */
+  guard?: GuardAnswer;
+}
+
+/** What is left in the wallet after a theft, and how the theft went. */
+export interface WalletTheft extends DemoWallet, PaymentAttempt {
+  explorerUrl: string;
 }
 
 export interface GuardAnswer {

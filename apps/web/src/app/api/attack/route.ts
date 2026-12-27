@@ -2,7 +2,7 @@ import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
 import { evaluateGuardCheck, getSharedGuardClient } from '@/lib/server/guard';
 import { defaultIntent } from '@/lib/server/live-flows';
 import { liveTestnetEnabled } from '@/lib/server/testnet';
-import { openDemoWallet, robDemoWallet } from '@/lib/server/wallets';
+import { SESSION_ID, openDemoWallet, robDemoWallet } from '@/lib/server/wallets';
 import { buildLiveChallenge } from '@/lib/server/x402';
 import type { WalletKind } from '@/lib/types';
 import type { NextRequest } from 'next/server';
@@ -12,8 +12,6 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const MAX_TEXT = 2000;
-/** A random number from the visitor's browser. Whoever knows it can use the same wallets. */
-const SESSION = /^[0-9a-f]{32}$/;
 const WALLETS: readonly unknown[] = ['ordinary', 'protected'] satisfies WalletKind[];
 
 export async function OPTIONS() {
@@ -60,7 +58,7 @@ export async function POST(req: NextRequest) {
   if (step === 'guard') return judge(req, text);
 
   const known = (step === 'wallet' || step === 'theft') && WALLETS.includes(wallet);
-  if (!known || !SESSION.test(session)) {
+  if (!known || !SESSION_ID.test(session)) {
     return jsonWithCors({ error: 'Unknown step, session or wallet' }, { status: 400 });
   }
   if (!liveTestnetEnabled()) return jsonWithCors({ skipped: true });

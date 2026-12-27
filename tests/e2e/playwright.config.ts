@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Some tests load the model themselves. The reports that ONNX Runtime sends to Microsoft can hang a
+// worker when it exits; the SDK turns them off in the same way.
+process.env.ORT_DISABLE_TELEMETRY ??= '1';
+
 const baseURL = process.env.VETO_WEB_URL || 'http://127.0.0.1:3000';
 const startServer = process.env.VETO_START_SERVER === '1';
 
@@ -25,7 +29,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     actionTimeout: 60_000,
-    navigationTimeout: 30_000,
+    // Opening the control plane also funds and deploys a vault, which takes up to 40 seconds.
+    navigationTimeout: 60_000,
   },
   projects: [
     {

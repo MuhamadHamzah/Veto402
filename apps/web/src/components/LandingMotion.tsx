@@ -125,7 +125,7 @@ export function SiteHeader() {
           >
             GitHub
           </a>
-          <Link href="/app" className="veto-btn px-4 py-2 text-[13px]">
+          <Link href="/wallet" className="veto-btn px-4 py-2 text-[13px]">
             Launch app
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>

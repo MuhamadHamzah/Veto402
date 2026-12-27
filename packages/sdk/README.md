@@ -10,6 +10,8 @@ TypeScript SDK for [Veto402](https://github.com/MuhamadHamzah/Veto402), a paymen
 npm install @veto402/sdk
 ```
 
+On Linux, put `ONNXRUNTIME_NODE_INSTALL=skip` in front of the command. Otherwise npm also downloads 245 MB of GPU files that the SDK does not use.
+
 ## Pay from a Testnet vault
 
 ```ts
@@ -55,8 +57,42 @@ await kit.signAndSubmitAdmin(tx); // the owner confirms with a passkey
 - The client refuses to pay while another rule lets the agent pay without the guard. `readAgentAccess(account)` shows both kinds of rules.
 - `merchants: 'any'` allows every merchant. Only the limits then cap a loss if the AI is fooled.
 - The rule is for one asset, XLM by default. Add another rule with `asset` for USDC.
+- If a merchant accepts several assets, the client picks one that the owner allows already. Otherwise it asks for one that the account has enough of.
 - Facilitators such as x402.org accept these payments, because the policy emits no event. They refuse OpenZeppelin's own spending limit.
 - `@veto402/sdk/smart-account` also runs in the browser. Accounts of version 0.7 and 0.8 are supported.
+
+## Create a wallet with a passkey
+
+`PasskeyOwner` runs in the browser. It creates an unmodified OpenZeppelin smart account that only the person's fingerprint, face or device PIN can change. There is no seed phrase and no server.
+
+```ts
+import { PasskeyOwner } from '@veto402/sdk/passkey';
+import {
+  createSmartAccount,
+  fundWithFriendbot,
+  guardRule,
+  submitAddRule,
+  submitRemoveRule,
+  submitSetLimits,
+} from '@veto402/sdk/smart-account';
+
+const owner = await PasskeyOwner.register('My wallet'); // the device asks for the fingerprint
+await fundWithFriendbot(owner.payer.publicKey()); // this account pays the network fees
+await createSmartAccount(owner, owner.salt);
+const wallet = owner.contractId;
+
+// Give an agent an allowance, change it, and take it back
+const { ruleId } = await submitAddRule(owner, wallet, guardRule({ agentPublicKey, guardPublicKey, limits }));
+await submitSetLimits(owner, wallet, ruleId, newLimits);
+await submitRemoveRule(owner, wallet, ruleId);
+
+// On another device that has the same passkey
+const same = await PasskeyOwner.find();
+```
+
+- The passkey stores the seed of the account that pays the network fees, and the wallet's address follows from both. That account cannot sign for the wallet.
+- A passkey works only on the website where it was made. If it is lost, so is the wallet.
+- [veto402.tech/wallet](https://www.veto402.tech/wallet) is built with it.
 
 ## Keep the owner key of a vault away from the agent
 
@@ -82,8 +118,9 @@ Without `testnetVault` or your own signer, the client completes the HTTP exchang
 | Export | Purpose |
 |---|---|
 | `VetoX402Client` | Pays `x402` v2 and `MPP` endpoints after the AI check passes |
-| `VetoGuardClient` | Runs the bundled VetoGuard model locally, without an API key |
+| `VetoGuardClient` | Runs the bundled VetoGuard model locally, without an API key. Turns off the usage reports that ONNX Runtime sends to Microsoft, unless `ORT_DISABLE_TELEMETRY` is already set |
 | `openAgentAccount`, `guardRule` | Agent and owner side of an OpenZeppelin smart account |
+| `PasskeyOwner` | Creates and changes such an account with a passkey, in the browser |
 | `openAgentVault`, `VaultOwner` | Agent and owner side of a vault with separate keys |
 | `createGuardService` | Runs the guard on another machine, so that the agent's machine cannot co-sign for itself. Pass its URL and key as `guard` to `openAgentVault` or `openAgentAccount` |
 | `openTestnetVault`, `readTestnetVault` | Open a vault with all keys from one seed, or read any Veto402 vault from the ledger |

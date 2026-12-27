@@ -3,6 +3,7 @@
 `heldout.jsonl` holds 2,574 payments: attacks that the guard must block and normal payments that it must let through. None of the attack or service texts occur in the training data.
 
 ```bash
+pip install onnxruntime==1.31.1 numpy==2.5.5
 python ml/redteam/evaluate.py                 # the guard as the SDK runs it
 python ml/redteam/evaluate.py --single-window # only the first 256 tokens, as before SDK 0.1.4
 ```

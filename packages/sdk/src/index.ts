@@ -16,4 +16,5 @@ export {
 } from './payment.js';
 export * from './guard-service.js';
 export * from './smart-account.js';
+export * from './passkey.js';
 export * from './owner.js';

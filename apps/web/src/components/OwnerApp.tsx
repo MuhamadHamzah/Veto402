@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import type * as OwnerSdk from '@veto402/sdk/owner';
 import type {
@@ -9,61 +9,27 @@ import type {
   TestnetVaultSnapshot,
   VaultOwner,
 } from '@veto402/sdk/owner';
-import { shortAddress } from '@/lib/format';
+import { parseLimits, reason, shortAddress, toDecimal } from '@/lib/format';
+import { mcpConfig } from '@/lib/mcp-config';
+import {
+  allowsPayment,
+  raiseLimits,
+  readPaymentRequest,
+  type PaymentRequest,
+  type SpendingLimits,
+} from '@/lib/payment-request';
+import { CopyButton, LimitFields, Panel, inputClass, quietButton } from './ui';
 
 type Sdk = typeof OwnerSdk;
 
 const KEY_STORAGE = 'veto402:owner-key';
 const VAULT_STORAGE = 'veto402:owner-vault';
-const UNIT = 10_000_000n;
 
 interface VaultView extends TestnetVaultSnapshot {
   usdcLimit: TestnetAssetLimit | null;
   xlmBalance: string;
   usdcBalance: string;
 }
-
-/** A payment the vault refused, passed on by the agent in the page address. */
-interface PaymentRequest {
-  merchant: string;
-  asset: string;
-  amount: string;
-  site: string;
-}
-
-function toDecimal(units: string | bigint): string {
-  const value = BigInt(units);
-  const fraction = (value % UNIT).toString().padStart(7, '0').replace(/0+$/, '');
-  return `${value / UNIT}${fraction && `.${fraction}`}`;
-}
-
-function toUnits(text: string): bigint {
-  const match = /^(\d{1,12})(?:\.(\d{1,7}))?$/.exec(text.trim());
-  if (!match) throw new Error('Enter an amount such as 1 or 0.25');
-  return BigInt(match[1]!) * UNIT + BigInt((match[2] ?? '').padEnd(7, '0'));
-}
-
-function readRequest(params: URLSearchParams): PaymentRequest | null {
-  const merchant = params.get('merchant');
-  const asset = params.get('asset');
-  const amount = params.get('amount');
-  if (!merchant || !asset || !amount || !/^\d{1,18}$/.test(amount)) return null;
-  return { merchant, asset, amount, site: params.get('site') ?? '' };
-}
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rounded-[6px] border border-line bg-panel p-4 sm:p-5">
-      <h2 className="text-[15px] font-semibold text-white">{title}</h2>
-      <div className="mt-3 space-y-3 text-[13px] leading-relaxed text-muted">{children}</div>
-    </section>
-  );
-}
-
-const inputClass =
-  'mt-1 w-full rounded border border-line bg-canvas px-2.5 py-2 font-mono text-xs text-silver focus:border-emerald/60 focus:outline-none';
-const quietButton =
-  'rounded-[4px] border border-line px-3 py-2 text-xs text-silver transition-colors hover:border-white/30 hover:text-white disabled:opacity-50';
 
 function LimitForm({
   asset,
@@ -86,37 +52,18 @@ function LimitForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     try {
-      const perTxCap = toUnits(values.perTx);
-      const dailyCap = toUnits(values.daily);
-      if (dailyCap < perTxCap) throw new Error('The daily limit must be at least the payment limit');
+      const { perTxCap, dailyCap } = parseLimits(values);
       setProblem('');
-      onSubmit(perTxCap.toString(), dailyCap.toString());
+      onSubmit(perTxCap, dailyCap);
     } catch (err) {
-      setProblem(err instanceof Error ? err.message : String(err));
+      setProblem(reason(err));
     }
   };
 
   return (
     <form onSubmit={submit}>
       <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-        <label className="block text-xs">
-          {asset} per payment
-          <input
-            className={inputClass}
-            inputMode="decimal"
-            value={values.perTx}
-            onChange={(e) => setValues({ ...values, perTx: e.target.value })}
-          />
-        </label>
-        <label className="block text-xs">
-          {asset} per 24 hours
-          <input
-            className={inputClass}
-            inputMode="decimal"
-            value={values.daily}
-            onChange={(e) => setValues({ ...values, daily: e.target.value })}
-          />
-        </label>
+        <LimitFields asset={asset} value={values} onChange={setValues} />
         <button type="submit" disabled={disabled} className={quietButton}>
           {submitLabel}
         </button>
@@ -140,7 +87,6 @@ export function OwnerApp() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ text: string; url?: string } | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const loadVault = useCallback(async (lib: Sdk, key: VaultOwner, contractId: string) => {
     const snapshot = await key.readOwnVault(contractId);
@@ -161,7 +107,7 @@ export function OwnerApp() {
     try {
       setDone(await work());
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(reason(err));
     } finally {
       setBusy('');
     }
@@ -172,7 +118,7 @@ export function OwnerApp() {
       const lib = await import('@veto402/sdk/owner');
       setSdk(lib);
       const params = new URLSearchParams(window.location.search);
-      setRequest(readRequest(params));
+      setRequest(readPaymentRequest(params));
       const contractId = params.get('vault') ?? localStorage.getItem(VAULT_STORAGE) ?? '';
       setVaultInput(contractId);
       const saved = localStorage.getItem(KEY_STORAGE);
@@ -185,7 +131,7 @@ export function OwnerApp() {
           return null;
         });
       }
-    })().catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+    })().catch((err: unknown) => setError(reason(err)));
   }, [loadVault, run]);
 
   if (!sdk) {
@@ -222,33 +168,20 @@ export function OwnerApp() {
       return { text, url: sdk.explorerTxUrl(tx.txHash) };
     });
 
-  const config =
-    owner &&
-    JSON.stringify(
-      {
-        mcpServers: {
-          veto402: {
-            command: 'npx',
-            args: ['-y', 'veto402-mcp'],
-            env: { VETO402_OWNER_KEY: owner.publicKey },
-          },
-        },
-      },
-      null,
-      2
-    );
+  const config = owner && mcpConfig({ VETO402_OWNER_KEY: owner.publicKey });
 
   const symbol = (asset: string) =>
     asset === sdk.XLM_SAC ? 'XLM' : asset === sdk.USDC_SAC ? 'USDC' : '';
   const requestSymbol = request ? symbol(request.asset) : '';
-  const requestLimit =
-    vault && requestSymbol === 'XLM' ? vault.policy : requestSymbol ? vault?.usdcLimit : undefined;
+  const requestLimit: SpendingLimits | undefined =
+    vault && requestSymbol === 'XLM'
+      ? { ...vault.policy, spentInWindow: vault.spentInWindow }
+      : ((requestSymbol && vault?.usdcLimit) || undefined);
+  const raised = request && raiseLimits(requestLimit, request.amount);
   const requestMerchantOk = Boolean(
     request && vault?.policy.allowlist.includes(request.merchant)
   );
-  const requestLimitOk = Boolean(
-    request && requestLimit && BigInt(requestLimit.perTxCap) >= BigInt(request.amount)
-  );
+  const requestLimitOk = Boolean(request && allowsPayment(requestLimit, request.amount));
 
   const approveRequest = (perTxCap: string, dailyCap: string) =>
     change(
@@ -268,11 +201,6 @@ export function OwnerApp() {
         return requestMerchantOk ? tx : owner!.addMerchant(id, request!.merchant);
       }
     );
-
-  const atLeast = (current: string | undefined, fallback: bigint) => {
-    const value = BigInt(current ?? 0);
-    return toDecimal(value > fallback ? value : fallback);
-  };
 
   return (
     <div className="min-h-screen">
@@ -331,7 +259,7 @@ export function OwnerApp() {
                   adoptKey(sdk.VaultOwner.fromSeed(restoreText), false);
                   setRestoreText('');
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : String(err));
+                  setError(reason(err));
                 }
               }}
             >
@@ -371,18 +299,7 @@ export function OwnerApp() {
               <pre className="overflow-x-auto rounded border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-silver">
                 {config}
               </pre>
-              <button
-                type="button"
-                className={quietButton}
-                onClick={() => {
-                  void navigator.clipboard.writeText(config!).then(() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 2500);
-                  });
-                }}
-              >
-                {copied ? 'Copied' : 'Copy configuration'}
-              </button>
+              <CopyButton text={config!}>Copy configuration</CopyButton>
             </Panel>
             <Panel title="3. Open your vault">
               <p>
@@ -416,7 +333,7 @@ export function OwnerApp() {
           </>
         )}
 
-        {owner && vault && request && !vault.quantumLockdown && !(requestMerchantOk && requestLimitOk) && (
+        {owner && vault && request && raised && !vault.quantumLockdown && !(requestMerchantOk && requestLimitOk) && (
           <section className="rounded-[6px] border border-[#ff9f0a]/50 bg-[#ff9f0a]/[0.06] p-4 text-[13px] text-muted sm:p-5">
             <h2 className="text-[15px] font-semibold text-white">Your agent asks for approval</h2>
             <p className="mt-2 leading-relaxed">
@@ -436,10 +353,10 @@ export function OwnerApp() {
             {requestSymbol ? (
               <div className="mt-4">
                 <LimitForm
-                  key={`${requestLimit?.perTxCap}-${requestLimit?.dailyCap}`}
+                  key={`${raised.perTxCap}-${raised.dailyCap}`}
                   asset={requestSymbol}
-                  perTx={atLeast(requestLimit?.perTxCap, BigInt(request.amount))}
-                  daily={atLeast(requestLimit?.dailyCap, BigInt(request.amount) * 10n)}
+                  perTx={toDecimal(raised.perTxCap)}
+                  daily={toDecimal(raised.dailyCap)}
                   disabled={Boolean(busy)}
                   submitLabel="Approve merchant and limits"
                   onSubmit={(perTxCap, dailyCap) => void approveRequest(perTxCap, dailyCap)}
@@ -625,7 +542,7 @@ export function OwnerApp() {
                               .triggerKillSwitch(vault.contractId, target, sdk.USDC_SAC)
                               .catch((err: unknown) => {
                                 throw new Error(
-                                  `The vault is frozen and its XLM was sent, but its USDC was not: ${err instanceof Error ? err.message : String(err)}`
+                                  `The vault is frozen and its XLM was sent, but its USDC was not: ${reason(err)}`
                                 );
                               });
                           }

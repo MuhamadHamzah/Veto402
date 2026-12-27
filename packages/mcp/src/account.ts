@@ -72,12 +72,30 @@ function agentKeys(account: PayingAccount) {
   };
 }
 
-function ownerPageUrl(vault: string, params: Record<string, string> = {}): string {
-  const url = new URL(OWNER_PAGE);
-  url.searchParams.set('vault', vault);
+function withParams(page: string | URL, params: Record<string, string>): string {
+  const url = new URL(page);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   return url.toString();
 }
+
+/** Where the owner of a vault can change it. `payment` is what the agent asks them to allow. */
+function vaultPageUrl(vault: string, payment: Record<string, string> = {}): string {
+  return withParams(OWNER_PAGE, { vault, ...payment });
+}
+
+/** The same for a smart account. It works for the accounts that were made on that page. */
+function walletPageUrl(account: PayingAccount, payment: Record<string, string> = {}): string {
+  const { agentPublicKey, guardPublicKey } = agentKeys(account);
+  return withParams(new URL('/wallet', OWNER_PAGE), {
+    wallet: account.contractId,
+    agent: agentPublicKey,
+    guard: guardPublicKey,
+    ...payment,
+  });
+}
+
+const IN_THEIR_WALLET =
+  'Ask them to open the page below and to confirm with their passkey, then try again. If the account was not made on that page, they need their own wallet for it:';
 
 /** What the owner has to do before a payment that the account refused can go through. */
 export function ownerAction(err: unknown, site: string): Record<string, unknown> {
@@ -88,11 +106,19 @@ export function ownerAction(err: unknown, site: string): Record<string, unknown>
   const { kind, account } = getPayer();
   const missingRule = err instanceof RuleError;
   if (!missingRule && !limits.some((code) => code === err.contractCode)) return {};
+  const payment = {
+    merchant: err.payment.payTo,
+    asset: err.payment.asset,
+    amount: err.payment.amount,
+    site: new URL(site).host,
+  };
   if (kind === 'smart account') {
+    const elsewhere = missingRule
+      ? 'guardRule() in @veto402/sdk/smart-account creates the rule for this agent from the two public keys below.'
+      : `they can call set_limits on the policy ${TESTNET_POLICY_ID}.`;
     return {
-      ownerAction: missingRule
-        ? 'Only the owner of this smart account can change this, in their wallet. guardRule() in @veto402/sdk/smart-account creates the rule for this agent from the two public keys below.'
-        : `Only the owner of this smart account can allow this payment. In their wallet, they can call set_limits on the policy ${TESTNET_POLICY_ID}.`,
+      ownerAction: `Only the owner of this smart account can allow this payment. ${IN_THEIR_WALLET} ${elsewhere}`,
+      ownerUrl: walletPageUrl(account, payment),
       account: account.contractId,
       ...agentKeys(account),
       payment: err.payment,
@@ -106,12 +132,7 @@ export function ownerAction(err: unknown, site: string): Record<string, unknown>
   return {
     ownerAction:
       'Only the owner of this vault can allow this payment. Ask them to review it on the page below, then try again.',
-    ownerUrl: ownerPageUrl(account.contractId, {
-      merchant: err.payment.payTo,
-      asset: err.payment.asset,
-      amount: err.payment.amount,
-      site: new URL(site).host,
-    }),
+    ownerUrl: vaultPageUrl(account.contractId, payment),
   };
 }
 
@@ -123,7 +144,7 @@ export async function describeSmartAccount(
   const problem = unguarded[0]
     ? `Rule ${unguarded[0].id} lets this agent pay without the AI guard. This server does not pay until the owner has removed it.`
     : guarded.length === 0
-      ? 'The owner has not added a rule for this agent yet. guardRule() in @veto402/sdk/smart-account creates it from the two public keys below.'
+      ? `The owner has not let this agent pay yet. ${IN_THEIR_WALLET} guardRule() in @veto402/sdk/smart-account creates the rule from the two public keys below.`
       : undefined;
   return {
     accountAddress: account.contractId,
@@ -137,6 +158,7 @@ export async function describeSmartAccount(
       ...(validUntil && { validUntilLedger: validUntil }),
       ...(limits ?? { limits: 'none: this rule does not have the Veto402 policy' }),
     })),
+    ownerUrl: walletPageUrl(account),
     ...agentKeys(account),
     amountsIn: AMOUNTS_IN,
     source: 'stellar-testnet-ledger',
@@ -167,7 +189,7 @@ export async function describeVault(
     ownerPublicKey: vault.ownerPublicKey,
     guardPublicKey: vault.guardPublicKey,
     ...(own && { guardRunsOn: account.remoteGuard?.url ?? 'this machine' }),
-    ...(own && process.env.VETO402_OWNER_KEY && { ownerUrl: ownerPageUrl(baseVaultAddress) }),
+    ...(own && process.env.VETO402_OWNER_KEY && { ownerUrl: vaultPageUrl(baseVaultAddress) }),
     amountsIn: AMOUNTS_IN,
     source: 'stellar-testnet-ledger',
   };

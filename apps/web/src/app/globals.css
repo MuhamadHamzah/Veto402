@@ -42,6 +42,10 @@
 }
 
 @layer base {
+  html {
+    /* Browsers draw menus and checkboxes themselves. Without this, Safari draws them for a light page. */
+    color-scheme: dark;
+  }
   html,
   body {
     background-color: var(--bg);

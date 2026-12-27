@@ -246,7 +246,7 @@ describe('veto402-mcp with an existing smart account', () => {
       const policy = await call('veto402_get_policy');
       const intent = 'Buy a weather forecast for 0.01 XLM';
       const payment = await call('veto402_pay_x402', { url: shop.url, intent });
-      return { policy, payment, signed };
+      return { policy, payment, signed, site: new URL(shop.url).host };
     } finally {
       await client.close();
       rpc.http.close();
@@ -270,8 +270,8 @@ describe('veto402-mcp with an existing smart account', () => {
     expect(signed).toBe(false);
   });
 
-  it('tells an agent without a rule which keys the owner needs', async () => {
-    const { policy, payment, signed } = await use('agent that the owner does not know');
+  it('gives an agent without a rule the link on which the owner can allow the payment', async () => {
+    const { policy, payment, signed, site } = await use('agent that the owner does not know');
     expect(policy).toMatchObject({ canPay: false, rules: [] });
     expect(payment).toMatchObject({
       isError: true,
@@ -279,6 +279,18 @@ describe('veto402-mcp with an existing smart account', () => {
       guardPublicKey: policy.guardPublicKey,
       payment: { payTo: DEMO_MERCHANT, asset: XLM_SAC, amount: '100000' },
     });
+    const link = new URL(payment.ownerUrl);
+    expect(link.origin + link.pathname).toBe('https://www.veto402.tech/wallet');
+    expect(Object.fromEntries(link.searchParams)).toEqual({
+      wallet: recorded.contractId,
+      agent: policy.agentPublicKey,
+      guard: policy.guardPublicKey,
+      merchant: DEMO_MERCHANT,
+      asset: XLM_SAC,
+      amount: '100000',
+      site,
+    });
+    // Wallets that were made elsewhere need the rule itself.
     expect(payment.ownerAction).toMatch(/guardRule/);
     expect(policy.agentPublicKey).not.toBe(recorded.agentPublicKey);
     expect(signed).toBe(false);

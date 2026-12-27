@@ -22,7 +22,7 @@ Veto402 is a 3-tier agentic payment firewall and quantum-safe smart vault on **S
 ├── packages/
 │   ├── sdk/                    # @veto402/sdk TypeScript SDK
 │   └── mcp/                    # veto402-mcp stdio MCP server (@modelcontextprotocol/sdk)
-├── apps/web/                   # Next.js App Router: /attack demo, /app control plane, /owner, x402/MPP API routes
+├── apps/web/                   # Next.js App Router: /attack demo, /wallet, /app control plane, /owner, x402/MPP API routes
 ├── tests/e2e/                  # Vitest & Playwright E2E suite (Tiers 1–4 + frozen TEST_IDS)
 └── scripts/                    # 1-command startup (start-local.mjs), Testnet deployment, facilitator check
 ```
@@ -42,9 +42,9 @@ node scripts/start-local.mjs
 
 - **Environment variables (optional)**:
   - `PORT` or `VETO_PORT` (default `3000`, integer `1..65535`)
-  - `HOSTNAME` (default `127.0.0.1`)
+  - `HOSTNAME` (default `127.0.0.1`; the name of the computer is ignored, because some shells set it)
   - Optional BYOK LLM adapters (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL`) — leave unset for zero-secret operation; any missing or failing BYOK provider falls back automatically to local `VetoGuard-ONNX` INT8 inference.
-- `scripts/start-local.mjs` automatically builds `apps/web` if `.next` build artifacts are absent, fails fast on port collisions, and forwards `SIGTERM`/`SIGINT` cleanly.
+- `scripts/start-local.mjs` builds the SDK and `apps/web` if `.next` build artifacts are absent, fails fast on port collisions, and forwards `SIGTERM`/`SIGINT` cleanly.
 
 ---
 
@@ -74,7 +74,8 @@ cargo test --workspace
 ### 3.2 Sovereign AI Guardrail (`ml/.venv`, Python 3.12)
 
 ```bash
-# Activate ml/.venv first (Windows: ml\.venv\Scripts\activate, POSIX: source ml/.venv/bin/activate)
+# Once: python -m venv ml/.venv. Activate it (Windows: ml\.venv\Scripts\activate, POSIX: source ml/.venv/bin/activate)
+pip install -r ml/requirements.txt     # once; evaluate.py alone needs only onnxruntime and numpy
 python ml/generate_dataset.py          # synthetic train/val/test sets, deterministic
 node ml/fetch_corpora.mjs              # public corpora + pretrained base model (see its header for the one-time install)
 python ml/train.py                     # CUDA or DirectML recommended; writes ml/checkpoints
@@ -97,7 +98,10 @@ pnpm --filter veto402-mcp typecheck
 pnpm --filter @veto402/web typecheck
 ```
 
-`.github/workflows/ci.yml` runs the contract tests, the TypeScript tests and the held-out guard check on every push to `main`. Unit tests only catch a hang: the 20 ms limit depends on the machine and is checked by `ml/tests` and `tests/e2e`.
+- `pnpm start` works with Node.js 22.12 or newer. The unit tests of the web app need 22.22.2, because of `jsdom`.
+- `apps/web/next.config.mjs` must not become a TypeScript file: Next.js could then not build the app on Node.js 22.12.
+
+`.github/workflows/ci.yml` runs the contract tests, the TypeScript tests and the held-out guard check on every push to `main`. Its quick-start job starts the app with only the two commands of the README, on Linux, macOS and Windows. It must not build anything else first. Unit tests only catch a hang: the 20 ms limit depends on the machine and is checked by `ml/tests` and `tests/e2e`.
 
 ### 3.4 Testnet Scripts (`scripts/`)
 
@@ -111,9 +115,13 @@ node scripts/deploy-contract.mjs veto_policy # new copy of a contract without ow
 
 After a new deployment, change the ids in `packages/sdk/src/ledger.ts`, `README.md` and `apps/web/src/components/LandingPage.tsx`.
 
+`bash scripts/verify-contracts.sh` (in WSL) rebuilds the contracts and compares them with the code on Testnet. `.github/workflows/testnet-code.yml` runs it on every push. If you change the source of a contract without deploying it again, let the script build the deployed one from the last commit that matches, as it does for the verifier. Doc comments (`///`) are part of the deployed code too, so run the script after every change in `contracts/`.
+
 ### 3.5 End-to-End Verification (`tests/e2e/`)
 
 ```bash
+pnpm --dir tests/e2e install           # once: this suite has its own dependencies
+pnpm --dir tests/e2e pw:install        # once: the browser
 pnpm --dir tests/e2e typecheck
 pnpm --dir tests/e2e test:smoke
 node tests/e2e/run-e2e.mjs --list
@@ -132,9 +140,10 @@ Core exports:
 - `VetoGuardClient` — Local `VetoGuard-ONNX` INT8 inference (`ml/artifacts/vetoguard_int8.onnx`) with optional BYOK fallback, classifying `SAFE`, `DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION`, and `PAYLOAD_MISMATCH`.
 - `openTestnetVault`, `readTestnetVault`, `submitEscalation*`, `submitSubBudget*`, `submitFleet*`, `submitKillSwitch` (`src/testnet.ts`) — Real Stellar Testnet vault operations shared by the web app and the MCP server. `openTestnetVault` derives all keys from one seed (tests and the hosted `/app` demo). `openAgentVault` never holds the owner key; the MCP server must use it.
 - `guardRule`, `openAgentAccount`, `readAgentAccess` (`src/smart-account.ts`, also `@veto402/sdk/smart-account`) — the same protection for an OpenZeppelin smart account that already exists. `guardRule` makes the rule that the owner adds in their wallet. Paying must stay refused while another rule lets the agent pay without the guard (`checkAgentAccess`). `submitAccountTheft` powers the `/attack` demo.
+- `PasskeyOwner` (`src/passkey.ts`, also `@veto402/sdk/passkey`) — creates and changes an OpenZeppelin smart account with a passkey. The `/wallet` page is built with it. The passkey's user id is the seed of the account that pays the fees; it must never get a right on the wallet. Without a server that remembers wallets, their address must stay derivable from the passkey alone, so do not change how `PasskeyOwner` derives it.
 - `src/payment.ts` — what vaults and smart accounts share: the digest that both signatures cover, for account versions 0.7 and 0.8, and the guard on this or another machine. Change `vaultPaymentDigest` only together with `src/guard-service.ts`.
 - `createGuardService`, `requestCoSignature` (`src/guard-service.ts`) — the guard on its own machine (`veto402-mcp guard`). It must compute the digest itself from the payment it checked, never sign a digest from the request, and never fall back to a local guard.
-- `VaultOwner` (`src/owner.ts`, also `@veto402/sdk/owner`) — the owner side: merchants, limits per asset, kill switch. It, `src/ledger.ts`, `src/payment.ts` and `src/smart-account.ts` must stay browser-safe (no `node:` imports), because owners sign in the browser.
+- `VaultOwner` (`src/owner.ts`, also `@veto402/sdk/owner`) — the owner side: merchants, limits per asset, kill switch. It, `src/passkey.ts` and everything that these two import must stay browser-safe (no `node:` imports), because owners sign in the browser.
 - `VetoX402Client` — Spec-compliant HTTP `402` client supporting `PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE` (`x402` v2) and `WWW-Authenticate` / `Authorization` / `Payment-Receipt` (`MPP`).
 
 ### `veto402-mcp` (`packages/mcp`)

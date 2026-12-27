@@ -113,10 +113,14 @@ export function AttackPage() {
             </p>
             <p className={`mt-3 ${text}`}>
               No wallet yet?{' '}
-              <Link href="/app" className="text-[#38bdf8] hover:underline">
-                Create a Veto402 vault
+              <Link href="/wallet" className="text-[#38bdf8] hover:underline">
+                Create one with your fingerprint
               </Link>
-              , which also has approvals, sub-budgets and a quantum-safe kill switch.
+              . For approvals, sub-budgets and a quantum-safe kill switch, there is{' '}
+              <Link href="/app" className="text-[#38bdf8] hover:underline">
+                the Veto402 vault
+              </Link>
+              .
             </p>
           </div>
           <div>

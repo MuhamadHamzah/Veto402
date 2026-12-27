@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import {
   Account,
+  Address,
   Keypair,
   Networks,
+  Operation,
   SorobanDataBuilder,
   TransactionBuilder,
   xdr,
@@ -16,16 +18,23 @@ import {
   TESTNET_VERIFIER_ID,
   VetoX402Client,
   XLM_SAC,
+  agentKeys,
   checkAgentAccess,
   encodeBase64Json,
   guardRule,
   openAgentAccount,
   prepareAccountPayment,
   readSmartAccount,
+  ruleAgent,
+  ruleAllows,
+  submitOwnerPayment,
+  submitRemoveRule,
+  submitSetLimits,
   vaultPaymentDigest,
+  type AccountOwner,
   type AccountRule,
 } from '../src/index.js';
-import { addr, dataKey, instanceKey, toHex } from '../src/ledger.js';
+import { addr, dataKey, instanceKey, spentInWindow, toHex } from '../src/ledger.js';
 import { answerFrom, recorded } from './fixtures/recorded-ledger.js';
 
 const agentHex = toHex(Keypair.fromPublicKey(recorded.agentPublicKey).rawPublicKey());
@@ -34,8 +43,10 @@ const ED25519 = OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID;
 // Sending and simulating need a real network. Everything else runs on the recorded entries.
 const network = vi.hoisted(() => ({
   simulateTx: vi.fn(),
+  submitAndConfirm: vi.fn(),
   extendLifetime: vi.fn(),
   fundWithFriendbot: vi.fn(),
+  readTokenBalance: vi.fn(),
 }));
 vi.mock('../src/ledger.js', async (original) => ({
   ...(await original<typeof import('../src/ledger.js')>()),
@@ -55,10 +66,39 @@ function serveLedger(entries: Record<string, string>, code?: Uint8Array) {
   );
 }
 
-const withoutRule3 = () => {
-  const { [ruleKey(3)]: _, ...entries } = recorded.entries;
-  return entries;
+const without = (...ruleIds: number[]) => {
+  const removed = ruleIds.map(ruleKey);
+  return Object.fromEntries(
+    Object.entries(recorded.entries).filter(([key]) => !removed.includes(key))
+  );
 };
+const withoutRule3 = () => without(3);
+
+/** Simulation results with these resource fees, one after the other. */
+function simulate(...fees: number[]) {
+  const persistent = instanceKey(recorded.contractId);
+  const nonce = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: persistent.type === 'contractData' ? persistent.contractData.contract : undefined!,
+      key: addr(DEMO_MERCHANT),
+      durability: xdr.ContractDataDurability.temporary,
+    })
+  );
+  const data = new SorobanDataBuilder().setReadOnly([persistent]).setReadWrite([nonce]).build();
+  for (const fee of fees) {
+    network.simulateTx.mockImplementationOnce(async (_, source: Keypair, op: xdr.Operation) =>
+      new TransactionBuilder(new Account(source.publicKey(), '0'), {
+        fee: String(100_000 + fee),
+        networkPassphrase: Networks.TESTNET,
+      })
+        .addOperation(op)
+        .setSorobanData(data)
+        .setTimeout(60)
+        .build()
+    );
+  }
+  return persistent;
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -67,7 +107,7 @@ beforeEach(() => {
 
 it('needs nothing that browsers do not have', () => {
   const src = new URL('../src/', import.meta.url);
-  const files = new Set(['./smart-account.js', './owner.js']);
+  const files = new Set(['./passkey.js', './owner.js']);
   // A set also visits what is added to it on the way.
   for (const file of files) {
     const source = readFileSync(new URL(file.replace('.js', '.ts'), src), 'utf8');
@@ -84,6 +124,7 @@ describe('Reading an OpenZeppelin smart account', () => {
     const account = await readSmartAccount(recorded.contractId);
     expect(account).toMatchObject({ contractId: recorded.contractId, version: '0.7' });
     expect(account!.rules[0]).toMatchObject({ id: 0, contract: null, policies: [] });
+    expect(ruleAgent(account!.rules[1]!)).toBe(recorded.agentPublicKey);
     expect(account!.rules.slice(1)).toEqual([
       {
         id: 2,
@@ -126,6 +167,14 @@ describe('Reading an OpenZeppelin smart account', () => {
   });
 });
 
+it.each([
+  { hoursAgo: 23, spent: '700' },
+  { hoursAgo: 24, spent: '0' },
+])('counts what was spent $hoursAgo hours ago as $spent', ({ hoursAgo, spent }) => {
+  const start = BigInt(Math.floor(Date.now() / 1000) - hoursAgo * 3600);
+  expect(spentInWindow({ window_start_ts: start, window_spent: 700n })).toBe(spent);
+});
+
 describe('Rules for an agent', () => {
   const agent = { address: ED25519, key: agentHex };
   const guard = { address: TESTNET_VERIFIER_ID, key: recorded.guardPublicKey };
@@ -152,9 +201,24 @@ describe('Rules for an agent', () => {
     expect(found).toBe(expected);
   });
 
+  const limits = { merchants: ['G1'], perTxCap: '5', dailyCap: '9', spentInWindow: '4' };
+  it.each([
+    ['within the limits', { limits }, true],
+    ['to any shop', { limits: { ...limits, merchants: 'any' as const } }, true],
+    ['under a rule without limits', {}, true],
+    ['in another asset', { limits, contract: 'C2' }, false],
+    ['to another shop', { limits: { ...limits, merchants: ['G2'] } }, false],
+    ['over the limit per payment', { limits: { ...limits, perTxCap: '4' } }, false],
+    ['over what is left today', { limits: { ...limits, spentInWindow: '5' } }, false],
+  ])('tell whether they allow a payment %s', (_, rule, allowed) => {
+    const all = { id: 1, name: 'x', contract: 'C1', signers: [], policies: [], ...rule };
+    expect(ruleAllows(all, { asset: 'C1', payTo: 'G1', amount: '5' })).toBe(allowed);
+  });
+
   it('gives the owner a rule for one asset that needs both signers', () => {
     const limits = { merchants: 'any' as const, perTxCap: '1', dailyCap: '2' };
-    const { agentPublicKey, guardPublicKey } = recorded;
+    const { agentPublicKey, guardPublicKey, seed } = recorded;
+    expect(agentKeys({ seed })).toEqual({ agentPublicKey, guardPublicKey });
     const rule = guardRule({ agentPublicKey, guardPublicKey, limits });
     expect(rule.contextType.values).toEqual([XLM_SAC]);
     expect(rule.signers.map(({ values: [address, key] }) => [address, toHex(key)])).toEqual(
@@ -166,6 +230,50 @@ describe('Rules for an agent', () => {
     expect([...rule.policies.keys()]).toEqual([TESTNET_POLICY_ID]);
     expect(rule.name.length).toBeLessThanOrEqual(20);
     expect(() => guardRule({ agentPublicKey, guardPublicKey: agentHex, limits })).toThrow(/guard/);
+    const named = (name: string) => guardRule({ agentPublicKey, guardPublicKey, limits, name }).name;
+    expect(named('é'.repeat(10))).toHaveLength(10);
+    expect(() => named('é'.repeat(11))).toThrow(/too long/);
+  });
+});
+
+describe('Changes by the owner', () => {
+  const owner: AccountOwner = {
+    payer: Keypair.random(),
+    verifier: OPENZEPPELIN_TESTNET.WEBAUTHN_VERIFIER_ID,
+    keyData: new Uint8Array(70).fill(4),
+    // Like a passkey, it needs the object that it belongs to.
+    async sign(digest) {
+      return Uint8Array.from([...this.keyData, ...digest]);
+    },
+  };
+  const merchants = [DEMO_MERCHANT];
+  const limits = { merchants, perTxCap: '1', dailyCap: '2' };
+  const payment = { payTo: DEMO_MERCHANT, amount: '5', asset: XLM_SAC };
+
+  it.each([
+    ['limits', TESTNET_POLICY_ID, () => submitSetLimits(owner, recorded.contractId, 2, limits)],
+    ['a rule', recorded.contractId, () => submitRemoveRule(owner, recorded.contractId, 2)],
+    ['money', XLM_SAC, () => submitOwnerPayment(owner, recorded.contractId, payment)],
+  ])('are signed by the owner, and only the fee is paid by another key: %s', async (_, to, change) => {
+    simulate(28_423);
+    await change();
+    const [, source, operation] = network.simulateTx.mock.calls[0]!;
+    expect(source).toBe(owner.payer);
+    const { auth } = Operation.fromXDRObject(operation) as {
+      auth?: xdr.SorobanAuthorizationEntry[];
+    };
+    const { credentials, rootInvocation } = auth![0]!;
+    const called = Address.fromString(to).toScAddress().toXDR('hex');
+    expect(rootInvocation.toXDR('hex').slice(8, 8 + called.length)).toBe(called);
+    expect(credentials.toXDR('hex')).toContain(addr(owner.verifier).toXDR('hex'));
+    expect(credentials.toXDR('hex')).toContain(toHex(owner.keyData));
+    const [sent] = network.submitAndConfirm.mock.calls[0]!;
+    expect(TransactionBuilder.fromXDR(sent, Networks.TESTNET).signatures).toHaveLength(1);
+  });
+
+  it('cannot remove the rule that lets the owner in', async () => {
+    await expect(submitRemoveRule(owner, recorded.contractId, 0)).rejects.toThrow(/nobody/);
+    expect(network.submitAndConfirm).not.toHaveBeenCalled();
   });
 });
 
@@ -214,32 +322,6 @@ describe('Payments from a smart account', () => {
   const pay = (coSign: () => Promise<Uint8Array | null>, opts = {}) =>
     prepareAccountPayment(account, DEMO_MERCHANT, '100000', coSign, opts);
 
-  /** Simulation results with these resource fees, one after the other. */
-  function simulate(...fees: number[]) {
-    const persistent = instanceKey(recorded.contractId);
-    const nonce = xdr.LedgerKey.contractData(
-      new xdr.LedgerKeyContractData({
-        contract: persistent.type === 'contractData' ? persistent.contractData.contract : undefined!,
-        key: addr(DEMO_MERCHANT),
-        durability: xdr.ContractDataDurability.temporary,
-      })
-    );
-    const data = new SorobanDataBuilder().setReadOnly([persistent]).setReadWrite([nonce]).build();
-    for (const fee of fees) {
-      network.simulateTx.mockImplementationOnce(async (_, source: Keypair, op: xdr.Operation) =>
-        new TransactionBuilder(new Account(source.publicKey(), '0'), {
-          fee: String(100_000 + fee),
-          networkPassphrase: Networks.TESTNET,
-        })
-          .addOperation(op)
-          .setSorobanData(data)
-          .setTimeout(60)
-          .build()
-      );
-    }
-    return persistent;
-  }
-
   it('are refused while another rule lets the agent pay without the guard', async () => {
     const coSign = vi.fn();
     await expect(pay(coSign)).rejects.toThrow(/Rule 3 .* without the AI guard/);
@@ -249,7 +331,10 @@ describe('Payments from a smart account', () => {
   it('are refused in an asset that the owner has not allowed', async () => {
     serveLedger(withoutRule3());
     const usdc = { asset: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC };
-    await expect(pay(vi.fn(), usdc)).rejects.toThrow(/has not let the agent pay/);
+    await expect(pay(vi.fn(), usdc)).rejects.toThrow(/has not let the agent pay in USDC/);
+    // Meanwhile, the agent gets XLM for the fee of its next attempt.
+    const agent = account.agentKeypair.publicKey();
+    await vi.waitFor(() => expect(network.fundWithFriendbot).toHaveBeenCalledWith(agent));
   });
 
   it('are not built without the co-signature', async () => {
@@ -286,41 +371,42 @@ describe('Payments from a smart account', () => {
     expect(network.extendLifetime).not.toHaveBeenCalled();
   });
 
-  it('use the option of a merchant that the owner has allowed', async () => {
-    const usdc = STELLAR_IDENTIFIERS.TESTNET_USDC_SAC;
+  const usdc = STELLAR_IDENTIFIERS.TESTNET_USDC_SAC;
+  const inUsdc = (entries: Record<string, string>) => {
     const hex = (asset: string) => addr(asset).toXDR('hex');
-    const forUsdc = Object.fromEntries(
-      Object.entries(withoutRule3()).map(([key, entry]) => [
-        key,
-        Buffer.from(
-          Buffer.from(entry, 'base64').toString('hex').replace(hex(XLM_SAC), hex(usdc)),
-          'hex'
-        ).toString('base64'),
-      ])
+    return Object.fromEntries(
+      Object.entries(entries).map(([key, entry]) => {
+        const swapped = Buffer.from(entry, 'base64').toString('hex').replace(hex(XLM_SAC), hex(usdc));
+        return [key, Buffer.from(swapped, 'hex').toString('base64')];
+      })
     );
-    let shown: { asset: string }[] = [];
-    const shownFrom = async (entries: Record<string, string>) => {
-      serveLedger(entries);
-      const option = { scheme: 'exact', network: 'stellar:testnet', amount: '1', payTo: DEMO_MERCHANT };
-      const accepts = [XLM_SAC, usdc].map((asset) => ({ ...option, asset }));
-      const client = new VetoX402Client({
-        smartAccount: account,
-        guard: {
-          checkRisk: async ({ payload }: { payload: { accepts: { asset: string }[] } }) => {
-            shown = payload.accepts;
-            return { allowed: false, label: 'PAYLOAD_MISMATCH' };
-          },
-        } as never,
-        fetchImpl: (async () =>
-          new Response('{}', {
-            status: 402,
-            headers: { 'PAYMENT-REQUIRED': encodeBase64Json({ x402Version: 2, accepts }) },
-          })) as never,
-      });
-      await expect(client.pay('https://shop.example/pay')).rejects.toThrow(/Blocked/);
-      return shown.map(({ asset }) => asset);
-    };
-    expect(await shownFrom(withoutRule3())).toEqual([XLM_SAC]);
-    expect(await shownFrom(forUsdc)).toEqual([usdc]);
+  };
+
+  it.each<[string, Record<string, string>, Record<string, string>, string]>([
+    ['XLM, which the owner allows', withoutRule3(), { [usdc]: '1' }, XLM_SAC],
+    ['USDC, which the owner allows', inUsdc(withoutRule3()), { [XLM_SAC]: '1' }, usdc],
+    ['XLM, which the account has', without(2, 3), { [usdc]: '1', [XLM_SAC]: '1' }, XLM_SAC],
+    ['USDC, the only asset that the account has', without(2, 3), { [usdc]: '1' }, usdc],
+    ['XLM, when the account has nothing', without(2, 3), {}, XLM_SAC],
+  ])('are made or asked for in %s', async (_, entries, balances, expected) => {
+    serveLedger(entries);
+    network.readTokenBalance.mockImplementation(async (_, asset) => balances[asset] ?? '0');
+    const option = { scheme: 'exact', network: 'stellar:testnet', amount: '1', payTo: DEMO_MERCHANT };
+    const nonsense = { ...option, asset: XLM_SAC, amount: 'much' };
+    const accepts = [nonsense, { ...option, asset: usdc }, { ...option, asset: XLM_SAC }];
+    const checkRisk = vi.fn(async () => ({ allowed: false, label: 'PAYLOAD_MISMATCH' }));
+    const client = new VetoX402Client({
+      smartAccount: account,
+      guard: { checkRisk } as never,
+      fetchImpl: (async () =>
+        new Response('{}', {
+          status: 402,
+          headers: { 'PAYMENT-REQUIRED': encodeBase64Json({ x402Version: 2, accepts }) },
+        })) as never,
+    });
+    await expect(client.pay('https://shop.example/pay')).rejects.toThrow(/Blocked/);
+    // The guard sees the option that would be paid, and no other.
+    const payload = expect.objectContaining({ accepts: [{ ...option, asset: expected }] });
+    expect(checkRisk).toHaveBeenCalledWith(expect.objectContaining({ payload }));
   });
 });

@@ -66,6 +66,16 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/wallet" className="transition-colors hover:text-white">
+                  Wallet
+                </Link>
+              </li>
+              <li>
+                <Link href="/app" className="transition-colors hover:text-white">
+                  Control plane
+                </Link>
+              </li>
+              <li>
                 <Link href="/owner" className="transition-colors hover:text-white">
                   Owner page
                 </Link>
@@ -89,7 +99,7 @@ export function SiteFooter() {
           {/* Action */}
           <div className="flex flex-col items-start md:col-span-3 md:items-end">
             <Link
-              href="/app"
+              href="/wallet"
               className="veto-btn px-5 py-3 text-[13px]"
             >
               Launch app

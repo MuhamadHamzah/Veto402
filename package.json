@@ -10,7 +10,7 @@
   "scripts": {
     "build:contracts": "stellar contract build",
     "test:contracts": "cargo test --workspace",
-    "dev": "pnpm --filter @veto402/web dev",
+    "dev": "pnpm --filter @veto402/sdk build && pnpm --filter @veto402/web dev",
     "start": "node scripts/start-local.mjs",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
@@ -19,8 +19,10 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "onnxruntime-node",
       "esbuild"
+    ],
+    "ignoredBuiltDependencies": [
+      "onnxruntime-node"
     ]
   }
 }

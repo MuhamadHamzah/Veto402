@@ -1065,7 +1065,7 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
 
     // Flow 1: Create vault
     await locateControl(page, 'CREATE_VAULT_BTN', { role: 'button', name: /create vault/i }).click();
-    await expect(locateControl(page, 'VAULT_CONTRACT_ID')).toHaveText(/C[A-Z2-7]{55}/, { timeout: 30_000 });
+    await expect(locateControl(page, 'VAULT_CONTRACT_ID')).toHaveText(/C[A-Z2-7]{55}/);
 
     // Flow 2: Approved x402 payment
     const navX402 = locateControl(page, 'NAV_X402');
@@ -1073,12 +1073,12 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
       await navX402.click();
     }
     await locateControl(page, 'X402_APPROVED_BTN', { role: 'button', name: /approved/i }).click();
-    await expect(locateControl(page, 'GUARD_VERDICT_BADGE')).toHaveText(/SAFE/i, { timeout: 25_000 });
-    await expect(locateControl(page, 'X402_SETTLED_TX')).toHaveText(/[0-9a-f]{64}/i, { timeout: 25_000 });
+    await expect(locateControl(page, 'GUARD_VERDICT_BADGE')).toHaveText(/SAFE/i);
+    await expect(locateControl(page, 'X402_SETTLED_TX')).toHaveText(/[0-9a-f]{64}/i);
 
     // Flow 3: Rogue x402 injection block
     await locateControl(page, 'X402_ROGUE_BTN', { role: 'button', name: /rogue|injection/i }).click();
-    await expect(locateControl(page, 'GUARD_BLOCKED_BADGE')).toBeVisible({ timeout: 25_000 });
+    await expect(locateControl(page, 'GUARD_BLOCKED_BADGE')).toBeVisible();
 
     // Verify intercepted API responses include required CORS headers
     expect(apiResponses.length).toBeGreaterThan(0);
@@ -1170,7 +1170,7 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
 
     await page.goto(`${env.webUrl}/app`, { waitUntil: 'networkidle' });
     await locateControl(page, 'CREATE_VAULT_BTN', { role: 'button', name: /create vault/i }).click();
-    const vaultIdText = await locateControl(page, 'VAULT_CONTRACT_ID').textContent({ timeout: 30_000 });
+    const vaultIdText = await locateControl(page, 'VAULT_CONTRACT_ID').textContent();
     const vaultMatch = /C[A-Z2-7]{55}/.exec(vaultIdText ?? '');
     expect(vaultMatch?.[0]).toBeTruthy();
     const vaultC = vaultMatch![0];
@@ -1184,7 +1184,7 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
     await locateControl(page, 'SUBBUDGET_CAP_INPUT').fill('1000000');
     await locateControl(page, 'SUBBUDGET_CREATE_BTN', { role: 'button', name: /create sub-budget/i }).click();
 
-    const muxedText = await locateControl(page, 'SUBBUDGET_MUXED_ADDR').textContent({ timeout: 20_000 });
+    const muxedText = await locateControl(page, 'SUBBUDGET_MUXED_ADDR').textContent();
     const wMatch = /W[A-Z2-7]{68}/.exec(muxedText ?? '');
     expect(wMatch?.[0], `Expected 69-char W... address in UI, got "${muxedText ?? ''}"`).toBeTruthy();
     const wAddr = wMatch![0];
@@ -1194,7 +1194,7 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
     expect(decoded.muxId).toBe(101n);
 
     await locateControl(page, 'SUBBUDGET_DEPOSIT_BTN', { role: 'button', name: /deposit/i }).click();
-    await expect(locateControl(page, 'SUBBUDGET_BALANCE')).toHaveText(/[1-9]\d*/, { timeout: 20_000 });
+    await expect(locateControl(page, 'SUBBUDGET_BALANCE')).toHaveText(/[1-9]\d*/);
 
     const navAudit = locateControl(page, 'NAV_AUDIT');
     if (await navAudit.isVisible()) {
@@ -1436,7 +1436,7 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
     await page.goto(`${env.webUrl}/app`, { waitUntil: 'networkidle' });
 
     await locateControl(page, 'CREATE_VAULT_BTN', { role: 'button', name: /create vault/i }).click();
-    await expect(locateControl(page, 'VAULT_CONTRACT_ID')).toHaveText(/C[A-Z2-7]{55}/, { timeout: 30_000 });
+    await expect(locateControl(page, 'VAULT_CONTRACT_ID')).toHaveText(/C[A-Z2-7]{55}/);
 
     const navEscalations = locateControl(page, 'NAV_ESCALATIONS');
     if (await navEscalations.isVisible()) {
@@ -1445,12 +1445,10 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
 
     await locateControl(page, 'ESCALATION_PROPOSE_BTN', { role: 'button', name: /propose/i }).click();
     await expect(locateControl(page, 'ESCALATION_QUEUE')).toBeVisible();
-    await expect(locateControl(page, 'ESCALATION_ITEM').first()).toBeVisible({ timeout: 20_000 });
+    await expect(locateControl(page, 'ESCALATION_ITEM').first()).toBeVisible();
 
     await locateControl(page, 'ESCALATION_APPROVE_BTN', { role: 'button', name: /approve/i }).first().click();
-    await expect(locateControl(page, 'ESCALATION_STATUS').first()).toHaveText(/APPROVED|SETTLED|EXECUTED/i, {
-      timeout: 25_000,
-    });
+    await expect(locateControl(page, 'ESCALATION_STATUS').first()).toHaveText(/APPROVED|SETTLED|EXECUTED/i);
 
     const navAudit = locateControl(page, 'NAV_AUDIT');
     if (await navAudit.isVisible()) {

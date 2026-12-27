@@ -847,6 +847,9 @@ export class VetoGuardClient {
 
   private getSession(): Promise<ort.InferenceSession> {
     if (!this.sessionPromise) {
+      // ONNX Runtime reports about this computer to Microsoft unless this is set before its first session.
+      // On Windows, a process that exits during such a report would also hang forever.
+      process.env.ORT_DISABLE_TELEMETRY ??= '1';
       this.sessionPromise = ort.InferenceSession.create(this.modelPath, {
         executionProviders: ['cpu'],
         ...(availableParallelism() > 2 * MAX_THREADS ? { intraOpNumThreads: MAX_THREADS } : {}),

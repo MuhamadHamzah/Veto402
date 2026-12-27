@@ -1,24 +1,25 @@
 import type { Metadata } from 'next';
-import { Archivo, Inter, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin'],
+// The files are in the repository, so that the site can be built without access to Google Fonts.
+const inter = localFont({
+  src: './fonts/inter.woff2',
+  weight: '100 900',
   variable: '--font-inter',
-  display: 'swap',
 });
 
-const archivo = Archivo({
-  subsets: ['latin'],
-  axes: ['wdth'],
+const archivo = localFont({
+  src: './fonts/archivo.woff2',
+  weight: '100 900',
+  declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
   variable: '--font-archivo',
-  display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
+const jetbrainsMono = localFont({
+  src: './fonts/jetbrains-mono.woff2',
+  weight: '100 800',
   variable: '--font-jetbrains-mono',
-  display: 'swap',
 });
 
 const title = 'Veto402 · Payment firewall for AI agents on Stellar';

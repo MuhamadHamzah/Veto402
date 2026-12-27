@@ -1,6 +1,6 @@
 {
   "name": "@veto402/sdk",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Veto402 TypeScript SDK for Stellar Protocol 28/30 ML-DSA, CAP-84/85 policy helpers, VetoGuard-ONNX, and x402/MPP",
   "license": "MIT",
   "repository": {
@@ -49,7 +49,15 @@
       "types": "./dist/smart-account.d.ts",
       "import": "./dist/smart-account.js",
       "default": "./dist/smart-account.js"
+    },
+    "./passkey": {
+      "types": "./dist/passkey.d.ts",
+      "import": "./dist/passkey.js",
+      "default": "./dist/passkey.js"
     }
+  },
+  "engines": {
+    "node": ">=22.12.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

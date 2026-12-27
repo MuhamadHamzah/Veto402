@@ -1,0 +1,26 @@
+name: Testnet code
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: The contracts on Testnet are built from this repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Two of the contracts are built from the first commit.
+      # The versions that built the originals. Others give the same program, but not the same bytes.
+      - uses: dtolnay/rust-toolchain@1.94.0
+        with:
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+      - uses: stellar/stellar-cli@v30.1.0
+      - run: bash scripts/verify-contracts.sh

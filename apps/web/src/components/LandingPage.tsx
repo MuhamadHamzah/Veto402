@@ -41,25 +41,36 @@ const TESTNET_CONTRACTS = [
 
 const WAYS_TO_USE = [
   {
+    title: 'A new wallet',
+    text: 'Made with your fingerprint in about 15 seconds. There is no seed phrase and nothing to install.',
+    points: [
+      'OpenZeppelin\'s smart account, unchanged',
+      'Only shops you approved, with a limit per payment and per day',
+      'The AI guard has to sign every agent payment',
+    ],
+    link: 'Create a wallet',
+    href: '/wallet',
+  },
+  {
     title: 'Your OpenZeppelin wallet',
     text: 'Add one rule for your agent and confirm it with your passkey. The wallet keeps its address and its code.',
     points: [
-      'The AI guard has to sign every agent payment',
-      'Only shops you approved, with a limit per payment and per day',
+      'The same checks as in a new wallet',
+      'You can remove the rule at any time',
       'Works with x402 facilitators, which refuse OpenZeppelin\'s own spending limit',
     ],
     link: 'Add the rule',
     href: '/attack#add-rule',
   },
   {
-    title: 'A new Veto402 vault',
-    text: 'The same two checks, in a contract made for agents, for when you need more control.',
+    title: 'A Veto402 vault',
+    text: 'A contract made for agents, with the same two checks, for when you need more control.',
     points: [
       'A person approves larger payments with a passkey',
       'Each agent gets its own budget',
       'A quantum-safe key can freeze everything and move the money out',
     ],
-    link: 'Launch app',
+    link: 'Open the control plane',
     href: '/app',
   },
 ];
@@ -70,6 +81,12 @@ const TESTNET_TXS = [
   {
     label: 'AI agent pays stellar.org\'s x402 demo in test USDC',
     hash: 'd3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c',
+    status: 'SUCCESS',
+    tone: 'ok' as const,
+  },
+  {
+    label: 'The same shop, paid from a wallet that was made with a passkey on this site',
+    hash: '10c1b03bd9650dd139cd3fbe0c32e2adbbab0eab9120791180fec891547bdeb7',
     status: 'SUCCESS',
     tone: 'ok' as const,
   },
@@ -167,7 +184,13 @@ export function LandingPage() {
               Try to break it
               <ArrowRight size={16} weight="bold" />
             </Link>
-            <CopyCommand command="npx veto402-mcp" />
+            <Link
+              href="/wallet"
+              className="inline-flex items-center gap-2 rounded-[4px] border border-[var(--line-strong)] bg-panel px-5 py-[13px] text-sm font-semibold text-white transition-colors hover:border-emerald"
+            >
+              <Fingerprint size={18} weight="duotone" className="text-emerald" />
+              Create a wallet
+            </Link>
           </div>
         </div>
 
@@ -280,33 +303,39 @@ export function LandingPage() {
         <div className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6 lg:py-28">
           <ScrollReveal>
             <h2 className="veto-display max-w-3xl text-3xl leading-[1.08] text-white sm:text-[44px]">
-              Use the wallet you have, or open a vault
+              Start with a fingerprint, or use the wallet you have
             </h2>
           </ScrollReveal>
-          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
             {WAYS_TO_USE.map(({ title, text, points, link, href }, idx) => (
               <ScrollReveal key={title} delay={80 * (idx + 1)}>
-                <SpotlightCard glowColor="rgba(48, 209, 88, 0.18)" className="flex h-full flex-col p-6">
-                  <h3 className="text-lg font-semibold text-white">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
-                  <ul className="mt-5 space-y-2.5 text-sm leading-relaxed text-silver">
-                    {points.map((point) => (
-                      <li key={point} className="flex gap-2.5">
-                        <Check size={16} weight="bold" className="mt-1 shrink-0 text-emerald" />
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href={href}
-                    className="mt-6 inline-flex items-center gap-1.5 text-sm text-[#38bdf8] hover:underline"
-                  >
-                    {link}
-                    <ArrowRight size={14} weight="bold" />
-                  </Link>
+                <SpotlightCard glowColor="rgba(48, 209, 88, 0.18)" className="h-full p-6">
+                  <div className="flex h-full flex-col">
+                    <h3 className="text-lg font-semibold text-white">{title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
+                    <ul className="mt-5 mb-6 space-y-2.5 text-sm leading-relaxed text-silver">
+                      {points.map((point) => (
+                        <li key={point} className="flex gap-2.5">
+                          <Check size={16} weight="bold" className="mt-1 shrink-0 text-emerald" />
+                          {point}
+                        </li>
+                      ))}
+                    </ul>
+                    <Link
+                      href={href}
+                      className="mt-auto inline-flex items-center gap-1.5 self-start text-sm text-[#38bdf8] hover:underline"
+                    >
+                      {link}
+                      <ArrowRight size={14} weight="bold" />
+                    </Link>
+                  </div>
                 </SpotlightCard>
               </ScrollReveal>
             ))}
+          </div>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted">
+            Claude, Cursor and any other MCP client can pay from each of them.
+            <CopyCommand command="npx veto402-mcp" />
           </div>
         </div>
       </section>

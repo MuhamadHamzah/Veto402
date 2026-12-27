@@ -60,7 +60,7 @@ const childEnv = {
 if (runSmoke) {
   const vitestEntry = resolve(__dirname, 'node_modules/vitest/vitest.mjs');
   if (!existsSync(vitestEntry)) {
-    console.error(`Error: Vitest entry not found at ${vitestEntry}. Run pnpm install first.`);
+    console.error(`Error: Vitest entry not found at ${vitestEntry}. Run pnpm --dir tests/e2e install first.`);
     process.exit(1);
   }
   const vitestArgs = [vitestEntry, 'run', 'fixtures/smoke.test.ts'];
@@ -138,7 +138,7 @@ if (tierSpecs.length === 0) {
 
 const pwCli = resolve(__dirname, 'node_modules/@playwright/test/cli.js');
 if (!existsSync(pwCli)) {
-  console.error(`Error: Playwright CLI not found at ${pwCli}. Run pnpm install first.`);
+  console.error(`Error: Playwright CLI not found at ${pwCli}. Run pnpm --dir tests/e2e install first.`);
   process.exit(1);
 }
 

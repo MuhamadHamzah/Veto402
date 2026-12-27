@@ -6,6 +6,7 @@ import { Keypair } from '@stellar/stellar-sdk';
 import {
   VETO_ERROR_CODES,
   XLM_SAC,
+  agentKeys,
   createSmartAccount,
   deriveContractId,
   fundWithFriendbot,
@@ -16,12 +17,34 @@ import {
   submitAccountTheft,
   submitAddRule,
   withVaultLock,
+  type PayingAccount,
 } from '@veto402/sdk';
 import type { DemoWallet, WalletKind, WalletTheft } from '../types';
 import { DEMO_MERCHANT } from './testnet';
 import { explorerTxUrl } from './vault-store';
 
 const THEFT_AMOUNT = '10000000000'; // 1,000 XLM
+
+/** A random number from the visitor's browser. Whoever knows it can use the same demo keys. */
+export const SESSION_ID = /^[0-9a-f]{32}$/;
+
+/** The name and number of a refusal, such as "MerchantNotAllowlisted (#4105)". */
+export function describeRefusal(code: number): string {
+  const error = Object.entries(VETO_ERROR_CODES).find(([, value]) => value === code);
+  return `${error?.[0] ?? 'Refused'} (#${code})`;
+}
+
+/** Steals with every key that the agent's machine has. `payer` pays the network fee. */
+export async function stealFrom(account: PayingAccount, payer?: Keypair) {
+  const thief = Keypair.random().publicKey();
+  const { txHash, errorCode } = await submitAccountTheft(account, thief, THEFT_AMOUNT, payer);
+  return {
+    payTo: thief,
+    amount: THEFT_AMOUNT,
+    explorerUrl: explorerTxUrl(txHash),
+    ...(errorCode && { refusal: describeRefusal(errorCode) }),
+  };
+}
 
 /**
  * The keys come from the visitor's session, so any server can continue with the same wallets. Both
@@ -37,8 +60,7 @@ function deriveWallet(session: string, kind: WalletKind) {
     seed,
   });
   const rule = guardRule({
-    agentPublicKey: account.agentKeypair.publicKey(),
-    guardPublicKey: Buffer.from(account.riskCommitment).toString('hex'),
+    ...agentKeys({ seed }),
     limits: { merchants: [DEMO_MERCHANT], perTxCap: '10000000', dailyCap: '50000000' },
   });
   const agentAlone = {
@@ -93,17 +115,6 @@ export function openDemoWallet(session: string, kind: WalletKind): Promise<DemoW
   return withWallet(session, kind, async () => ({}));
 }
 
-/** Steals from the wallet with every key that the agent's machine has. */
 export function robDemoWallet(session: string, kind: WalletKind): Promise<WalletTheft> {
-  return withWallet(session, kind, async ({ account, owner }) => {
-    const thief = Keypair.random().publicKey();
-    const tx = await submitAccountTheft(account, thief, THEFT_AMOUNT, owner);
-    const refusal = Object.entries(VETO_ERROR_CODES).find(([, code]) => code === tx.errorCode);
-    return {
-      thief,
-      amount: THEFT_AMOUNT,
-      explorerUrl: explorerTxUrl(tx.txHash),
-      ...(tx.errorCode && { refusal: `${refusal?.[0] ?? 'Refused'} (#${tx.errorCode})` }),
-    };
-  });
+  return withWallet(session, kind, ({ account, owner }) => stealFrom(account, owner));
 }

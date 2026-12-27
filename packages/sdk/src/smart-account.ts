@@ -20,6 +20,7 @@ import {
   TestnetError,
   XLM_SAC,
   addr,
+  assetName,
   dataKey,
   expiringEntries,
   extendLifetime,
@@ -32,6 +33,7 @@ import {
   server,
   simulateAndSign,
   simulateTx,
+  spentInWindow,
   submitAndConfirm,
   submitRefused,
   toHex,
@@ -66,17 +68,20 @@ export {
   TESTNET_POLICY_ID,
   TESTNET_VERIFIER_ID,
   TestnetError,
+  USDC_SAC,
   XLM_SAC,
   explorerTxUrl,
   fundWithFriendbot,
   readTokenBalance,
+  sendTestUsdc,
   type SubmittedTx,
 } from './ledger.js';
 
 /** An OpenZeppelin account creates this rule for its owner. It allows everything. */
-const OWNER_RULE = 0;
+export const OWNER_RULE = 0;
 /** The RPC server returns at most this many entries at once. */
 const MAX_RULES = 200;
+const MAX_RULE_NAME_BYTES = 20;
 /** Longer than the 30 days that the account itself asks for, so that it has nothing to extend. */
 const LIFETIME_DAYS = 60;
 
@@ -199,7 +204,7 @@ export async function readSmartAccount(contractId: string): Promise<SmartAccount
             merchants: state.limits.allowlist?.map(String) ?? 'any',
             perTxCap: String(state.limits.per_tx_cap),
             dailyCap: String(state.limits.daily_cap),
-            spentInWindow: String(state.window_spent),
+            spentInWindow: spentInWindow(state),
           },
         }),
       };
@@ -235,6 +240,29 @@ export function checkAgentAccess(
   };
 }
 
+/** G... address of the agent that `rule` is for, or undefined if it lists no Ed25519 key. */
+export function ruleAgent({ signers }: AccountRule): string | undefined {
+  const verifier = OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID;
+  const key = signers.find(({ address }) => address === verifier)?.key;
+  return key && StrKey.encodeEd25519PublicKey(fromHex(key));
+}
+
+/** Whether `rule` allows this payment now. A rule without our policy sets no limits. */
+export function ruleAllows(
+  { contract, limits }: AccountRule,
+  payment: { payTo: string; amount: string; asset: string }
+): boolean {
+  if (contract !== payment.asset) return false;
+  if (!limits) return true;
+  const { merchants, perTxCap, dailyCap } = limits;
+  const amount = BigInt(payment.amount);
+  return (
+    (merchants === 'any' || merchants.includes(payment.payTo)) &&
+    amount <= BigInt(perTxCap) &&
+    amount + BigInt(limits.spentInWindow) <= BigInt(dailyCap)
+  );
+}
+
 // ---------------------------------------------------------------------------
 // The agent's side
 // ---------------------------------------------------------------------------
@@ -256,6 +284,22 @@ export function openAgentAccount(opts: {
     verifierId: TESTNET_VERIFIER_ID,
     agentKeypair: agentKey(opts.seed),
     ...openGuard(opts.seed, opts.guard),
+  };
+}
+
+/** What an owner has to know about an agent to let it pay. */
+export interface AgentKeys {
+  /** G... address of the agent's key. */
+  agentPublicKey: string;
+  /** Commitment (hex) of the guard's ML-DSA-44 key. */
+  guardPublicKey: string;
+}
+
+/** Public keys of the agent that `openAgentAccount` opens with the same seed and guard. */
+export function agentKeys(opts: { seed: string; guard?: RemoteGuard }): AgentKeys {
+  return {
+    agentPublicKey: agentKey(opts.seed).publicKey(),
+    guardPublicKey: toHex(openGuard(opts.seed, opts.guard).riskCommitment),
   };
 }
 
@@ -285,7 +329,7 @@ function ruleFor({ guarded, unguarded }: Access, asset: string): AccountRule {
     );
   }
   const rule = guarded.find(({ contract }) => contract === asset);
-  if (!rule) throw new RuleError(`The owner has not let the agent pay in ${asset} yet`);
+  if (!rule) throw new RuleError(`The owner has not let the agent pay in ${assetName(asset)} yet`);
   return rule;
 }
 
@@ -294,17 +338,15 @@ function agentSignature(account: PayingAccount, rule: AccountRule, digest: Uint8
   const key = toHex(keyData);
   const verifier = rule.signers.find((signer) => signer.key === key)?.address;
   if (!verifier) throw new TestnetError('The rule has to list the agent as an Ed25519 key');
-  return externalSignature(verifier, account.agentKeypair, digest);
+  return externalSignature(verifier, keyData, account.agentKeypair.sign(digest));
 }
 
-function externalSignature(verifier: string, key: Keypair, digest: Uint8Array): AuthSignerEntry {
-  return {
-    kind: 'External',
-    address: verifier,
-    verifierAddress: verifier,
-    keyData: key.rawPublicKey(),
-    sigData: key.sign(digest),
-  };
+function externalSignature(
+  verifier: string,
+  keyData: Uint8Array,
+  sigData: Uint8Array
+): AuthSignerEntry {
+  return { kind: 'External', address: verifier, verifierAddress: verifier, keyData, sigData };
 }
 
 async function newTerms(
@@ -343,9 +385,12 @@ export async function prepareAccountPayment(
   opts: PaymentOptions = {}
 ): Promise<{ xdr: string } | null> {
   const asset = opts.asset ?? XLM_SAC;
+  // Getting XLM for the fees takes seconds. It starts even if the owner has yet to allow the agent.
+  const funded = ensureFunded(account.agentKeypair.publicKey());
+  funded.catch(() => undefined); // Only a payment that gets as far as `await funded` needs it.
   const access = await readAgentAccess(account);
   const rule = ruleFor(access, asset);
-  await ensureFunded(account.agentKeypair.publicKey());
+  await funded;
 
   const sign = async () => {
     const ttl = paymentTtl(opts.maxTimeoutSeconds);
@@ -387,6 +432,7 @@ export async function submitAccountTheft(
   const { version, guarded, unguarded } = await readAgentAccess(account);
   const rule = [...unguarded, ...guarded].find(({ contract }) => contract === XLM_SAC);
   if (!rule) throw new TestnetError('The agent may not use this account at all');
+  await ensureFunded(source.publicKey());
   const transfer = async (payTo: string, units: string) => {
     const payment = { payTo, amount: units, asset: XLM_SAC };
     const terms = await newTerms(account, rule, version, payment, AUTH_TTL_LEDGERS);
@@ -417,6 +463,27 @@ export async function submitAccountTheft(
 // The owner's side
 // ---------------------------------------------------------------------------
 
+/** Who may change an account. `Keypair` works as well, see `PasskeyOwner` for a passkey. */
+export interface AccountOwner {
+  /** Pays the network fees. It needs no rights on the account. */
+  payer: Keypair;
+  /** The contract that checks the owner's signature, and the key that it checks it with. */
+  verifier: string;
+  keyData: Uint8Array;
+  sign(digest: Uint8Array): Uint8Array | Promise<Uint8Array>;
+}
+
+/** An Ed25519 owner pays the fees with the same key. */
+function asOwner(owner: Keypair | AccountOwner): AccountOwner {
+  if ('payer' in owner) return owner;
+  return {
+    payer: owner,
+    verifier: OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID,
+    keyData: owner.rawPublicKey(),
+    sign: (digest) => owner.sign(digest),
+  };
+}
+
 /** Installation parameters of the Veto402 policy. */
 export function limitsScVal(limits: PaymentLimits): xdr.ScVal {
   const { merchants } = limits;
@@ -439,20 +506,26 @@ export interface GuardRule {
  * The rule that lets an agent pay from an OpenZeppelin smart account under Veto402: in one asset,
  * within `limits`, and only if the AI guard signs too. The agent's machine shows both public keys.
  */
-export function guardRule(opts: {
-  /** G... address of the agent's key. */
-  agentPublicKey: string;
-  /** Commitment (hex) of the guard's ML-DSA-44 key. */
-  guardPublicKey: string;
-  limits: PaymentLimits;
-  /** Contract address of the asset. Default: XLM. */
-  asset?: string;
-}): GuardRule {
+export function guardRule(
+  opts: AgentKeys & {
+    limits: PaymentLimits;
+    /** Contract address of the asset. Default: XLM. */
+    asset?: string;
+    /** Shown to the owner. At most 20 bytes. */
+    name?: string;
+  }
+): GuardRule {
   const agent = StrKey.decodeEd25519PublicKey(opts.agentPublicKey);
   const guard = parsePublicKey(opts.guardPublicKey, 'guard', '01');
+  const name = opts.name ?? 'Veto402 agent';
+  if (new TextEncoder().encode(name).length > MAX_RULE_NAME_BYTES) {
+    throw new Error(
+      `"${name}" is too long. A name has at most ${MAX_RULE_NAME_BYTES} letters, and an emoji or a letter like é counts for more than one`
+    );
+  }
   return {
     contextType: { tag: 'CallContract', values: [opts.asset ?? XLM_SAC] },
-    name: 'Veto402 agent',
+    name,
     signers: [
       { tag: 'External', values: [OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID, agent] },
       { tag: 'External', values: [TESTNET_VERIFIER_ID, guard] },
@@ -467,12 +540,9 @@ function externalSigner([verifier, key]: [string, Uint8Array]): xdr.ScVal {
   return xdr.ScVal.scvVec([symbol('External'), addr(verifier), xdr.ScVal.scvBytes(key)]);
 }
 
-/**
- * Sends a call to `contract` that the account's owner authorizes with an Ed25519 key. Owners with a
- * passkey do the same in their wallet.
- */
+/** Sends a call to `contract` that the account's owner authorizes. */
 export async function submitOwnerCall(
-  owner: Keypair,
+  owner: Keypair | AccountOwner,
   account: string,
   contract: string,
   fn: string,
@@ -489,19 +559,27 @@ export async function submitOwnerCall(
     accountVersion: await readVersion(instance.executable),
     ...(await newValidity(AUTH_TTL_LEDGERS)),
   };
-  const signature = externalSignature(
-    OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID,
-    owner,
-    callDigest(call)
-  );
-  const tx = await simulateTx(server(), owner, signedCallOp(call, [signature]), true);
-  tx.sign(owner);
+  const signer = asOwner(owner);
+  const sigData = await signer.sign(callDigest(call));
+  const signature = externalSignature(signer.verifier, signer.keyData, sigData);
+  const tx = await simulateTx(server(), signer.payer, signedCallOp(call, [signature]), true);
+  tx.sign(signer.payer);
   return submitAndConfirm(tx.toXDR());
+}
+
+/** Sends money from the account. The owner's rule has no limits. */
+export function submitOwnerPayment(
+  owner: Keypair | AccountOwner,
+  account: string,
+  payment: { payTo: string; amount: string; asset: string }
+): Promise<SubmittedTx> {
+  const args = [addr(account), addr(payment.payTo), i128(payment.amount)];
+  return submitOwnerCall(owner, account, payment.asset, 'transfer', args);
 }
 
 /** Adds a rule to the owner's account. Returns the transaction and the id of the new rule. */
 export async function submitAddRule(
-  owner: Keypair,
+  owner: Keypair | AccountOwner,
   account: string,
   rule: RuleInput
 ): Promise<SubmittedTx & { ruleId: number }> {
@@ -518,29 +596,49 @@ export async function submitAddRule(
   return { ...tx, ruleId: (tx.result as { id: number }).id };
 }
 
+/** Replaces the limits of a rule that has the Veto402 policy. What was spent today still counts. */
+export function submitSetLimits(
+  owner: Keypair | AccountOwner,
+  account: string,
+  ruleId: number,
+  limits: PaymentLimits
+): Promise<SubmittedTx> {
+  const args = [addr(account), u32(ruleId), limitsScVal(limits)];
+  return submitOwnerCall(owner, account, TESTNET_POLICY_ID, 'set_limits', args);
+}
+
+/** Removes a rule. An agent that has no other rule cannot pay any more. */
+export async function submitRemoveRule(
+  owner: Keypair | AccountOwner,
+  account: string,
+  ruleId: number
+): Promise<SubmittedTx> {
+  if (ruleId === OWNER_RULE) throw new Error('Without this rule, nobody could use the account');
+  return submitOwnerCall(owner, account, account, 'remove_context_rule', [u32(ruleId)]);
+}
+
 /**
  * Creates an unmodified OpenZeppelin smart account on Testnet, at the address that
- * `deriveContractId` gives for the owner and `salt`. `owner` also pays the fees.
+ * `deriveContractId` gives for `salt` and whoever pays the fees.
  */
 export async function createSmartAccount(
-  owner: Keypair,
+  owner: Keypair | AccountOwner,
   salt: Uint8Array
 ): Promise<SubmittedTx & { contractId: string }> {
+  const { payer, verifier, keyData } = asOwner(owner);
   const tx = await simulateAndSign(
     server(),
-    owner,
+    payer,
     Operation.createCustomContract({
-      address: Address.fromString(owner.publicKey()),
+      address: Address.fromString(payer.publicKey()),
       wasmHash: fromHex(OPENZEPPELIN_TESTNET.ACCOUNT_WASM_HASH),
       salt,
       constructorArgs: [
-        xdr.ScVal.scvVec([
-          externalSigner([OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID, owner.rawPublicKey()]),
-        ]),
+        xdr.ScVal.scvVec([externalSigner([verifier, keyData])]),
         xdr.ScVal.scvMap([]),
       ],
     })
   );
   const confirmed = await submitAndConfirm(tx.toXDR());
-  return { ...confirmed, contractId: deriveContractId(owner.publicKey(), salt) };
+  return { ...confirmed, contractId: deriveContractId(payer.publicKey(), salt) };
 }

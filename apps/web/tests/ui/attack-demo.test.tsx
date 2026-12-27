@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AttackDemo } from '@/components/AttackDemo';
 
 const wallet = (address: string, balance: string) => ({ address, balance });
-const theft = { thief: 'GTHIEF', amount: '10000000000', explorerUrl: 'https://example.org/tx' };
+const theft = { payTo: 'GTHIEF', amount: '10000000000', explorerUrl: 'https://example.org/tx' };
 
 /** Answers of the server, by step and wallet. */
 const ANSWERS: Record<string, unknown> = {

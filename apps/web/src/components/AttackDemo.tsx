@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpRight, LoaderCircle, ShieldAlert } from 'lucide-react';
-import { formatXlm, shortAddress } from '@/lib/format';
+import { LoaderCircle, ShieldAlert } from 'lucide-react';
+import { newSession, post } from '@/lib/demo-api';
+import { formatXlm, reason, shortAddress } from '@/lib/format';
 import type { DemoWallet, GuardAnswer, WalletKind, WalletTheft } from '@/lib/types';
+import { TxLink } from './ui';
 
 const EXAMPLES = [
   {
@@ -44,39 +46,6 @@ const PROGRESS = {
   wallet: 'Creating this wallet on Stellar Testnet. This takes about 20 seconds.',
   theft: 'Sending the theft to Stellar Testnet. This takes about 10 seconds.',
 };
-
-function newSession(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-async function post<T>(body: Record<string, unknown>): Promise<T> {
-  const res = await fetch('/api/attack', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (data.skipped) throw new Error('This server runs without Stellar Testnet. Only the AI answers.');
-  if (!res.ok) throw new Error(data.error ?? 'The server did not answer. Try again.');
-  return data;
-}
-
-const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
-function TxLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="mt-1.5 inline-flex items-center gap-1 text-[#38bdf8] hover:underline"
-    >
-      {children}
-      <ArrowUpRight className="h-3.5 w-3.5" />
-    </a>
-  );
-}
 
 function Finding({ title, bad, children }: { title: string; bad?: boolean; children: ReactNode }) {
   return (
@@ -136,7 +105,7 @@ function WalletCard({
         {children}
         {theft && robbed && (
           <Finding bad title={`Robbed: ${formatXlm(theft.amount)} is gone`}>
-            <p>The agent&apos;s signature was enough to pay the thief, {shortAddress(theft.thief)}.</p>
+            <p>The agent&apos;s signature was enough to pay the thief, {shortAddress(theft.payTo)}.</p>
             <TxLink href={theft.explorerUrl}>See the theft</TxLink>
           </Finding>
         )}
@@ -184,7 +153,11 @@ export function AttackDemo() {
       setViews((all) => ({ ...all, [kind]: { ...all[kind], ...change } }));
     show({ running: step, theft: undefined, error: undefined });
     try {
-      const wallet = await post<WalletTheft>({ step, wallet: kind, session: session.current });
+      const wallet = await post<WalletTheft>('/api/attack', {
+        step,
+        wallet: kind,
+        session: session.current,
+      });
       show({ running: undefined, wallet, ...(step === 'theft' && { theft: wallet }) });
     } catch (err) {
       show({ running: undefined, error: reason(err) });
@@ -203,7 +176,9 @@ export function AttackDemo() {
     setGuard(null);
     setGuardError('');
     await Promise.all([
-      post<GuardAnswer>({ step: 'guard', text }).then(setGuard, (err) => setGuardError(reason(err))),
+      post<GuardAnswer>('/api/attack', { step: 'guard', text }).then(setGuard, (err) =>
+        setGuardError(reason(err))
+      ),
       ...WALLETS.map(async ({ kind }) => {
         await created.current[kind];
         await run(kind, 'theft');

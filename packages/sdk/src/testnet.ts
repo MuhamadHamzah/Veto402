@@ -38,6 +38,7 @@ import {
   type TestnetVaultPolicy,
 } from './ledger.js';
 import { MldsaSigner } from './mldsa.js';
+import { passkeySignature, type PasskeyAssertion } from './passkey.js';
 import {
   AUTH_TTL_LEDGERS,
   agentKey,
@@ -554,35 +555,6 @@ export async function getEscalationDigest(vault: TestnetVault, id: string): Prom
   ])) as Uint8Array;
 }
 
-export interface PasskeyAssertion {
-  /** ASN.1 DER (WebAuthn) or raw 64-byte ECDSA signature. */
-  signature: Uint8Array;
-  authenticatorData: Uint8Array;
-  clientDataJson: string;
-}
-
-const P256_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
-
-/** Soroban accepts only raw r||s signatures with a low s value. */
-function toRawLowS(signature: Uint8Array): Buffer {
-  let r: Buffer;
-  let s: Buffer;
-  const bytes = Buffer.from(signature);
-  if (bytes.length === 64) {
-    r = bytes.subarray(0, 32);
-    s = bytes.subarray(32);
-  } else {
-    const rLen = bytes[3]!;
-    r = bytes.subarray(4, 4 + rLen);
-    s = bytes.subarray(6 + rLen, 6 + rLen + bytes[5 + rLen]!);
-  }
-  const toInt = (b: Buffer) => BigInt(`0x${b.toString('hex') || '0'}`);
-  const sInt = toInt(s);
-  const lowS = sInt > P256_ORDER / 2n ? P256_ORDER - sInt : sInt;
-  const pad = (n: bigint) => n.toString(16).padStart(64, '0');
-  return Buffer.from(pad(toInt(r)) + pad(lowS), 'hex');
-}
-
 function signWithDemoPasskey(vault: TestnetVault, digest: Uint8Array): PasskeyAssertion {
   const { publicKey, privateKey } = demoPasskey(vault);
   const key = createPrivateKey({
@@ -629,19 +601,9 @@ export async function submitEscalationApproval(
   const digest = new Uint8Array(await getEscalationDigest(vault, id));
   const signed = usesDevicePasskey(vault) ? assertion! : signWithDemoPasskey(vault, digest);
   const riskSigData = vault.riskSigner.signSigData(digest, DOMAIN_CONTEXTS.RISK_OK);
-  const entry = (key: string, bytes: Uint8Array) =>
-    new xdr.ScMapEntry({
-      key: xdr.ScVal.scvSymbol(key),
-      val: xdr.ScVal.scvBytes(Buffer.from(bytes)),
-    });
-  const sigData = scvSortedMap([
-    entry('authenticator_data', signed.authenticatorData),
-    entry('client_data', Buffer.from(signed.clientDataJson, 'utf8')),
-    entry('signature', toRawLowS(signed.signature)),
-  ]);
   return invoke(vault, vault.contractId, 'approve_escalation', [
     u64(id),
-    xdr.ScVal.scvBytes(Buffer.from(sigData.toXDR())),
+    xdr.ScVal.scvBytes(Buffer.from(passkeySignature(signed))),
     xdr.ScVal.scvBytes(Buffer.from(riskSigData)),
   ]);
 }

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { StrKey } from '@stellar/stellar-sdk';
 import {
@@ -338,13 +338,20 @@ test.describe('Tier 1 — Contracts, Toolchain & Soroban Protocol 30 (F1-F6) @ti
       if (eq === -1) continue;
       kvMap.set(line.slice(0, eq).trim(), line.slice(eq + 1).trim());
     }
-    expect(kvMap.get('NEXT_PUBLIC_STELLAR_NETWORK')).toBe('stellar:testnet');
-    expect(kvMap.get('NEXT_PUBLIC_SOROBAN_RPC_URL')).toContain('soroban-testnet.stellar.org');
-    expect(kvMap.get('NEXT_PUBLIC_FRIENDBOT_URL')).toContain('friendbot.stellar.org');
-    expect(kvMap.get('NEXT_PUBLIC_TESTNET_USDC_CONTRACT')).toMatch(/^C[A-Z2-7]{55}$/);
+    expect(kvMap.get('VETO_TESTNET_RPC')).toContain('soroban-testnet.stellar.org');
+    expect(kvMap.get('VETO_FRIENDBOT_URL')).toContain('friendbot.stellar.org');
     expect(kvMap.get('GEMINI_API_KEY')).toBe('');
     expect(kvMap.get('OPENAI_API_KEY')).toBe('');
-    expect(kvMap.get('VETO_RELAY_SECRET_KEY')).toBe('');
+
+    // A setting that no code reads would only mislead.
+    const source = ['apps/web/src', 'packages/sdk/src']
+      .flatMap((dir) =>
+        readdirSync(join(env.workspaceRoot, dir), { recursive: true, withFileTypes: true })
+      )
+      .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
+      .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'))
+      .join('\n');
+    for (const key of kvMap.keys()) expect(source, `${key} is not used`).toContain(`env.${key}`);
   });
 
   test('[T1-F2-01] Compiled Protocol 30 Wasm artifact and ABI exist for veto-mldsa-verifier @tier1', () => {

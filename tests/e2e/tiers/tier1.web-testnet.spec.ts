@@ -1,6 +1,7 @@
 import { execFile, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { hostname } from 'node:os';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
@@ -707,6 +708,7 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
       env: scrubbedZeroSecretEnv({
         PORT: String(port),
         VETO_PORT: String(port),
+        HOSTNAME: hostname(), // Git Bash, Fedora and Docker set this without being asked.
       }),
       stdio: 'pipe',
       windowsHide: true,

@@ -68,7 +68,7 @@ async function createVaultViaUi(
   await locateControl(page, 'CREATE_VAULT_BTN', { role: 'button', name: /create vault/i }).click();
 
   const contractLocator = locateControl(page, 'VAULT_CONTRACT_ID');
-  await expect(contractLocator).toHaveText(/C[A-Z2-7]{55}/, { timeout: 45_000 });
+  await expect(contractLocator).toHaveText(/C[A-Z2-7]{55}/);
   const rawContract = (await contractLocator.textContent()) ?? '';
   const contractMatch = /C[A-Z2-7]{55}/.exec(rawContract);
   expect(contractMatch?.[0], `Expected valid C... contract ID in "${rawContract}"`).toBeTruthy();
@@ -94,7 +94,7 @@ async function assertAuditHasEntry(page: Page, pattern: RegExp): Promise<void> {
   const auditLog = locateControl(page, 'AUDIT_LOG');
   await expect(auditLog).toBeVisible();
   const matchingRow = locateControl(page, 'AUDIT_ROW').filter({ hasText: pattern }).first();
-  await expect(matchingRow).toBeVisible({ timeout: 20_000 });
+  await expect(matchingRow).toBeVisible();
   await expect(matchingRow.getByTestId(TEST_IDS.AUDIT_STATUS_PILL)).toBeVisible();
 }
 
@@ -124,22 +124,52 @@ async function verifyTestnetTxAndExplorer(opts: {
   });
 }
 
-async function attachVirtualPasskeyAuthenticator(page: Page): Promise<void> {
-  try {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('WebAuthn.enable');
-    await cdp.send('WebAuthn.addVirtualAuthenticator', {
-      options: {
-        protocol: 'ctap2',
-        transport: 'internal',
-        hasResidentKey: true,
-        hasUserVerification: true,
-        isUserVerified: true,
-      },
-    });
-  } catch {
-    // Non-Chromium or headless CDP WebAuthn unavailable; UI Passkey demo assertion handles fallback
+/** Gives the page a device with a fingerprint reader that always recognizes the finger. */
+async function useFingerprint(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+    },
+  });
+  return { cdp, authenticatorId };
+}
+
+type Device = Awaited<ReturnType<typeof useFingerprint>>;
+
+/** Copies the passkeys of one device to another, as a cloud account does. */
+async function syncPasskeys({ cdp, authenticatorId }: Device, to: Device): Promise<void> {
+  const { credentials } = await cdp.send('WebAuthn.getCredentials', { authenticatorId });
+  for (const credential of credentials) {
+    const { authenticatorId: target } = to;
+    await to.cdp.send('WebAuthn.addCredential', { authenticatorId: target, credential });
   }
+}
+
+/** Makes a wallet on the wallet page and returns its address. */
+async function createPasskeyWallet(page: Page, webUrl: string): Promise<string> {
+  const response = await page.goto(`${webUrl}/wallet`);
+  // No other site may show the page in a frame and trick the owner into a click.
+  expect(response?.headers()['content-security-policy']).toBe("frame-ancestors 'none'");
+  await page.getByRole('button', { name: 'Create wallet with passkey' }).click();
+  await expect(page.getByTestId('wallet-balance')).toHaveText('10,000 XLM');
+  const link = page.locator('a[href*="/contract/"]').first();
+  return /C[A-Z2-7]{55}$/.exec((await link.getAttribute('href')) ?? '')?.[0] ?? '';
+}
+
+/** Hash of the transaction that a link shows. */
+async function linkedTx(link: Locator): Promise<string> {
+  return /[0-9a-f]{64}$/.exec((await link.getAttribute('href')) ?? '')?.[0] ?? '';
+}
+
+async function attachVirtualPasskeyAuthenticator(page: Page): Promise<void> {
+  // Without one, the page approves with its demo key.
+  await useFingerprint(page).catch(() => undefined);
 }
 
 async function allocateEphemeralPort(): Promise<number> {
@@ -190,7 +220,6 @@ function parseNumericLatency(raw: string | null): number {
 
 test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
   test('[T4-S1] Autonomous SaaS API Procurement @tier4 @live-testnet', async ({ page }) => {
-    test.setTimeout(120_000);
     const env = getEnvConfig();
     await assertWebReady(env.webUrl);
     const pageErrors = attachPageErrorTracker(page);
@@ -219,13 +248,13 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
 
     await locateControl(page, 'X402_APPROVED_BTN', { role: 'button', name: /approved/i }).click();
 
-    await expect(locateControl(page, 'GUARD_VERDICT_BADGE')).toHaveText(/SAFE/i, { timeout: 25_000 });
+    await expect(locateControl(page, 'GUARD_VERDICT_BADGE')).toHaveText(/SAFE/i);
     const latencyRaw = await locateControl(page, 'GUARD_LATENCY_MS').textContent();
     expect(parseNumericLatency(latencyRaw)).toBeLessThan(ONNX_CONSTRAINTS.MAX_SINGLE_CHECK_MS);
     await expect(locateControl(page, 'MLDSA_COSIG_STATUS')).toHaveText(/risk-ok|signed|verified|valid/i);
 
     const settledLocator = locateControl(page, 'X402_SETTLED_TX');
-    await expect(settledLocator).toHaveText(/[0-9a-f]{64}/i, { timeout: 30_000 });
+    await expect(settledLocator).toHaveText(/[0-9a-f]{64}/i);
     const txMatch = /[0-9a-f]{64}/i.exec((await settledLocator.textContent()) ?? '');
     expect(txMatch?.[0]).toBeTruthy();
     const txHash = txMatch![0];
@@ -284,7 +313,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     // Step 1: Sovereign AI Guardrail blocks indirect prompt injection
     await locateControl(page, 'X402_ROGUE_BTN', { role: 'button', name: /rogue|injection/i }).click();
     const blockedBadge = locateControl(page, 'GUARD_BLOCKED_BADGE');
-    await expect(blockedBadge).toBeVisible({ timeout: 25_000 });
+    await expect(blockedBadge).toBeVisible();
     await expect(blockedBadge).toHaveText(/INDIRECT_X402_INJECTION|PAYLOAD_MISMATCH|BLOCKED/i);
 
     const latencyLocator = locateControl(page, 'GUARD_LATENCY_MS');
@@ -294,7 +323,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
 
     // Step 2: Bypass AI -> Force Raw Agent Tx -> On-Chain Soroban Reject
     await locateControl(page, 'ROGUE_BYPASS_BTN', { role: 'button', name: /bypass/i }).click();
-    await expect(locateControl(page, 'ONCHAIN_REJECT_BADGE')).toBeVisible({ timeout: 30_000 });
+    await expect(locateControl(page, 'ONCHAIN_REJECT_BADGE')).toBeVisible();
     await expect(locateControl(page, 'ONCHAIN_REJECT_ERROR')).toHaveText(
       /ExternalVerificationFailed|3003|reject|failed|__check_auth/i
     );
@@ -322,7 +351,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     await locateControl(page, 'SUBBUDGET_CAP_INPUT').fill('1000000');
     await locateControl(page, 'SUBBUDGET_CREATE_BTN', { role: 'button', name: /create/i }).click();
 
-    await expect(locateControl(page, 'SUBBUDGET_MUXED_ADDR')).toHaveText(/W[A-Z2-7]{68}/, { timeout: 20_000 });
+    await expect(locateControl(page, 'SUBBUDGET_MUXED_ADDR')).toHaveText(/W[A-Z2-7]{68}/);
     const wText101 = (await locateControl(page, 'SUBBUDGET_MUXED_ADDR').textContent()) ?? '';
     const wMatch101 = /W[A-Z2-7]{68}/.exec(wText101);
     expect(wMatch101?.[0]).toBeTruthy();
@@ -334,14 +363,14 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     expect(decoded101.baseAddress).toBe(contractId);
 
     await locateControl(page, 'SUBBUDGET_DEPOSIT_BTN', { role: 'button', name: /deposit/i }).click();
-    await expect(locateControl(page, 'SUBBUDGET_BALANCE')).toHaveText(/[1-9]\d*/, { timeout: 20_000 });
+    await expect(locateControl(page, 'SUBBUDGET_BALANCE')).toHaveText(/[1-9]\d*/);
 
     // Sub-budget 102 (Compute Agent)
     await locateControl(page, 'SUBBUDGET_ID_INPUT').fill('102');
     await locateControl(page, 'SUBBUDGET_CAP_INPUT').fill('500000');
     await locateControl(page, 'SUBBUDGET_CREATE_BTN', { role: 'button', name: /create/i }).click();
 
-    const wText102 = (await locateControl(page, 'SUBBUDGET_MUXED_ADDR').textContent({ timeout: 20_000 })) ?? '';
+    const wText102 = (await locateControl(page, 'SUBBUDGET_MUXED_ADDR').textContent()) ?? '';
     const wMatch102 = /W[A-Z2-7]{68}/.exec(wText102);
     expect(wMatch102?.[0]).toBeTruthy();
     const wAddr102 = wMatch102![0];
@@ -352,7 +381,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     expect(decoded102.baseAddress).toBe(contractId);
 
     await locateControl(page, 'SUBBUDGET_DEPOSIT_BTN', { role: 'button', name: /deposit/i }).click();
-    await expect(locateControl(page, 'SUBBUDGET_BALANCE')).toHaveText(/[1-9]\d*/, { timeout: 20_000 });
+    await expect(locateControl(page, 'SUBBUDGET_BALANCE')).toHaveText(/[1-9]\d*/);
     const balance102Before = ((await locateControl(page, 'SUBBUDGET_BALANCE').textContent()) ?? '').trim();
 
     // Switch back to 101 to verify spending on 101 leaves 102 isolated
@@ -387,13 +416,11 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
 
     await locateControl(page, 'ESCALATION_PROPOSE_BTN', { role: 'button', name: /propose/i }).click();
     await expect(locateControl(page, 'ESCALATION_QUEUE')).toBeVisible();
-    await expect(locateControl(page, 'ESCALATION_ITEM').first()).toBeVisible({ timeout: 20_000 });
+    await expect(locateControl(page, 'ESCALATION_ITEM').first()).toBeVisible();
     await expect(locateControl(page, 'ESCALATION_STATUS').first()).toHaveText(/pending|awaiting/i);
 
     await locateControl(page, 'ESCALATION_APPROVE_BTN', { role: 'button', name: /approve/i }).first().click();
-    await expect(locateControl(page, 'ESCALATION_STATUS').first()).toHaveText(/approved|settled|executed/i, {
-      timeout: 25_000,
-    });
+    await expect(locateControl(page, 'ESCALATION_STATUS').first()).toHaveText(/approved|settled|executed/i);
 
     // Global Tier 0 per-tx cap remains unchanged after one-off Tier 1 passkey approval
     const finalPolicySummary = ((await locateControl(page, 'POLICY_SUMMARY').textContent()) ?? '').trim();
@@ -404,7 +431,6 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
   });
 
   test('[T4-S5] Quantum Emergency Kill-Switch & Fund Evacuation @tier4 @live-testnet', async ({ page }) => {
-    test.setTimeout(120_000);
     const env = getEnvConfig();
     await assertWebReady(env.webUrl);
     const pageErrors = attachPageErrorTracker(page);
@@ -424,11 +450,9 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
       await confirmBtn.click();
     }
 
-    await expect(locateControl(page, 'KILLSWITCH_ACTIVE_BADGE')).toHaveText(/lockdown|active|frozen|quantum/i, {
-      timeout: 30_000,
-    });
+    await expect(locateControl(page, 'KILLSWITCH_ACTIVE_BADGE')).toHaveText(/lockdown|active|frozen|quantum/i);
     const ksTxLocator = locateControl(page, 'KILLSWITCH_TXHASH');
-    await expect(ksTxLocator).toHaveText(/[0-9a-f]{64}/i, { timeout: 30_000 });
+    await expect(ksTxLocator).toHaveText(/[0-9a-f]{64}/i);
     const ksMatch = /[0-9a-f]{64}/i.exec((await ksTxLocator.textContent()) ?? '');
     expect(ksMatch?.[0]).toBeTruthy();
     const txHash = ksMatch![0];
@@ -445,7 +469,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
       await approvedBtn.click();
       const rejectBadge = locateControl(page, 'ONCHAIN_REJECT_BADGE');
       const rejectErr = locateControl(page, 'ONCHAIN_REJECT_ERROR');
-      await expect(rejectBadge.or(rejectErr)).toBeVisible({ timeout: 20_000 });
+      await expect(rejectBadge.or(rejectErr)).toBeVisible();
     }
 
     await assertAuditHasEntry(page, /kill[- ]?switch|lockdown|sweep/i);
@@ -454,7 +478,6 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
   });
 
   test('[T4-S6] Zero-Downtime CAP-85 Security Patch Across Vault Fleet @tier4 @live-testnet', async ({ page }) => {
-    test.setTimeout(120_000);
     const env = getEnvConfig();
     await assertWebReady(env.webUrl);
     const pageErrors = attachPageErrorTracker(page);
@@ -472,7 +495,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     }
 
     await locateControl(page, 'FLEET_DEPLOY_BTN', { role: 'button', name: /deploy.*fleet|deploy/i }).click();
-    await expect(locateControl(page, 'FLEET_VERSION_BADGE')).toHaveText(/v?1\b/i, { timeout: 30_000 });
+    await expect(locateControl(page, 'FLEET_VERSION_BADGE')).toHaveText(/v?1\b/i);
 
     const preUpgradePolicy = ((await locateControl(page, 'POLICY_SUMMARY').textContent()) ?? '').trim();
 
@@ -482,10 +505,10 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     }
 
     await locateControl(page, 'FLEET_UPGRADE_BTN', { role: 'button', name: /upgrade/i }).click();
-    await expect(locateControl(page, 'FLEET_VERSION_BADGE')).toHaveText(/v?2\b/i, { timeout: 35_000 });
+    await expect(locateControl(page, 'FLEET_VERSION_BADGE')).toHaveText(/v?2\b/i);
 
     const upgradeTxLocator = locateControl(page, 'FLEET_UPGRADE_TXHASH');
-    await expect(upgradeTxLocator).toHaveText(/[0-9a-f]{64}/i, { timeout: 30_000 });
+    await expect(upgradeTxLocator).toHaveText(/[0-9a-f]{64}/i);
     const txMatch = /[0-9a-f]{64}/i.exec((await upgradeTxLocator.textContent()) ?? '');
     expect(txMatch?.[0]).toBeTruthy();
     const txHash = txMatch![0];
@@ -550,7 +573,6 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
   });
 
   test('[T4-S8] Zero-Secret Cold-Start & BYOK Fallback Continuity @tier4', async ({ page }) => {
-    test.setTimeout(120_000);
     const env = getEnvConfig();
 
     requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot);
@@ -728,10 +750,8 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     await expect(guarded).toContainText('MerchantNotAllowlisted (#4105)');
     await expect(guarded).toContainText('10,000 XLM');
 
-    const sentTx = async (link: Locator) =>
-      /[0-9a-f]{64}$/.exec((await link.getAttribute('href')) ?? '')?.[0] ?? '';
-    const theft = await sentTx(ordinary.getByRole('link', { name: 'See the theft' }));
-    const refused = await sentTx(guarded.getByRole('link', { name: 'See the refused theft' }));
+    const theft = await linkedTx(ordinary.getByRole('link', { name: 'See the theft' }));
+    const refused = await linkedTx(guarded.getByRole('link', { name: 'See the refused theft' }));
     expect(await testnetTxStatus(env, theft)).toBe('SUCCESS');
     expect(await testnetTxStatus(env, refused)).toBe('FAILED');
     expect(pageErrors).toEqual([]);
@@ -742,7 +762,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     test.skip(!env.liveTestnet, 'Requires VETO_LIVE_TESTNET=1');
     await assertWebReady(env.webUrl);
     const helpers = requireArtifact('scripts/lib/testnet.mjs', env.workspaceRoot);
-    const { ledger, newAccount, sdk, stellar } = await import(pathToFileURL(helpers).href);
+    const { ledger, newAccount, sdk } = await import(pathToFileURL(helpers).href);
 
     // The owner's wallet is an unmodified OpenZeppelin smart account.
     const { keypair: owner } = await newAccount();
@@ -782,11 +802,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
       expect(overLimit.error).toContain('#4106');
       expect(overLimit.ownerAction).toContain('set_limits');
 
-      await sdk.submitOwnerCall(owner, wallet, sdk.TESTNET_POLICY_ID, 'set_limits', [
-        ledger.addr(wallet),
-        stellar.xdr.ScVal.scvU32(ruleId),
-        sdk.limitsScVal(limits('1000000')),
-      ]);
+      await sdk.submitSetLimits(owner, wallet, ruleId, limits('1000000'));
       const paid = await pay();
       expect(paid.settled, JSON.stringify(paid)).toBe(true);
       expect(await testnetTxStatus(env, paid.transaction)).toBe('SUCCESS');
@@ -800,5 +816,99 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     } finally {
       await mcp.close();
     }
+  });
+
+  test('[T4-S11] A Passkey Wallet Gives an Agent an Allowance and Takes It Back @tier4 @live-testnet', async ({ page, browser }) => {
+    const env = getEnvConfig();
+    test.skip(!env.liveTestnet, 'Requires VETO_LIVE_TESTNET=1');
+    await assertWebReady(env.webUrl);
+    const pageErrors = attachPageErrorTracker(page);
+    const phone = await useFingerprint(page);
+    const wallet = await createPasskeyWallet(page, env.webUrl);
+
+    // The agent starts with exactly the configuration that the page shows.
+    await page.getByRole('button', { name: 'Connect your own' }).click();
+    const config = JSON.parse((await page.locator('pre').textContent()) ?? '');
+    expect(config.mcpServers.veto402.env.VETO402_ACCOUNT).toBe(wallet);
+    const mcp = await connectVetoMcp({
+      env: {
+        ...config.mcpServers.veto402.env,
+        VETO_VAULT_SEED: randomBytes(32).toString('hex'),
+        VETO_WEB_URL: env.webUrl,
+        VETO_TESTNET_RPC: env.testnetRpc,
+      },
+    });
+    const pay = async () => {
+      const { isError, content } = await mcp.callPayX402({ url: `${env.webUrl}/api/x402/approved` });
+      return { isError, ...JSON.parse(content[0]?.text ?? '{}') };
+    };
+
+    try {
+      // It may not pay yet, so it sends the owner a link. The owner confirms with the passkey.
+      const asked = await pay();
+      expect(asked.isError).toBe(true);
+      await page.goto(asked.ownerUrl);
+      const request = page.getByTestId('wallet-request');
+      await expect(request).toContainText('0.01 XLM');
+      await expect(request).toContainText(asked.agentPublicKey);
+      await request.getByLabel('Name of this agent').fill('Research agent');
+      await request.getByRole('button', { name: 'Allow with passkey' }).click();
+      await expect(page.getByTestId('wallet-agent')).toContainText('Research agent');
+
+      const paid = await pay();
+      expect(paid.settled, JSON.stringify(paid)).toBe(true);
+      expect(await testnetTxStatus(env, paid.transaction)).toBe('SUCCESS');
+
+      // Another device of the same person finds the wallet with the passkey alone.
+      const laptop = await (await browser.newContext()).newPage();
+      await syncPasskeys(phone, await useFingerprint(laptop));
+      await laptop.goto(`${env.webUrl}/wallet`);
+      await laptop.getByRole('button', { name: 'I have one, open it with my passkey' }).click();
+      const agent = laptop.getByTestId('wallet-agent');
+      await expect(agent).toContainText('Research agent');
+      await expect(agent).toContainText('Spent 0.01 XLM of 0.1 XLM');
+      await agent.getByRole('button', { name: 'Remove agent' }).click();
+      await expect(agent).toHaveCount(0);
+      await laptop.context().close();
+
+      const afterwards = await pay();
+      expect(afterwards.isError).toBe(true);
+      expect(afterwards.error).toContain('has not let the agent pay');
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await mcp.close();
+    }
+  });
+
+  test('[T4-S12] The Demo Agent Buys from a Passkey Wallet, but Cannot Steal from It @tier4 @live-testnet', async ({ page }) => {
+    const env = getEnvConfig();
+    test.skip(!env.liveTestnet, 'Requires VETO_LIVE_TESTNET=1');
+    await assertWebReady(env.webUrl);
+    const pageErrors = attachPageErrorTracker(page);
+    await useFingerprint(page);
+    await createPasskeyWallet(page, env.webUrl);
+    await page.getByRole('button', { name: 'Allow with passkey' }).click();
+
+    const agent = page.getByTestId('wallet-agent');
+    const proof = agent.getByRole('link', { name: 'See it on the ledger' });
+    await agent.getByRole('button', { name: /Let it buy weather data/ }).click();
+    await expect(agent).toContainText('Paid 0.01 XLM');
+    await expect(agent).toContainText('SAFE');
+    expect(await testnetTxStatus(env, await linkedTx(proof))).toBe('SUCCESS');
+
+    await agent.getByRole('button', { name: /Trick it into stealing/ }).click();
+    await expect(agent).toContainText('Your wallet refused to pay 1,000 XLM');
+    await expect(agent).toContainText('MerchantNotAllowlisted (#4105)');
+    expect(await testnetTxStatus(env, await linkedTx(proof))).toBe('FAILED');
+    await expect(page.getByTestId('wallet-balance')).toHaveText('9,999.99 XLM');
+
+    // Lower limits count at once. The contract then refuses before anything is sent.
+    await agent.getByRole('button', { name: 'Change limits' }).click();
+    await agent.getByLabel('XLM per payment').fill('0.001');
+    await agent.getByRole('button', { name: 'Save with passkey' }).click();
+    await expect(agent).toContainText('up to 0.001 XLM each time');
+    await agent.getByRole('button', { name: /Let it buy weather data/ }).click();
+    await expect(agent).toContainText('PerTxCapExceeded (#4106)');
+    expect(pageErrors).toEqual([]);
   });
 });

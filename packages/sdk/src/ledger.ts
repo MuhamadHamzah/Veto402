@@ -36,6 +36,14 @@ export interface TestnetVaultPolicy {
 /** Native XLM Stellar Asset Contract on Testnet (Friendbot-funded, so no faucet or secret is needed). */
 export const XLM_SAC = Asset.native().contractId(Networks.TESTNET);
 
+/** Testnet USDC, issued by Circle. */
+export const USDC_SAC = STELLAR_IDENTIFIERS.TESTNET_USDC_SAC;
+const USDC = new Asset('USDC', 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5');
+const ASSET_NAMES: Record<string, string> = { [XLM_SAC]: 'XLM', [USDC_SAC]: 'USDC' };
+
+/** What people call an asset, or its address if it is a less common one. */
+export const assetName = (asset: string) => ASSET_NAMES[asset] ?? asset;
+
 /** Public Testnet account that receives demo payments (same merchant as the README proofs). */
 export const DEMO_MERCHANT =
   env.NEXT_PUBLIC_VETO_DEMO_MERCHANT ||
@@ -51,6 +59,7 @@ export const TESTNET_POLICY_ID = 'CBWAOAYN2UUZKHT5WCQNZQ3QLBMR3EW33MCU2BN37KHCSW
 export const OPENZEPPELIN_TESTNET = {
   ACCOUNT_WASM_HASH: 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1',
   ED25519_VERIFIER_ID: 'CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4',
+  WEBAUTHN_VERIFIER_ID: 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F',
 } as const;
 
 /** SHA-256 of the contract code already uploaded to Testnet. */
@@ -93,8 +102,8 @@ export class TestnetError extends Error {
 const RPC_TIMEOUT_MS = 10_000;
 /** How long a server that did not answer is asked last. */
 const RPC_RETRY_AFTER_MS = 60_000;
-/** Errors of a server that is too busy to answer, as opposed to an answer that is an error. */
-const RPC_BUSY_CODES = [-32001, -32003, -32004];
+/** Errors of a server that is broken or too busy to answer, unlike an answer that is an error. */
+const RPC_SERVER_ERRORS = [-32001, -32003, -32004, -32603];
 const rpcDownUntil = new Map<string, number>();
 
 /** `VETO_TESTNET_RPC` may list several servers, separated by commas. Only those are then used. */
@@ -109,7 +118,7 @@ function rpcUrls(): string[] {
 }
 
 /**
- * Testnet RPC client that moves on to the next server when one is down or busy. An answer that
+ * Testnet RPC client that moves on to the next server when one is broken or busy. An answer that
  * reports an error, such as a refused payment, is final and is never asked again elsewhere.
  */
 export function server(): rpc.Server {
@@ -127,7 +136,7 @@ export function server(): rpc.Server {
         // A proxy in front of a broken server can answer with an HTML page.
         if (typeof res.data !== 'object' || res.data === null) throw new Error('not a JSON answer');
         const { error } = res.data as { error?: { code: number; message: string } };
-        if (error && RPC_BUSY_CODES.includes(error.code)) throw new Error(error.message);
+        if (error && RPC_SERVER_ERRORS.includes(error.code)) throw new Error(error.message);
         rpcDownUntil.delete(url);
         return res;
       } catch (err) {
@@ -409,6 +418,47 @@ export async function extendLifetime(
   return submitAndConfirm(ready.toXDR());
 }
 
+/**
+ * Buys Testnet USDC on Stellar's exchange with the payer's free XLM and sends it to a vault or
+ * wallet. Returns the transaction that reached it.
+ */
+export async function sendTestUsdc(
+  payer: Keypair,
+  to: string,
+  amount: string
+): Promise<SubmittedTx> {
+  const account = await loadAccount(server(), payer.publicKey());
+  const buy = new TransactionBuilder(account, {
+    fee: String(Number(BASE_FEE) * 100),
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.changeTrust({ asset: USDC }))
+    .addOperation(
+      Operation.pathPaymentStrictReceive({
+        sendAsset: Asset.native(),
+        sendMax: '2000',
+        destination: payer.publicKey(),
+        destAsset: USDC,
+        destAmount: amount,
+      })
+    )
+    .setTimeout(60)
+    .build();
+  buy.sign(payer);
+  await submitAndConfirm(buy.toXDR());
+  const units = BigInt(Math.round(Number(amount) * 1e7));
+  const transfer = await simulateAndSign(
+    server(),
+    payer,
+    Operation.invokeContractFunction({
+      contract: USDC_SAC,
+      function: 'transfer',
+      args: [addr(payer.publicKey()), addr(to), i128(units)],
+    })
+  );
+  return submitAndConfirm(transfer.toXDR());
+}
+
 export function policyScVal(policy: TestnetVaultPolicy): xdr.ScVal {
   const entry = (key: string, val: xdr.ScVal) =>
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val });
@@ -437,6 +487,7 @@ export interface TestnetVaultSnapshot {
   sweepTarget?: string;
   agentAddress: string;
   paymentCount: number;
+  /** What was spent in the last 24 hours and still counts against the daily cap. */
   spentInWindow: string;
   nextEscalationId: number;
   /** Key commitment (hex) of the only key that can change this vault's settings. */
@@ -453,6 +504,14 @@ export interface TestnetAssetLimit {
   perTxCap: string;
   dailyCap: string;
   spentInWindow: string;
+}
+
+const DAY_SECONDS = 86_400;
+
+/** The contracts reset the amount only with the next payment, so an old one may still be stored. */
+export function spentInWindow(state: { window_start_ts: bigint; window_spent: bigint }): string {
+  const isOver = Date.now() / 1000 - Number(state.window_start_ts) >= DAY_SECONDS;
+  return String(isOver ? 0 : state.window_spent);
 }
 
 /** The code of a contract and its instance storage by name, or null if there is no contract. */
@@ -495,7 +554,7 @@ export async function readTestnetVault(contractId: string): Promise<TestnetVault
     sweepTarget: state.sweep_target ? String(state.sweep_target) : undefined,
     agentAddress: String(state.ai_agent_key),
     paymentCount: Number(storage.get('TxCount') ?? 0),
-    spentInWindow: String(state.window_spent),
+    spentInWindow: spentInWindow(state),
     nextEscalationId: Number(storage.get('NextEscalationId') ?? 1),
     ownerPublicKey: toHex(state.owner_pq_key),
     guardPublicKey: toHex(state.risk_cosigner_key),
@@ -537,7 +596,7 @@ export async function readAssetLimit(
   return {
     perTxCap: String(row.per_tx_cap),
     dailyCap: String(row.daily_cap),
-    spentInWindow: String(row.window_spent),
+    spentInWindow: spentInWindow(row),
   };
 }
 

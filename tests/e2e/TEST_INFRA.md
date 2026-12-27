@@ -10,7 +10,7 @@ The Veto402 E2E suite (`tests/e2e/`) is an **opaque-box, requirement-driven veri
   - **Tier 1 (`@tier1` — Category-Partition Primary Behavior)**: Happy-path verification of every feature, Wasm ABI, Rust test suite, ONNX inference/pytest parity, `@veto402/sdk`, `veto402-mcp`, Next.js APIs + Vitest, UI flows, Testnet proofs, 1-command startup, and docs.
   - **Tier 2 (`@tier2` — Boundary-Value Analysis & Negative Testing)**: Boundary inputs (`255B`/`256B` contexts, `MAX_EXTERNAL_KEY_SIZE=256`, `MAX_SIGNERS=15`, `MAX_POLICIES=5`, `u64::MAX`, `delta_t == 0s`, `>=25MB` model size), malformed/forged signatures, prompt injections, port collisions/invalid ports, and broken doc links.
   - **Tier 3 (`@tier3` — Pairwise Cross-Feature Integration)**: 2-way integration combinations across contracts, ML ONNX, `@veto402/sdk`, `veto402-mcp`, Next.js APIs, Control Plane UI, Testnet RPC, and `scripts/start-local.mjs`.
-  - **Tier 4 (`@tier4` — Real-World Application Scenarios)**: End-to-end user/agent workloads (`T4-S1`..`T4-S10`) exercising full multi-step browser + WebAuthn virtual authenticator + MCP + cold-start zero-secret flows.
+  - **Tier 4 (`@tier4` — Real-World Application Scenarios)**: End-to-end user/agent workloads (`T4-S1`..`T4-S12`) exercising full multi-step browser + WebAuthn virtual authenticator + MCP + cold-start zero-secret flows.
 
 ---
 
@@ -28,9 +28,9 @@ The Veto402 E2E suite (`tests/e2e/`) is an **opaque-box, requirement-driven veri
 | `tests/e2e/tiers/tier2.web-testnet.spec.ts` | Tier 2 (`@tier2`) | **25** | `T2-F12` (5), `T2-F13` (5), `T2-F15` (5), `T2-F17` (10) |
 | **Tier 2 Subtotal** | `@tier2` | **82** | **All 14 features >= 5 Tier 2 tests each** |
 | `tests/e2e/tiers/tier3.pairwise.spec.ts` | Tier 3 (`@tier3`) | **18** | `T3-P01` .. `T3-P18` (2-way pairwise combinations) |
-| `tests/e2e/tiers/tier4.scenarios.spec.ts` | Tier 4 (`@tier4`) | **10** | `T4-S1` .. `T4-S10` (realistic end-to-end scenarios) |
-| **Total Playwright Specs** | `@tier1`–`@tier4` | **196** | Across 8 `.spec.ts` files |
-| **Grand Total E2E Suite** | **Smoke + T1–T4** | **202** | **6 Vitest + 196 Playwright** |
+| `tests/e2e/tiers/tier4.scenarios.spec.ts` | Tier 4 (`@tier4`) | **12** | `T4-S1` .. `T4-S12` (realistic end-to-end scenarios) |
+| **Total Playwright Specs** | `@tier1`–`@tier4` | **198** | Across 8 `.spec.ts` files |
+| **Grand Total E2E Suite** | **Smoke + T1–T4** | **204** | **6 Vitest + 198 Playwright** |
 
 ---
 
@@ -53,7 +53,7 @@ Every feature in `PROJECT.md` satisfies the minimum coverage thresholds (`>= 5` 
 | 11 | 1-Command Zero-Secret Local Startup (`scripts/start-local.mjs`) | R5, AC | `T1-F17-03,04,06,07,08` (+ `T1-F1-05`), `T2-F17-01,03,06,07,08` (+ `T2-F1-05`), `T3-P14`, `T4-S8` | 5 (+1) | 5 (+1) | 1 | 1 | 1 | **PASS** (5 T1, 5 T2, 1 T3, 1 T4) |
 | 12 | Live Stellar Testnet Deployment & Proofs | R5, AC | `F15` (`T*-F15-01..05`), `T3-P13,P15`, `T4-S1,S5,S6` | 5 | 5 | 2 | 3 | 0 | **PASS** (5 T1, 5 T2, 2 T3, 3 T4) |
 | 13 | Open-Source Docs (`README.md`, `AGENTS.md`) | R5, AC | `T1-F17-01,02,05,09,10`, `T2-F17-02,04,05,09,10`, `T3-P14,P15`, `T4-S8` | 5 | 5 | 2 | 1 | 0 | **PASS** (5 T1, 5 T2, 2 T3, 1 T4) |
-| 14 | E2E Verification, Visual Browser QA & Tier 5 Hardening | AC | Entire `tests/e2e/` (`smoke` + T1–T4 + `run-e2e.mjs` + `TEST_INFRA.md` + M6) | — | — | — | — | — | **PASS** (202 total specs, `TEST_INFRA.md` authored) |
+| 14 | E2E Verification, Visual Browser QA & Tier 5 Hardening | AC | Entire `tests/e2e/` (`smoke` + T1–T4 + `run-e2e.mjs` + `TEST_INFRA.md` + M6) | — | — | — | — | — | **PASS** (204 total specs, `TEST_INFRA.md` authored) |
 | 15 | `veto-policy` for existing OpenZeppelin Smart Accounts (`guardRule`, `VETO402_ACCOUNT`, `/attack`) | Added in 0.1.8 | `T4-S9,S10`; unit tests: `contracts/veto-policy`, `packages/sdk/tests/smart-account.test.ts`, `apps/web/tests/{api,ui}/attack*` | 0 | 0 | 0 | 2 | 0 | **PASS** (2 T4 on live Testnet + unit tests) |
 
 *(Note: `F1` (`T1-F1-01..05`, `T2-F1-01..05`) covers root workspace scaffolding, Protocol 30 toolchain floors (`stellar >= 30.0.1`, `rustc >= 1.84.0`, `node >= 22.12.0`, `pnpm >= 10.0.0`, `soroban-sdk >= 30.0.0`, `@stellar/stellar-sdk >= 17.4.0`), Python 3.12 ML venv, and `.env.example` zero-secret validation.)*
@@ -72,6 +72,12 @@ Every feature in `PROJECT.md` satisfies the minimum coverage thresholds (`>= 5` 
 
 ### Standard Commands (Run from `C:\DATA\Veto402`)
 ```powershell
+# 0. Once: the dependencies of this suite, its browser, and a build of the SDK, MCP server and web app
+pnpm --dir tests/e2e install
+pnpm --dir tests/e2e pw:install
+pnpm install
+pnpm build
+
 # 1. TypeScript strict check
 pnpm --dir tests/e2e typecheck
 
@@ -163,7 +169,7 @@ To ensure seamless alignment when M3 (`packages/sdk`) and M4 (`apps/web`) are bu
 
 ---
 
-## 8. Real-World Application Scenarios (Tier 4 `T4-S1`–`T4-S8`)
+## 8. Real-World Application Scenarios (Tier 4 `T4-S1`–`T4-S12`)
 
 | ID | Scenario Title | Key Flow Verified |
 |---|---|---|
@@ -175,12 +181,16 @@ To ensure seamless alignment when M3 (`packages/sdk`) and M4 (`apps/web`) are bu
 | `T4-S6` | Zero-Downtime CAP-85 Security Patch Across Vault Fleet | Flow 6 deploy (`v1`) -> upgrade (`v2`) -> `FLEET_UPGRADE_TXHASH`, policy preserved across upgrade |
 | `T4-S7` | External AI Agent Tooling via `veto402-mcp` | Live stdio MCP client (`veto402_get_policy`, `veto402_check_risk` blocking rogue, `veto402_pay_x402` settling approved) |
 | `T4-S8` | Zero-Secret Cold-Start & BYOK Fallback Continuity | Spawn `scripts/start-local.mjs` with scrubbed BYOK/relay secrets on ephemeral `PORT`/`VETO_PORT`, verify `/` 200, x402, `<20ms` ONNX fallback on `/api/guard/check`, Playwright render, and clean `SIGTERM` shutdown |
+| `T4-S9` | One Attack on Two OpenZeppelin Wallets | `/attack`: the ordinary wallet loses 1,000 XLM, the one with the Veto402 rule refuses with `#4105`; both transactions are checked on the ledger |
+| `T4-S10` | An Agent Pays from an Existing OpenZeppelin Wallet | MCP server with `VETO402_ACCOUNT`: refused without a rule, refused over the limit (`#4106`), paid after `set_limits`, and the policy tool shows the rule with what was spent |
+| `T4-S11` | A Passkey Wallet Gives an Agent an Allowance and Takes It Back | `/wallet` with a virtual fingerprint reader -> the agent's `ownerUrl` -> approval -> payment -> a second device with the same passkey removes the agent -> refused |
+| `T4-S12` | The Demo Agent Buys from a Passkey Wallet, but Cannot Steal from It | `/wallet`: purchase, theft refused with `#4105` on the ledger, and a lower limit refused with `#4106` |
 
 ---
 
 ## 9. Milestone Execution Gate Matrix
 
-- **Pre-M1–M5 (E2E Track Readiness)**: `pnpm --dir tests/e2e typecheck`, `pnpm --dir tests/e2e test:smoke` (6/6), and `node tests/e2e/run-e2e.mjs --list --json` (196 Playwright specs) MUST pass.
+- **Pre-M1–M5 (E2E Track Readiness)**: `pnpm --dir tests/e2e typecheck`, `pnpm --dir tests/e2e test:smoke` (6/6), and `node tests/e2e/run-e2e.mjs --list --json` (198 Playwright specs) MUST pass.
 - **M6 Phase 1 (Full E2E Execution)**:
   - Requires M1 (`contracts/` Wasm + WSL `cargo test`), M2 (`ml/artifacts/vetoguard_int8.onnx` + `parity_vectors.json`), M3 (`packages/sdk`, `packages/mcp`), M4 (`apps/web`, `scripts/start-local.mjs`), and M5 (`README.md`, `AGENTS.md`, Testnet proofs).
   - Run sequentially: Tier 1 -> Tier 2 -> Tier 3 -> Tier 4 (`--start-server --live-testnet`).
