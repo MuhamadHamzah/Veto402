@@ -52,7 +52,7 @@ Every feature in `PROJECT.md` satisfies the minimum coverage thresholds (`>= 5` 
 | 10 | Enterprise Control Plane UI (`apps/web`, 67 `TEST_IDS`) | R4, AC | `F13` (`T1-F13-01..06`, `T2-F13-01..07`), `T3-P10,P12,P18`, `T4-S1..S6,S8` | 6 | 7 | 3 | 7 | 1 | **PASS** (6 T1, 7 T2, 3 T3, 7 T4) |
 | 11 | 1-Command Zero-Secret Local Startup (`scripts/start-local.mjs`) | R5, AC | `T1-F17-03,04,06,07,08` (+ `T1-F1-05`), `T2-F17-01,03,06,07,08` (+ `T2-F1-05`), `T3-P14`, `T4-S8` | 5 (+1) | 5 (+1) | 1 | 1 | 1 | **PASS** (5 T1, 5 T2, 1 T3, 1 T4) |
 | 12 | Live Stellar Testnet Deployment & Proofs | R5, AC | `F15` (`T*-F15-01..05`), `T3-P13,P15`, `T4-S1,S5,S6` | 5 | 5 | 2 | 3 | 0 | **PASS** (5 T1, 5 T2, 2 T3, 3 T4) |
-| 13 | Open-Source Docs (`README.md`, `AGENTS.md`) | R5, AC | `T1-F17-01,02,05,09,10`, `T2-F17-02,04,05,09,10`, `T3-P14,P15`, `T4-S8` | 5 | 5 | 2 | 1 | 0 | **PASS** (5 T1, 5 T2, 2 T3, 1 T4) |
+| 13 | Open-Source Docs (`README.md`, `CONTRIBUTING.md`) | R5, AC | `T1-F17-01,02,05,09,10`, `T2-F17-02,04,05,09,10`, `T3-P14,P15`, `T4-S8` | 5 | 5 | 2 | 1 | 0 | **PASS** (5 T1, 5 T2, 2 T3, 1 T4) |
 | 14 | E2E Verification, Visual Browser QA & Tier 5 Hardening | AC | Entire `tests/e2e/` (`smoke` + T1–T4 + `run-e2e.mjs` + `TEST_INFRA.md` + M6) | — | — | — | — | — | **PASS** (204 total specs, `TEST_INFRA.md` authored) |
 | 15 | `veto-policy` for existing OpenZeppelin Smart Accounts (`guardRule`, `VETO402_ACCOUNT`, `/attack`) | Added in 0.1.8 | `T4-S9,S10`; unit tests: `contracts/veto-policy`, `packages/sdk/tests/smart-account.test.ts`, `apps/web/tests/{api,ui}/attack*` | 0 | 0 | 0 | 2 | 0 | **PASS** (2 T4 on live Testnet + unit tests) |
 
@@ -192,5 +192,5 @@ To ensure seamless alignment when M3 (`packages/sdk`) and M4 (`apps/web`) are bu
 
 - **Pre-M1–M5 (E2E Track Readiness)**: `pnpm --dir tests/e2e typecheck`, `pnpm --dir tests/e2e test:smoke` (6/6), and `node tests/e2e/run-e2e.mjs --list --json` (200 Playwright specs) MUST pass.
 - **M6 Phase 1 (Full E2E Execution)**:
-  - Requires M1 (`contracts/` Wasm + WSL `cargo test`), M2 (`ml/artifacts/vetoguard_int8.onnx` + `parity_vectors.json`), M3 (`packages/sdk`, `packages/mcp`), M4 (`apps/web`, `scripts/start-local.mjs`), and M5 (`README.md`, `AGENTS.md`, Testnet proofs).
+  - Requires M1 (`contracts/` Wasm + WSL `cargo test`), M2 (`ml/artifacts/vetoguard_int8.onnx` + `parity_vectors.json`), M3 (`packages/sdk`, `packages/mcp`), M4 (`apps/web`, `scripts/start-local.mjs`), and M5 (`README.md`, `CONTRIBUTING.md`, Testnet proofs).
   - Run sequentially: Tier 1 -> Tier 2 -> Tier 3 -> Tier 4 (`--start-server --live-testnet`).

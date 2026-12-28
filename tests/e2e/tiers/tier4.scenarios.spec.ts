@@ -576,7 +576,7 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     const env = getEnvConfig();
 
     requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot);
-    requireArtifact(WORKSPACE_PATHS.AGENTS, env.workspaceRoot);
+    requireArtifact(WORKSPACE_PATHS.CONTRIBUTING, env.workspaceRoot);
     const startLocalPath = requireArtifact(WORKSPACE_PATHS.START_LOCAL_SCRIPT, env.workspaceRoot);
     requireArtifact(WORKSPACE_PATHS.ENV_EXAMPLE, env.workspaceRoot);
     requireArtifact(WORKSPACE_PATHS.ML_ONNX_MODEL, env.workspaceRoot);

@@ -1261,16 +1261,16 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
     requireArtifact(WORKSPACE_PATHS.PNPM_WORKSPACE, env.workspaceRoot);
     requireArtifact(WORKSPACE_PATHS.ENV_EXAMPLE, env.workspaceRoot);
     const readmePath = requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot);
-    const agentsPath = requireArtifact(WORKSPACE_PATHS.AGENTS, env.workspaceRoot);
+    const contributingPath = requireArtifact(WORKSPACE_PATHS.CONTRIBUTING, env.workspaceRoot);
     const startScriptPath = requireArtifact(WORKSPACE_PATHS.START_LOCAL_SCRIPT, env.workspaceRoot);
 
     assertZeroSecretFile(WORKSPACE_PATHS.ENV_EXAMPLE, env.workspaceRoot);
     assertZeroSecretFile(WORKSPACE_PATHS.README, env.workspaceRoot);
 
     const readmeText = readFileSync(readmePath, 'utf8');
-    const agentsText = readFileSync(agentsPath, 'utf8');
+    const contributingText = readFileSync(contributingPath, 'utf8');
     expect(readmeText).toMatch(/start-local\.mjs/);
-    expect(agentsText).toMatch(/start-local\.mjs/);
+    expect(contributingText).toMatch(/start-local\.mjs/);
 
     const port = await allocateEphemeralPort();
     const baseUrl = `http://127.0.0.1:${port}`;

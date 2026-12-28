@@ -631,11 +631,11 @@ test.describe('Tier 2 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     }
   });
 
-  test('[T2-F17-04] AGENTS.md workspace paths and commands match existing repository directories and scripts @tier2', () => {
+  test('[T2-F17-04] CONTRIBUTING.md workspace paths and commands match existing repository directories and scripts @tier2', () => {
     const env = getEnvConfig();
-    const agents = readFileSync(requireArtifact(WORKSPACE_PATHS.AGENTS, env.workspaceRoot), 'utf8');
+    const contributing = readFileSync(requireArtifact(WORKSPACE_PATHS.CONTRIBUTING, env.workspaceRoot), 'utf8');
     for (const dirRel of ['contracts', 'ml', 'packages', 'apps/web', 'tests/e2e', 'scripts']) {
-      expect(agents).toContain(dirRel);
+      expect(contributing).toContain(dirRel);
       expect(existsSync(resolve(env.workspaceRoot, dirRel)), `Missing dir ${dirRel}`).toBe(true);
     }
     expect(existsSync(resolve(env.workspaceRoot, 'scripts/start-local.mjs'))).toBe(true);
@@ -740,9 +740,9 @@ test.describe('Tier 2 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     }
   });
 
-  test('[T2-F17-09] README.md and AGENTS.md contain zero broken relative links and zero local absolute filesystem paths @tier2', () => {
+  test('[T2-F17-09] README.md and CONTRIBUTING.md contain zero broken relative links and zero local absolute filesystem paths @tier2', () => {
     const env = getEnvConfig();
-    for (const relDoc of [WORKSPACE_PATHS.README, WORKSPACE_PATHS.AGENTS]) {
+    for (const relDoc of [WORKSPACE_PATHS.README, WORKSPACE_PATHS.CONTRIBUTING]) {
       const content = readFileSync(requireArtifact(relDoc, env.workspaceRoot), 'utf8');
       expect(content).not.toMatch(/[A-Za-z]:\\(?:DATA|Users|home)\\/i);
       expect(content).not.toMatch(/\/(?:home|Users)\/[A-Za-z0-9._-]+\//);
@@ -758,9 +758,9 @@ test.describe('Tier 2 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     }
   });
 
-  test('[T2-F17-10] README.md and AGENTS.md never require paid API keys or hardcode secret values @tier2', () => {
+  test('[T2-F17-10] README.md and CONTRIBUTING.md never require paid API keys or hardcode secret values @tier2', () => {
     const env = getEnvConfig();
-    for (const relDoc of [WORKSPACE_PATHS.README, WORKSPACE_PATHS.AGENTS]) {
+    for (const relDoc of [WORKSPACE_PATHS.README, WORKSPACE_PATHS.CONTRIBUTING]) {
       const content = readFileSync(requireArtifact(relDoc, env.workspaceRoot), 'utf8');
       expect(scanTextForLeakedSecrets(content)).toEqual([]);
       expect(content).toMatch(/zero[- ]secret|no\s+api\s+keys?\s+required|optional/i);

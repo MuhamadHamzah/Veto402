@@ -17,6 +17,9 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
+# Written by Next.js on every `next dev`
+AGENTS.md
+
 # Environment & Secrets
 .env
 .env.*

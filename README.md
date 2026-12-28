@@ -275,7 +275,7 @@ The first start builds everything, which takes about a minute. Then open `http:/
 - Set `PORT` or `VETO_PORT` to change the port, and `HOSTNAME` to change the host.
 - Set `VETO_LIVE_TESTNET=0` to keep every flow offline.
 - If Stellar's public RPC server is down, the SDK switches to two other public Testnet servers. Set `VETO_TESTNET_RPC` to use your own, separated by commas.
-- See [AGENTS.md](AGENTS.md) for contract builds, model training and the test suites.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for contract builds, the AI model and the test suites.
 
 ## Live Stellar Testnet Proofs
 

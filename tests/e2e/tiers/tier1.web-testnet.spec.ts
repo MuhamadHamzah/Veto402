@@ -670,16 +670,16 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     expect(await testnetTxStatus(env, proofs.killSwitchTx!)).toBe('SUCCESS');
   });
 
-  test('[T1-F17-01] README.md and AGENTS.md exist and document 1-command startup, architecture, and scope @tier1', () => {
+  test('[T1-F17-01] README.md and CONTRIBUTING.md exist and document 1-command startup, architecture, and scope @tier1', () => {
     const env = getEnvConfig();
     const readme = readFileSync(requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot), 'utf8');
-    const agents = readFileSync(requireArtifact(WORKSPACE_PATHS.AGENTS, env.workspaceRoot), 'utf8');
+    const contributing = readFileSync(requireArtifact(WORKSPACE_PATHS.CONTRIBUTING, env.workspaceRoot), 'utf8');
 
     expect(readme).toMatch(/start-local\.mjs|pnpm\s+start|pnpm\s+dev/i);
     expect(readme).toMatch(/testnet/i);
     expect(readme).toMatch(/veto-mldsa-verifier/i);
-    expect(agents).toMatch(/start-local\.mjs|pnpm/i);
-    expect(agents).toMatch(/contracts\//i);
+    expect(contributing).toMatch(/start-local\.mjs|pnpm/i);
+    expect(contributing).toMatch(/contracts\//i);
   });
 
   test('[T1-F17-02] Published ML benchmarks include Accuracy, F1, Precision, Recall, <25MB size, and <20ms latency @tier1', () => {
@@ -754,7 +754,7 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     const env = getEnvConfig();
     for (const rel of [
       WORKSPACE_PATHS.README,
-      WORKSPACE_PATHS.AGENTS,
+      WORKSPACE_PATHS.CONTRIBUTING,
       WORKSPACE_PATHS.ENV_EXAMPLE,
       WORKSPACE_PATHS.START_LOCAL_SCRIPT,
     ]) {
@@ -883,14 +883,14 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     expect(readme).toMatch(/\b(MIT|Apache-2\.0|License)\b/i);
   });
 
-  test('[T1-F17-10] AGENTS.md documents Rust/WSL, ML pytest, TypeScript, and E2E verification commands @tier1', () => {
+  test('[T1-F17-10] CONTRIBUTING.md documents Rust/WSL, ML pytest, TypeScript, and E2E verification commands @tier1', () => {
     const env = getEnvConfig();
-    const agents = readFileSync(requireArtifact(WORKSPACE_PATHS.AGENTS, env.workspaceRoot), 'utf8');
-    expect(agents).toMatch(/cargo\s+test/i);
-    expect(agents).toMatch(/pytest/i);
-    expect(agents).toMatch(/run-e2e\.mjs|tests\/e2e/i);
-    expect(agents).toMatch(/ml\/\.venv|ml\//i);
-    expect(agents).toMatch(/stellar/i);
-    expect(agents).not.toMatch(/\bTODO\b|\bTBD\b/i);
+    const contributing = readFileSync(requireArtifact(WORKSPACE_PATHS.CONTRIBUTING, env.workspaceRoot), 'utf8');
+    expect(contributing).toMatch(/cargo\s+test/i);
+    expect(contributing).toMatch(/pytest/i);
+    expect(contributing).toMatch(/run-e2e\.mjs|tests\/e2e/i);
+    expect(contributing).toMatch(/ml\/\.venv|ml\//i);
+    expect(contributing).toMatch(/stellar/i);
+    expect(contributing).not.toMatch(/\bTODO\b|\bTBD\b/i);
   });
 });

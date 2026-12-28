@@ -15,7 +15,7 @@ export const WORKSPACE_PATHS = {
   GITIGNORE: '.gitignore',
   ENV_EXAMPLE: '.env.example',
   README: 'README.md',
-  AGENTS: 'AGENTS.md',
+  CONTRIBUTING: 'CONTRIBUTING.md',
   START_LOCAL_SCRIPT: 'scripts/start-local.mjs',
   ML_ONNX_MODEL: 'ml/artifacts/vetoguard_int8.onnx',
   ML_VOCAB: 'ml/artifacts/vocab.json',
