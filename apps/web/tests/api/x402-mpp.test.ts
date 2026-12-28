@@ -32,6 +32,7 @@ import {
   OPTIONS as optionsMpp,
   POST as postMpp,
 } from '@/app/api/mpp/charge/route';
+import { GET as getSignals, POST as postSignals } from '@/app/api/x402/trading-signals/route';
 
 function buildTxXdr(feeStroops: number): string {
   const kp = Keypair.random();
@@ -111,6 +112,31 @@ describe('Built-in x402 V2 & MPP API routes', () => {
     const settled = parsePaymentResponse(prResp!);
     expect(settled.success).toBe(true);
     expect(settled.transaction).toMatch(/^[0-9a-f]{64}$/i);
+  });
+
+  it('sells trading signals to the same address and for the same price as weather data', async () => {
+    const ask = async (get: typeof getSignals, item: string) => {
+      const res = await get(new NextRequest(`http://127.0.0.1:3000/api/x402/${item}`));
+      return parsePaymentRequired(res.headers.get('payment-required')!);
+    };
+    const weather = await ask(getApproved, 'approved');
+    const signals = await ask(getSignals, 'trading-signals');
+    expect(weather.accepts).toEqual(expect.arrayContaining(signals.accepts));
+    expect(weather.resource?.description).toMatch(/weather/i);
+    expect(signals.resource?.description).toMatch(/trading signals/i);
+
+    // It really delivers what it sells.
+    const accepted = signals.accepts[0]!;
+    const { amount, payTo, asset } = accepted;
+    const payload = { transaction: buildTxXdr(150_000), amount, payTo, asset };
+    const paid = await postSignals(
+      new NextRequest('http://127.0.0.1:3000/api/x402/trading-signals', {
+        method: 'POST',
+        headers: { 'PAYMENT-SIGNATURE': encodeBase64Json({ x402Version: 2, accepted, payload }) },
+      })
+    );
+    expect(paid.status).toBe(200);
+    expect((await paid.json()).data).toHaveProperty('signal');
   });
 
   it('rejects malformed Base64, underpayment, wrong payTo, and excessive fee XDR on /api/x402/approved', async () => {

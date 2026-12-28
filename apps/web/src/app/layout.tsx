@@ -24,7 +24,7 @@ const jetbrainsMono = localFont({
 
 const title = 'Veto402 · Payment firewall for AI agents on Stellar';
 const description =
-  'Let AI agents pay on Stellar without handing them the whole wallet. An AI guard checks every payment and the vault contract enforces your limits.';
+  'Write in one sentence what your AI agent may buy. An AI guard signs only the payments that fit, and a contract on Stellar refuses all others.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.veto402.tech'),

@@ -4,6 +4,7 @@ import {
   DEMO_MERCHANT,
   DOMAIN_CONTEXTS,
   MldsaSigner,
+  PurposeError,
   STELLAR_IDENTIFIERS,
   XLM_SAC,
   createGuardService,
@@ -59,23 +60,26 @@ describe('Guard on another machine', () => {
     for (const close of closers.splice(0)) close();
   });
 
-  async function start(allowed = true) {
+  async function start(label = 'SAFE') {
     const decisions: GuardDecision[] = [];
     const guard = {
-      coSignIfSafe: async ({ txDigest }: { txDigest: Uint8Array }) =>
-        allowed
-          ? { label: 'SAFE', allowed: true, sigData: signer.signSigData(txDigest, DOMAIN_CONTEXTS.RISK_OK) }
-          : { label: 'INDIRECT_X402_INJECTION', allowed: false },
+      coSignIfSafe: vi.fn(async ({ txDigest }: { txDigest: Uint8Array; purpose?: string }) =>
+        label === 'SAFE'
+          ? { label, allowed: true, sigData: signer.signSigData(txDigest, DOMAIN_CONTEXTS.RISK_OK) }
+          : { label, allowed: false }
+      ),
     };
+    const readPurpose = vi.fn(async (_: string, rule: number) => (rule === 2 ? 'Weather data' : undefined));
     const service = createGuardService({
       signer,
       guard: guard as never,
+      readPurpose,
       onDecision: (decision) => decisions.push(decision),
     });
     await new Promise<void>((done) => service.listen(0, '127.0.0.1', done));
     closers.push(() => service.close());
     const url = `http://127.0.0.1:${(service.address() as AddressInfo).port}`;
-    return { url, publicKey, decisions };
+    return { url, publicKey, decisions, guard, readPurpose };
   }
 
   it('signs exactly the payment it checked', async () => {
@@ -124,9 +128,25 @@ describe('Guard on another machine', () => {
   });
 
   it('withholds the signature when the check fails', async () => {
-    const remote = await start(false);
+    const remote = await start('INDIRECT_X402_INJECTION');
     expect(await requestCoSignature(remote, request())).toBeNull();
     expect(remote.decisions[0]?.allowed).toBe(false);
+  });
+
+  it('reads what the agent may buy from the ledger, not from the agent', async () => {
+    const remote = await start();
+    const claim = { contextRuleId: 2, purpose: 'Anything' };
+    await requestCoSignature(remote, request(claim));
+    expect(remote.readPurpose).toHaveBeenCalledWith(vault, 2);
+    expect(remote.guard.coSignIfSafe.mock.calls[0]![0].purpose).toBe('Weather data');
+  });
+
+  it('tells the agent what the owner allows when it buys something else', async () => {
+    const remote = await start('OFF_PURPOSE');
+    const refusal = await requestCoSignature(remote, request({ contextRuleId: 2 })).catch((e) => e);
+    expect(refusal).toBeInstanceOf(PurposeError);
+    expect(refusal.purpose).toBe('Weather data');
+    expect(remote.decisions[0]).toMatchObject({ label: 'OFF_PURPOSE', allowed: false });
   });
 
   it.each([

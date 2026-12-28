@@ -1,0 +1,795 @@
+# Real x402 listings for training, with the topics they belong to: "topics | description | path".
+# From https://github.com/mechatomic1-design/awesome-x402-apis (MIT, 2026-12-24). Services that appear
+# in `heldout.txt` are left out. The topics were assigned by keyword rules and spot-checked.
+agriculture | Curated crop data: params crop=corn\ | /v1/crops
+agriculture | Raw QuickStats query. Whitelisted params: commodity_desc, year, state_alpha, agg_level_desc (NATIONAL\ | /v1/query
+air_quality | Air quality and pollen forecast, 1-5 days: each day's worst US and European AQI with its peak hour, PM2.5, ozone and UV, pollen | /api/air-quality-forecast
+air_quality | Genesis402 by UnyKorn LLC: Current modelled air quality for a place or coordinates: US AQI and band, European AQI, PM2.5, PM10, | /geo/air-quality
+air_quality | Get Canadian air quality readings by location | /api/x402/v1/ca/environment/air-quality-aqhi
+air_quality | Get hourly air quality readings for Canberra | /api/x402/v1/au/environment/act-air-quality
+air_quality | List active German air monitoring stations | /api/x402/v1/de/environment/air-quality-stations
+air_quality | Look up European air pollutant codes | /api/x402/v1/eu/environment/air-quality
+air_quality | NYC air quality and health impact indicators (PM2.5, ozone, etc.) by community district | /socrata-nyc/v1/air-quality
+air_quality | US EPA Air Quality System certified monitor data for a county: daily values per monitor (mean, daily max, AQI, method, site) or | /api/gov/epa-aqs-air-quality
+air_quality | ZapToll Air Quality & Pollen Lookup: Current US and European AQI, PM2.5, PM10, ozone, NO2, UV and pollen for any coordinates, plus | /x402/store/zaptoll/air-quality-lookup
+air_quality,weather | Air quality index and current pollutant concentrations for any location: US AQI, PM2.5, PM10, ozone, NO2, SO2, CO. Weather data | /api/weather-air-quality
+air_quality,weather | Find air quality readings in Canada. | /api/v1/weather/42
+air_quality,weather | Look up European air quality codes. | /api/v1/weather/eu-environment-air-quality
+air_quality,weather | Read hourly pollution levels around Canberra. | /api/v1/weather/42
+airport_info | Airport lookup by IATA code, ICAO code or name, with runways; use before a flight, a shipment or a delay claim, not for advice; | /v1/aviation/airport
+airport_info | Airport lookup in a bundled OurAirports extract (public domain, dated in the answer): by IATA or ICAO code, by name or city words, or | /api/airports
+airport_info | Find airports by IATA/ICAO code, name or city, or the nearest to coordinates: name, codes, city, country, coordinates, elevation | /v1/airport-lookup
+airport_info | Fuzzy-search airports by name, city or code, optionally filtered by ISO country code or airport type. Matches are ranked | /v1/search
+airport_info | Look up an airport by its 3-letter IATA code or 4-character ICAO code. Provide exactly one. Returns the airport name, both codes, | /v1/airport
+airport_info | ZapToll Airport Code Lookup: Look up an airport by IATA or ICAO code or name, or find the nearest airports to a location. $0.002 USDC | /x402/store/zaptoll/airport-lookup
+airport_info | airport lookup: Airport database lookup by IATA or ICAO code with great-circle flight distance and live METAR weather. Pay per call | /x402/airports-flight-distance
+airport_info,geo_lookup | Check flight and connection risk: Airport metadata by IATA/ICAO code: runways, elevation, coordinates, ATIS frequencies from the | /airport-info
+airport_status | Live US airport disruptions from the FAA: closures, ground stops, ground delay programs and arrival or departure delays with | /v1/travel/airport-status
+api_discovery | API recommendation and x402 discovery for your task. Required query: need. Which API should I call? Recommends which x402 API to use | /recommend
+api_discovery | API recommendation for the x402 marketplace: which x402 API should I call for this task, under budget $Y, and which one is real? | /tools/verified_route/call
+api_discovery | Agent tools search: One search across ~13,000 agent tools: 4,259 MCP servers (awesome-mcp-servers, MIT) and ~8,900 x402 pay-per-call | /api/agent-tools
+api_discovery | Find agents on a venue: { venue, class?, stage_at_least?, q?, limit } in, the agents Taifoon has seen there (key, ERC-8004 ids, | /v1/x402/class/agent.directory
+api_discovery | Find paid APIs and MCP servers ranked by measured uptime, latency and live x402 price, and check an x402 URL before you pay. Search | /api/trust/v1/insights
+api_discovery,weather | Find and buy the best paid API for your agent in one call: say what you need ("weather forecast Amsterdam tomorrow", "BTC price", | /v1/buy
+attestation | AgentKoin: x402 trust layer for agent-to-agent payments. Pay a stranger agent safely: USDC escrow, an independent staked judge | /v1/notarize
+attestation | Cryptographic receipts for AI outputs: signed Ed25519 attestations, sha256 content hashes, Merkle chain-anchoring on Base or | /api/notarize
+attestation | Verify a Rubric decision attestation (DAR/0.1): Merkle inclusion proof, HCS anchor ref, service signature status, drift flag. Pass | /v1/x402/decision-verify
+attestation | invinoveritas /decision-receipt - a signed receipt for a bounded-choice decision (OpenAI Decisions API, Jev, any classifier): hashes | /decision-receipt
+aviation_weather | CLOB Radar (clobradar) live ($0.08) Weather 2.0 METAR & 122-member NWP ensemble telemetry feed: 100.0% referee-parity settled | /api/x402/weather-alpha
+aviation_weather | CLOB Radar (clobradar) sub-cent ($0.002) Weather 2.0 METAR airport station pulse: live temperature observations, top forecast | /api/x402/weather-pulse
+aviation_weather | Current airport forecast by ICAO code, in periods, with the raw TAF; use before a flight, a shipment or a delay claim, not for | /v1/aviation/taf
+aviation_weather | Current airport weather from NOAA Aviation Weather Center: latest METAR (observed temperature, dewpoint, wind, visibility, | /api/travel/aviationweather-metar-taf
+aviation_weather | Latest METAR observations for one or more station IDs (comma-separated) | /v1/metar/:ids
+aviation_weather | Latest observed airport weather by ICAO code, with the raw METAR; use before a flight, a shipment or a delay claim, not for | /v1/aviation/metar
+aviation_weather | Returns NOAA Aviation Weather Center METAR or TAF JSON for one ICAO code, with source issue-time freshness checks. Rejects | /v1/airport-weather
+aviation_weather | bulk aviation route brief: Single-call fleet dispatch intelligence combining live decoded METAR weather, FAA NAS airport delays, | /x402/bulk-aviation-route-brief
+aviation_weather,weather | Check flight and connection risk: Live airport weather and flight category (VFR/MVFR/IFR/LIFR) from NOAA METAR + TAF with a | /flight-weather
+aviation_weather,weather | Drone weather at a point, hour by hour to 18 hours: winds to 262 ft, ceiling, cloud base, visibility, lightning, density altitude, | /api/drone
+aviation_weather,weather | airport delays weather: Live FAA airport delays/ground stops + NOAA METAR/TAF weather with delayRisk verdict ($0.001, <200ms). Pay | /x402/airport-delays-weather
+books | Book data by ISBN (10 or 13) or search by title and author in Wikidata (CC0): title, authors, publisher, date, pages, language, genres | /v1/book-info
+books | Book lookup by ISBN (checked before the call) or by title and/or author: title, subtitle, authors, publishers, first publish year, | /api/books
+books | Paid book chapter (x402): Automate the Boring Stuff with Python: What Is Programming. Unit of a larger practical-skills library; | /library/42/02-what-is-programming.md
+browser_sessions | Persistent hosted Chrome for agents. A six-day browser pass costs 1 USDC on Base. A month costs 5 USDC. The paid response returns an | /api/billing/pass
+browser_sessions | Start a disposable agent-browser session for a fixed number of minutes. | /v1/browser/sessions
+browser_sessions,screenshots | Hosted browser sessions for AI agents: navigate, interact, read pages and take screenshots. REST and remote MCP, paid in stablecoins | /x402/session-10m
+buzz | Crypto assets ranked by share of attention over a period. | /v3/market/crypto/mindshare
+buzz | Posts matching keywords or from one account in a time window. | /x402/v2/data/keyword-mentions
+buzz | Tokens ranked by mention count over a time window. | /x402/v2/aggregations/trending-tokens
+calendar | Business days between two dates (exclusive of end), skipping weekends and US federal holidays; also returns the holiday list in | /v1/time/business-days
+calendar | Maxi Hub provides 14 pay-per-request data endpoints for software agents, paid in USDC on the Base network with the x402 protocol, | /v1/calendar/holidays
+calendar | Official source: Ley 27.399, computed locally, including Monday transfers. Data date: the calendar year. Answers: which dates are | /v1/ar/feriados/:ano
+calendar | Use when you need South Korea's official public holidays for a year (business-day calculation, scheduling, settlement and payroll | /v1/calendar/holidays
+calendar | global bank customs public holidays settlement business day calendar: Live public, bank, and customs holidays for 110+ countries | /x402/42
+climate | Daily coral bleaching alert levels (0-4) and degree heating weeks for a Pacific reef region, sourced from NOAA Coral Reef Watch's | /climate/pacific-coral-bleaching
+climate | Historical tropical cyclone tracks for the South Pacific basin (1960-present), sourced from IBTrACS v04r01 (NOAA/NCEI, public | /climate/pacific-cyclone-history
+climate | Pacific ENSO / El Nino index (MEI.v2) - bimonthly values 1979-present, sourced from NOAA PSL's Multivariate ENSO Index v2 (public | /climate/pacific-enso-index
+company_data | Company profile for a US-listed company by ticker or CIK: name, CIK, exchange, sector, industry, SIC code, location, active status and | /company/facts
+company_data | Company profile from the national register (FI) or any LEI, with legal form, status, addresses and business line. Normalised | /v1/data/company/profile/:country/:id
+company_data | Company register lookup from the official national registers: France (Annuaire des Entreprises), Norway (Br nn ysund), Czechia | /x402/company
+company_data | Find a UK company by name. Returns the top 5 matches from the Companies House register with number, name, status and incorporation | /v1/company/search
+company_data | LEI lookup: look up a legal entity in the GLEIF LEI register by LEI code or company name. Returns the Legal Entity Identifier | /v1/lei
+company_data | Look up a Brazilian company by CNPJ in the federal registry: legal name, registry status (ATIVA / BAIXADA / SUSPENSA / INAPTA), | /br-cnpj
+company_data | Look up, search, and name-match Japanese corporations against the official (National Tax Agency) corporate-number registry. | /corporation/7010401052137
+company_data | Merchant check (KYB facts): give a merchant's domain and optionally its company name, get neutral sourced facts in one call: | /v1/merchant-check
+company_data | Read-only x402 payment-safety APIs for AI agents: evaluate a payment or an authorization against policy (pay, review or do_not_pay, | /v1/gleif/entity
+company_data | Texas active franchise taxpayers (Comptroller open data, data.texas.gov): searches by taxpayer name and returns SOS file number, | /api/b2b/ny-business-entity
+company_data | Who is this company, officially? Global LEI lookup and legal-entity search against GLEIF, the ISO 17442 registry behind KYB, MiFID | /api/validate/lei
+company_data,finance_news,news | Full-text finance, crypto, AI and markets news for agents, as JSON Feed 1.1 or RSS 2.0. $0.01 USDC per request on Base or Solana, no | /api/public/companies/nvda.json
+company_data,logistics | Queries 4,540,000+ official USDOT FMCSA MCMIS Census records joined live with L&I MC Docket operating authority, BIPD insurance | /v1/kyb/usdot-carrier
+company_data,sanctions | UK corporate KYB verification, 26,000+ UK/AU official sanctions screening, GLEIF LEI, and domain RDAP/DNS/TLS cyber posture with | /v1/dossier
+company_data,sec_filings | Company intelligence lookup: resolve a US-listed company ticker through the SEC EDGAR company ticker dataset. Returns CIK, ticker, | /v2/api/edgar-company-lookup
+company_data,sec_filings | Live SEC EDGAR company lookup by ticker, CIK or name with recent 10-K/10-Q/8-K filings ($0.05). Official, free, public-domain US | /api/v1/sec-company?ticker=AAPL
+company_data,sec_filings | Overload Studio Agentic Commerce Data API - SEC EDGAR company lookup ($0.05) | /api/v1/sec-company?ticker=AAPL
+company_data,sec_filings | SEC EDGAR XBRL company facts for a company (by CIK or ticker), optionally filtered by taxonomy tag (e.g. Revenues, NetIncomeLoss) and | /v1/sec/facts
+company_data,sec_filings | SEC EDGAR company lookup by stock ticker or CIK: revenue, net income, assets, liabilities, equity, cash, EPS and shares from the | /v1/sec/company-facts
+company_data,sec_filings | Turn a company-name fragment or stock ticker into the SEC EDGAR identifiers. Searches the SEC listed-security index and returns | /v1/companies/us/resolve
+company_data,validation | Validates 78-country ISO-13616 IBAN length and MOD-97 checksums, detects cross-border bank vs. supplier corporate domicile | /v1/kyb/invoice-risk
+company_data,web_search | Web search for AI agents: find public URLs and titles, then read selected pages. Search and enrich companies and people, and find | /companies/search
+compute | GPU compute price arbitrage - ONE $0.25 call returns live $/GPU-hour for one GPU class (H100, H200, B200, A100, L40S, RTX | /api/compute-arb
+compute | Outage-aware LLM API router (1,174+ models), prompt-cache TCO & 417+ cloud GPU spot oracle via Base USDC x402 v2. | /api/v1/x402/route
+compute | Use this when you need hourly GPU rental marks for one GPU and one tenor, or a warming body when that series was never stored. | /v1/compute/history
+compute | corpusAI Cloud Pricing: Legacy daily and monthly history of every type in a region as one gzip TSV file. | /v1/spot/export/history
+compute | e2-micro VM, 1h, runs your script. The response usually takes about 60 s, occasionally several minutes; do not interrupt it, the | /google/vm
+compute,crypto_prices | Compute market snapshot - live spot prices: cheapest rentable ask per class in USD/hour. $0.25 per query via x402 USDC on Base or | /v1/markets/compute/spot
+contract_check | Read-only check of one EVM contract, useful before sending a transaction to it. Reports whether its code changed recently (proxy | /v1/contract/8453/42
+contract_check | Transaction check before signing: is this transaction, approval or signature safe for your agent or wallet to sign? Pre-sign | /v1/check
+contract_check,onchain,prediction | Live CME FedWatch vs Polymarket FOMC arbitrage, Deribit BTC/ETH Options vs Polymarket volatility surface arbitrage, 122-member | /v1/evm/contract-security-audit
+contract_check,token_safety | Anti-rug / contract analysis. Not a legal audit and not an order. NFA. | /x402/resource/temis.audit
+country_risk | Country risk profile, political risk rating, security and travel-safety intelligence for any country. Covers political, economic, | /api/risk/country
+country_risk | Leadership and power-structure brief for intelligence, risk, and policy agents. Profiles leaders, ideology, foreign-policy | /api/geopolitical/regime-brief
+country_risk | Trump-Xi-Putin summit in China tracker. Use when you need what the White House, Beijing, the Kremlin or major outlets reported in the | /v1/anthropic-ipo/intel
+crypto_derivatives | Cross-venue perpetual funding-rate arbitrage and extreme funding scanner: pairs the same coin across Hyperliquid, Binance, Bybit, dYdX | /v1/perps/arbitrage
+crypto_derivatives | Crypto perpetual open interest leaderboard: Hyperliquid OI (USD), 24h volume, mark vs oracle basis (bps), premium, 24h price change, | /v1/perps/oi
+crypto_derivatives | Direct CFTC Traders in Financial Futures leveraged-fund long, short, spread and net positioning for Australian Dollar, including | /v1/services/42
+crypto_derivatives | For eleven AI crawlers (GPTBot, ClaudeBot, PerplexityBot, Google-Extended and others): allowed or blocked for the page's path | /api/ai-crawlers
+crypto_derivatives | Funding rate extremes across up to 17 perpetual markets | /api/v1/funding-extremes
+crypto_derivatives | Hyperliquid BTC/ETH perpetual futures liquidation risk index: notional at risk if leveraged price moves 1%/3%/5%, position closest | /api/hl-liquidation-risk
+crypto_derivatives | Hyperliquid perp OHLCV candles (1m-1d) plus computed indicators: SMA20/50, EMA12/26, MACD, RSI14, ATR14, Bollinger bands, | /api/candles
+crypto_derivatives | Liquidation forecast, FORWARD-LOOKING and not a description of what already happened. Use when you need to answer: How likely is | /api/cascade-forecast
+crypto_derivatives | Live crypto data for agents in one paid JSON snapshot: Hyperliquid funding rates (annualized) + open interest + volume for 235 | /feed/funding
+crypto_derivatives | Perpetual futures market data from the Hyperliquid public API: mark and oracle price, hourly and annualised funding rate, open | /x402/perps
+crypto_derivatives | Pre-trade risk check for AI agents trading crypto: live orderbook slippage at YOUR size, side-aware funding carry, open-interest | /tools/pre_trade_check/call
+crypto_derivatives,economics,finance_news | Verified market-moving events for crypto agents: headlines categorized (liquidations, macro, regulation and more) and tagged to | /v1/events
+crypto_news | Bitcoin news: coin=BTC. Ethereum news: coin=ETH. Crypto news API: crypto-labelled headlines from the last 48 hours with source, | /v1/api-crypto-news
+crypto_news | Importance-ranked crypto headlines with per-article source links and publish times, plus a sentiment-scored market brief. | /crypto-news
+crypto_news | Latest crypto news and breaking headlines, real-time from Cointelegraph. Search any topic (bitcoin, ethereum, DeFi, regulation, | /v1/cointelegraph/news
+crypto_prices | Bootstrap bundle for a Solana agent: network snapshot + SOL price + trending pairs + priority-fee estimate. Everything needed to | /x/agent-starter
+crypto_prices | Crypto data API paid per request in USDC on Base, with no API key: coin prices and market data, price charts, exchanges and markets, | /coins
+crypto_prices | Crypto market tick - BTC, ETH, SOL live price + 24h change, Fear & Greed index, and a deterministic regime verdict (RISK_ON / DRIFT_UP | /api/scan/crypto-lite
+crypto_prices | Crypto spot price that attempts three independent public exchange tickers (Binance, Coinbase, Kraken) and takes the median of the | /x402/price
+crypto_prices | Crypto token price in USD, EUR and more - real-time spot prices for one or many coins by CoinGecko id (bitcoin, ethereum, | /price
+crypto_prices | Crypto token price: live USD price, 24h change, total supply and FDV for any token, read onchain from DEX pools (Uniswap v3 on | /price
+crypto_prices | Gemini crypto exchange public ticker for one market (e.g. btcusd): bid, ask, last price and 24h volume. Market data only; no order book | /api/finance/gemini-tickers
+crypto_prices | Get the top trending cryptocurrencies right now, ranked by search interest. Independently monitored by x402-list.com: 100% uptime | /api/crypto-trending
+crypto_prices | Latest crypto token prices by ticker (BTC, ETH, SOL and most of the 1,000 largest coins), CoinGecko id (coingecko:<id>), or | /v1/crypto/price
+crypto_prices | Live price and market state for a symbol, sourced from live exchange data. Call it for a quote before sizing a trade or valuing a | /v1/market/price/ETH/
+crypto_prices | Look up current USD price, 24h change, and market cap for one or more cryptocurrencies (any CoinGecko coin id), sourced from | /api/crypto-price
+crypto_prices | On-chain spot price of ETH or BTC in USDC from the deepest Uniswap v3 pools on Ethereum mainnet, read from a full node at the latest | /v1/eth/price
+crypto_prices | Query onchain DEX token price & market data based on the provided token contract addresses on a network. | /api/v3/x402/onchain/simple/networks/:network/token_price/:addresses
+crypto_prices | Real-time BTC/USD price feed oracle. Retrieves live spot rate, 24h high/low, and volume directly from Coinbase Exchange. | /api/price/btc-usd
+crypto_prices | Real-time and ML-forecasted Bitcoin (BTC) price. Kronos deep-learning model: up-probability, expected close, price range, p10-p90 | /api/v1/forecast/btc
+crypto_prices | Rich market data for one or more cryptocurrencies: rank, 24h high/low, volume, ATH, and more. Independently monitored by | /api/crypto-market
+crypto_prices | Spot token prices from DefiLlama - pass comma-separated ticker symbols or CoinGecko ids, get | /crypto/prices
+crypto_prices,economics | Daily US Gulf Coast kerosene-type jet fuel spot price (USD per gallon) from FRED (US EIA series DJFUELUSGULF): latest value and | /api/logistics/jet-a1-fuel-index
+crypto_prices,gas_prices | Live gas price on 7 EVM chains with USD cost of a transfer and a swap, plus major token prices and the cheapest chain to swap on. | /v1/gas-snapshot
+crypto_prices,onchain | Time-series of alpha-token price for a single Bittensor subnet (window: 1h/24h/7d/30d). Sourced from bittensor_alpha_prices captured | /v1/bittensor-derivatives/alpha-price-history/:netuid
+datasets | Dataset marketplace for AI agents: free search, schema and preview; paid queries, downloads and deltas in USDC on Base via x402. | /v1/datasets/ca.company.federal_corporations/download
+datasets | Find up to 20 public datasets with publisher records, license metadata, HTTPS resource links and Socrata sample queries. Search | /v1/datasets
+datasets | Pre-launch pilot data marketplace for AI agents: search a catalog, get an x402 quote, pay nominal testnet USDC on Base Sepolia | /fetch/de-lower-court/de-lc-0001
+defi | Aave V3 TVL on Base. $0.01 USDC per call. | /lending/aave/tvl
+defi | Look up a DeFi protocol's current total value locked (TVL), by chain, plus market cap. Independently monitored by x402-list.com: | /api/defi-tvl
+defi | Rank blockchains by total DeFi value locked (TVL) across all protocols. Independently monitored by x402-list.com: 100% uptime since | /api/defi-chains
+defi | Returns live Base Mainnet blue-chip USDC pools sorted by organic base APY with reward-subsidy ratio flags and TVL screening ($0.005 | /v1/base/usdc-yields
+defi | Top DeFi yield pools filtered by chain/token/TVL (DefiLlama). 0.02 USDC/call on Base. | /api/yields
+defi | Total Value Locked across DeFi chains with rankings, 24h/7d change, and AI yield-environment narrative. Sources: DeFiLlama. | /defi/tvl
+defi | Use when you need Fantom ecosystem size and structure: live Fantom chain TVL, global TVL rank and share of all DeFi TVL | /v1/fantom-tvl-protocols
+defi | Use when you need Fantom stablecoin flows and yields: live Fantom stablecoin supply breakdown (FUSD, FRAX, USDC, TOR, USDT, DAI | /v1/fantom-yields-stablecoins
+defi | Use when you need Flare ecosystem size and structure: live Flare chain TVL, global TVL rank and share of all DeFi TVL (DefiLlama | /v1/flare-tvl-protocols
+defi | Use when you need Flare stablecoin flows and yields: live Flare stablecoin supply breakdown (USDT, USDX, USDC and others) with | /v1/flare-yields-stablecoins
+defi | Use when you need Kaia ecosystem size and structure: live Kaia chain TVL, global TVL rank and share of all DeFi TVL (DefiLlama | /v1/kaia-tvl-protocols
+defi | Use when you need Kaia stablecoin flows and yields: live Kaia stablecoin supply breakdown (USDT, DAI, USDA, USDC, JPYC and others) | /v1/kaia-yields-stablecoins
+defi | Use when you need Soneium ecosystem size and structure: live Soneium chain TVL, global TVL rank and share of all DeFi TVL | /v1/soneium-tvl-protocols
+defi | Use when you need Soneium stablecoin flows and yields: live Soneium stablecoin supply breakdown (USDSC, USDC, USDT, USR) with | /v1/soneium-yields-stablecoins
+defi | Use when you need World Chain ecosystem size and structure: live World Chain chain TVL, global TVL rank and share of all DeFi TVL | /v1/worldchain-tvl-protocols
+defi | Use when you need World Chain stablecoin flows and yields: live World Chain stablecoin supply breakdown (USDC, EURC, WBRL and | /v1/42
+defi,trading_signals | Parameter-free instant market regime call: fuses Fear & Greed Index, DefiLlama global TVL + top chains, stablecoin supply, and | /v1/market/regime
+disasters | Live FEMA National Flood Hazard Layer flood zone lookup by latitude/longitude ($0.05). Official, free, public-domain US government | /api/v1/fema-flood?lat=25.7617&lon=-80.1918
+disasters | Overload Studio Agentic Commerce Data API - FEMA NFHL flood zone lookup ($0.05) | /api/v1/fema-flood?lat=25.7617&lon=-80.1918
+documents | Doc Tools: Extract per-page text from a PDF URL (up to 20MB). | /tools/v1/pdf-text
+documents | Emboss turns any PDF form into a fillable one, fills it from data or supporting documents, reads a filled form back, and faxes the | /pay/fax
+documents | PDF pre-check: is this URL a readable digital PDF? $0.001. Run it before pdf_text_extraction ($0.01): reports PDF version, page | /v1/pdf/info
+documents | PDF text extraction for RAG: read the embedded text of a digital PDF at a public URL as page-aware JSON (pages[].page + | /v1/pdf/read
+documents,scraping | Find the tables in pasted text (CSV, TSV, Markdown, fixed-width or HTML) and return typed JSON rows with headers and types. | /table-from-text
+documents,scraping | Web & document extraction APIs for AI agents: URL-to-Markdown extraction, PDF parsing with hallucination-guarded OCR (dual-engine | /v1/extract
+domains | 7 pure-HTTP/DNS agent & developer APIs payable per call in Base USDC ($0.005-$0.015): URL-to-Markdown & tables extractor, Hacker | /api/x402/ats-jobs
+domains | Agent Intel x402 | /v1/dns-whois
+domains | Asks two independent public DNS resolvers (AdGuard DNS and NextDNS) for the same name and record type right now and reports whether | /api/security/dns-propagation
+domains | Domain intelligence and phishing-risk signals: domain age and expiry (RDAP/WHOIS), registrar, DNS (A, AAAA, MX, NS, TXT, CAA), SPF, | /x402/domain
+domains | Domain lookup and due diligence (DNS, WHOIS/RDAP, email security): give a domain or hostname, get DNS records (A, AAAA, MX, NS, TXT, | /v1/domain-facts
+domains | Full domain intelligence via RDAP (the registries' official WHOIS successor): registration and expiry dates with computed age, | /v1/domain/intel
+domains | Raw RDAP registration record for a domain, returned as structured JSON. | /v2/api/whois
+domains | Resolve DNS records using DNS-over-HTTPS and return structured JSON for infrastructure, security, and agent workflows. | /v1/dns
+domains,email_domain | Live DNS records for a host: A, AAAA, MX, TXT, NS and CNAME in one call, optional SPF extraction. Agents need this before | /api/x402/x402-dns-lookup
+domains,package_data | Before you name a project: is it taken on npm, PyPI, or as a .com, .dev or .io domain? Automated lookups, not legal advice. Errors are | /v1/name-check
+domains,seller_checks | Use when an agent must judge a new seller or counterparty site by its domain. Trigger: a domain name. Outcome: registrar, | /api/rdap
+domains,site_security | Use when an agent must vet a website or domain in one call: DNS records, SSL certificate and days left, RDAP registration age and | /api/domain-report
+economics | AI Macro Briefing: short US economy briefing on growth, inflation, jobs and the Fed funds rate, written only from live FRED economic | /v1/ai/briefing
+economics | Commodity / RWA macro oracle (C13 6-basin neuroplastic cortex) | /api/a2a/v2/sku/42
+economics | Current central bank policy rates for ~49 economies (BIS data), each with its own as-of date. | /v1/rates/policy
+economics | Disaster history for any US county or state: FEMA major-disaster declarations since 2000 by type with the latest declaration | /api/econsignal/us-disasters
+economics | Effective federal funds rate | /v1/fred/fed-funds-rate
+economics | Get seasonally and calendar adjusted industrial production indices and monthly changes by country and NACE sector from Eurostat | /api/x402/v1/sovereign/macro/eu-industrial-output
+economics | Gives you official United States inflation numbers from the government's BLS Consumer Price Index. Ask for the newest reading, a | /cpi
+economics | Government bond yield at any tenor. Government yield at any tenor (e.g. 18M, 7Y, 12Y) for US, EA or MA, linearly interpolated | /curve
+economics | Institutional weekly brief covering HK Liquidity, China PBOC Macro, Web3 Regulation, Taiwan Strait, XRP, XLM, XDC, PI, ISO 20022, | /v1/hk-weekly-report
+economics | Latest available United Arab Emirates central government debt plus a comparable annual history from the World Bank World | /v1/services/42
+economics | Official US macro data read straight from Chainlink contracts. No LLM, no API key. Answers "what is US GDP growth", "current US | /api/macro/us
+economics | Premium twelve-indicator structural macro profile for United Arab Emirates, covering growth, inflation, labour, external balance, | /v1/services/macro-ae-structural-profile
+economics | Side-by-side comparison of 2 to 5 US counties or metro areas on every official statistic held: population, income, housing costs, | /api/econsignal/us-compare
+economics | The six policy rates that price the world's money in one call: Federal Reserve, ECB, PBoC (LPR), Bank of Japan, Central Bank of Russia | /global-rates
+economics | US county profile from official statistics: population, median household income, home value, poverty, age, education, broadband, | /api/econsignal/us-county
+economics | US metro area economic profile from official statistics: total GDP with a sector table where fully published, jobs by sector with | /api/econsignal/us-metro
+economics,logistics | US Class I rail traffic: carloads or intermodal units per period from FRED (series RAILFRTCARLOADSD11 / RAILFRTINTERMODALD11, AAR | /api/logistics/rail-freight-corridor
+economics,logistics | US truck freight demand and capacity proxies from FRED (monthly): Cass Freight Index shipments and expenditures, the implied freight | /api/logistics/dry-van-capacity
+email_check | Email Verification: verify an email address before sending, signing up a user or adding a lead (a domain-level deliverability | /v1/email/verify
+email_check | Email verification API for AI agents: send up to 20 email addresses and get a verdict for each as JSON: status, score, whether the | /x402/email-verify
+email_check | Takes one email address and tells you whether it can actually receive mail. Returns a verdict of valid, invalid, or risky, splits | /verify
+email_check | Use when an agent is about to send to or store an email address. Trigger: the address. Outcome: syntax, mail servers (MX), SPF and | /api/email-check
+email_check | Use when an agent must check one email address before sending or signing someone up: syntax, MX, disposable and role-account | /v1/email-check
+email_check | Verify and validate an email address before sending: syntax, MX records, disposable domain, free webmail, role account. Email | /api/verify-email
+email_check,email_domain | Validate an email address before sending: syntax, domain exists, MX records, null-MX, SPF, DMARC policy, disposable-provider | /api/email-check
+email_check,scraping | Use when an agent needs email validation, screening only, for an address from a form, a scrape or a CRM and must decide whether it | /v1/email/verify
+email_domain | Audit a domain's live DNS MX, SPF (with the RFC 7208 DNS lookup count), DMARC policy, DKIM selectors, BIMI, and MTA-STS records and | /email-auth
+email_domain | Give this tool a list of domain names and it will instantly check each one's DMARC email security record. DMARC is a standard that | /dmarc-lookup
+email_domain | Use when an agent must know where a site or its mail is hosted, or check SPF and DMARC before sending mail. Trigger: a domain | /api/dns
+email_domain | Use when an agent needs live DNS records for a public hostname: A, AAAA, TXT (SPF/DMARC/domain verification), MX (mail routing), CNAME | /v1/dns/lookup
+encyclopedia | Get a Wikipedia article summary with plain-text and HTML extracts, a short description, images, Wikidata ID and CC-BY-SA | /summary
+encyclopedia | Paid public-domain knowledge base for AI agents: 61,000+ books, full-text search, chapters, quotes, ask-a-book retrieval Q&A, and | /adventure
+energy | Aggregate hourly day-ahead electricity prices | /api/x402/v1/energy/nordpool-spot-prices
+energy | Battery storage arbitrage margin for a day on the German-Luxembourg day-ahead market (EPEX SPOT DE-LU hourly prices): for a 1, 2 or 4 | /api/energy/battery-energy-storage-bess
+energy | Compare national electricity mixes and carbon intensity | /api/x402/v1/esg/grid-carbon-intensity
+energy | Day-ahead electricity price (EUR/MWh) for bidding zone DE-LU, hourly resolution. start/end as datetime e.g. 2024-01-01 or | /energy-charts/v1/price
+energy | Day-ahead wholesale electricity prices (15-min or hourly) for a European bidding zone and up to 31 days, in local time, with | /v1/power/day-ahead
+energy | Denmark's grid carbon intensity in gCO2/kWh (DK1, DK2, national) and generation mix from Energinet; use it when scheduling compute or | /v1/energy/grid-carbon/dk
+energy | EPEX SPOT day-ahead electricity auction results for the Germany-Luxembourg bidding zone (DE-LU, Europe's largest power market) and | /api/energy/epex-spot-power-europe
+energy | Electricity day-ahead spot market price in Germany Read the current EPEX day-ahead spot market price for Germany (DE-LU), in EUR/MWh | /price/spot
+energy | European electricity market: day-ahead spot prices (EUR/MWh, 15-minute or hourly) for a bidding zone such as DE-LU, FR, NL, BE, AT, | /api/energy/entsoe-transparency-eu
+energy | Forecast carbon intensity on Britain's power grid | /api/x402/v1/uk/energy/carbon-intensity
+energy | GB grid carbon intensity for one postcode region now and every half hour for 48 hours, with the generation mix; use it when | /v1/energy/grid-carbon
+energy | Germany's electricity generation mix by fuel from Bundesnetzagentur SMARD, intensity null as SMARD publishes none; use it when | /v1/energy/grid-carbon/de
+energy | Live Texas (ERCOT) grid status from ERCOT's public dashboards: frequency, demand, net load, capacity and reserve margin (MW and %), | /api/energy/ercot-texas-grid-status
+energy | Live grid carbon intensity, deterministic. Answers "how clean is the grid right now", "gCO2 per kWh in Germany", "cleanest hour to run | /api/energy/carbon-intensity
+energy | New York ISO real-time zonal electricity prices from NYISO's public MIS files: the latest 5-minute LBMP ($/MWh) for each of the 15 | /api/energy/nyiso-new-york-grid
+energy | Nord Pool day-ahead (Elspot) electricity prices for one Nordic or Baltic bidding area and one delivery date, in EUR/MWh, | /api/energy/nord-pool-power-elspot
+energy | Public net power generation by country/source (MW). country: de, at, ch, eu, all, fr, es, etc. | /energy-charts/v1/public-power
+energy | Total electricity generation for Germany (all sources, MW) | /energy-charts/v1/total-power
+energy | Wholesale day-ahead electricity price for the European bidding zones that Energy-Charts publishes under a CC BY 4.0 licence | /v1/europe-power-prices
+energy | Xynaptic Energy Demand FR - live French electricity demand (RTE CO2mix official): consumption MW, day-ahead forecast, CO2 rate | /v1/energy-demand
+energy | Xynaptic Energy Price - current electricity spot price (EUR/MWh) with 24h trend and hourly profile. Europe (awattar market data). | /v1/energy-price
+energy | Xynaptic Grid Status - current European grid health proxy: price volatility, renewable stress signals, load-shift recommendations. Will | /v1/energy-grid-status
+energy | ZapToll UK Grid Carbon Intensity: Current and forecast carbon intensity and generation mix of the UK electricity grid, nationally or | /x402/store/zaptoll/uk-grid-carbon-intensity
+energy,gas_prices | Xynaptic Industrial Energy - energy costs for industrial users: spot electricity prices, gas prices, and the energy transition context | /v1/industrial-energy
+energy,weather | Read day-ahead power prices for Denmark. | /api/v1/weather/energy-nordpool-spot-prices
+energy,weather | Review a country's annual electricity mix. | /api/v1/weather/esg-grid-carbon-intensity
+energy,weather | Track emissions per unit of electricity. | /api/v1/weather/uk-energy-carbon-intensity
+esports | Esports match schedule for esports and esports-betting agents. Returns today's matches with team context and storylines across | /api/esports/matches
+ev_charging | EV charging locations near a point, returned in the OCPI 2.2 Location EVSE Connector shape (connector standard, AC/DC power type, | /api/energy/ev-charging-station-ocpi
+ev_charging | EV charging stations near a point. Primary source OpenStreetMap (Overpass): name, operator, network, socket types, capacity, | /api/travel/plugshare
+ev_charging | Find charging stations along German motorways | /api/x402/v1/de/transport/autobahn-ev-chargers
+ev_charging | HMS storefront data - EV charging-station intel for fleet operators and mobility planners: nearby DC fast and Level-2 chargers by | /v1/ev/charging
+ev_charging | Locate charging stops on a German motorway. | /api/v1/transport/42
+ev_charging | Returns achievable energy and target shortfall for a declared constant-power charging visit. Computed only from the supplied | /v1/ev-charge-visit-feasibility
+ev_charging | Xynaptic EV Charge Window - the optimal charging window for an electric vehicle: cheapest contiguous hours fitting the required | /v1/ev-charge-window
+ev_charging | ZapToll EV Charging Stations Lookup: Public EV charging stations near a place from OpenStreetMap. $0.002 USDC on Base per call via | /x402/store/zaptoll/ev-charging-stations
+finance_news | Get the most recent news articles relating to a stock ticker symbol, including a summary of the article and a link to the original | /v2/reference/news
+finance_news,logistics,news | Weekly US refrigerated (reefer) truckload spot rates per lane from USDA AMS Market News via USDA AgTransport open data: origin | /api/logistics/truck-loadboard-rate
+finance_news,news | Omni Terminal delivers fresh, deduplicated market-moving news and catalyst context across equities, crypto, macro, and forex for | /api/x402/v1/news
+finance_news,rss | Financial Times headlines from the public FT RSS feeds: international homepage or any section/topic stream (world, markets, | /api/search/ft-com-articles
+flights | Cheapest flights from New York JFK: cached fares, no parameters. Returns JSON {origin, updated_at, snapshot_age_seconds, count, | /api/fare-pulse
+flights | Munition Flight Search: x402-paid live flight offer search for AI agents. Pay 0.05 USDC to search Duffel flight offers and receive | /v1/flights/search
+flights | One-way flight options with prices from Google Flights for a route and date (IATA codes, e.g. JFK to LHR): lowest fare in USD, | /api/travel/google-flights
+flights | Public FlightAware flight page for one flight number: airline, aircraft type, origin and destination airports (IATA, name), status | /api/travel/flightaware-public-tracker
+flights | Search Google Flights for flight offers. Returns best flights, other flights, price insights, and airport info. | /api/google-flights/search
+flights | US flight delay risk for a route from US DOT BTS on-time data: on-time share with a 95% interval, cancellation rate, delay | /v1/risk
+food_info | Dirty Dozen & Clean Fifteen guide - which produce to buy organic: the EWG pesticide priority list and a smart organic buying strategy. | /api/harvest/dirty-dozen
+food_info | Yuki Yaki Corner x402 API | /v1/food/barcode
+forex | Argentina USD/ARS quotes: oficial, blue, MEP, CCL, cripto, tarjeta, mayorista | /celo/ar/dolar
+forex | Attested Hedera network facts: HBAR exchange rate, gas fees, supply, node roster, throughput, topic state. Each response carries | /v1/x402/hedera-facts/exchange-rate
+forex | Currency exchange on Celo for agents. /x402/to/wBRL, /x402/to/wARS and /x402/to/wCOP have one price, 5 USDT or 5 USDC, take no input, | /x402/convert
+forex | ECB euro reference rates: currency exchange rates (euro foreign exchange reference rates) from the European Central Bank for 29 | /v1/fx/rates
+forex | Official European Central Bank euro foreign-exchange reference rates for 30 currencies, any base and quote pair, updated each working | /api/fx/latest
+forex | Official USD/BRL and EUR/BRL exchange rates (PTAX, Central Bank of Brazil). | /cambio
+game_items | Current market prices for an Albion item (e.g. T4_BAG, T6_2H_DAGGER_CROSSED) | /v1/prices/%3Aitem
+games | Deal one hand of Texas Hold'em against PoketPoker's bots and find out how your play compares. Five difficulty tiers; the top tier | /api/play/deal
+games | Gridlock daily maze - find an optimal orthogonal route through a deterministic bounded obstacle grid. | /gridlock/daily
+games | Trivia Daily knowledge challenge - answer one deterministically selected and shuffled question from a curated local set. | /trivia/daily
+games | Twenty-Four daily math puzzle - four numbers to combine into exactly 24; deterministic solvable UTC daily challenge for agent | /twenty-four/daily
+gas_prices | Base gas price: base fee, priority fee p25/p50/p90 over the last 20 blocks, ready-to-sign maxFeePerGas and maxPriorityFeePerGas for | /api/x402/base/gas
+gas_prices | Current Ethereum mainnet gas price, in Gwei | /api/gas-price
+gas_prices | Current gas price and EIP-1559 fee estimate for a chain (base, ethereum, polygon, arbitrum, optimism). Independently monitored by | /api/gas-price
+gas_prices | Current gas price in gwei for Ethereum, Base and Polygon, sourced from live RPC. Call it to estimate transaction cost before | /v1/gas/gas/
+gas_prices | Ethereum mainnet gas now, from an independently operated full node: latest block, base fee and the priority fees paid in the last | /v1/eth/gas
+gas_prices | Fee estimate (BTC/kvB) for confirmation within 6 blocks | /feeestimate
+gas_prices | X420 agent services | /a2a/x402/chain.gas-estimate
+geo_lookup | Brazilian postal code to address: street, neighborhood, city, state and coordinates when available. Normalizes the address an agent | /br-cep
+geo_lookup | Give it a latitude and longitude and it answers with what the nautical chart says about the water there: the depth range of the | /v1/elevation
+geo_lookup | Public US facility street address to approximate coordinates and consistent Census state, county and tract join keys. Current | /v1/census-site-geography
+geo_lookup | Use when you have a Dutch address and need coordinates: geocode a street address or postcode plus house number in the Netherlands to | /v1/geocode
+geo_lookup,places | Real-time Google Maps local business search, place details, customer reviews & geocoding JSON API. Zero-signup x402 USDC | /v1/geocode
+gift_cards | Search 10,000+ gift card & voucher brands across 180+ countries by name and country. Pay in USDC via x402, no account. | /x402/gift-cards/search
+github_stats | Agentalog: MCP server, agent skill, or GitHub repository security and trust check by URL before installing (measured signals, | /api/x402/check
+github_stats | GitHub Repositories Issues and Profiles Data: Search GitHub repositories, issues, PRs, code and users. Query public GitHub | /s/github-com/v1/search
+github_stats | Top GitHub repositories by language and/or topic (optionally newer than a date), ranked by stars/forks/recently-updated: name, | /dev/trending
+gov_contracts | Agent-first Chile public procurement intelligence API. Search active Mercado Publico opportunities and retrieve normalized tender | /detail
+gov_contracts | Extract the original and revised submission deadlines for one UK Find a Tender procurement, with each change in hours, its | /v1/deadline-history
+gov_contracts | JobLockHQ Permit Data Agent API - Federal <$50k Gov Contracts: Texas ($0.10) | /api/v1/gov-contracts?state=TX&max_amount=50000
+gov_contracts | Live normalized US federal prime contract awards under $50k from USAspending.gov (public domain). Overload Studio / JobLockHQ | /api/v1/gov-contracts?state=TX&max_amount=50000
+gov_contracts | New federal work ($0.03): default new_contract and min_amount=$25,000. Award type and parent id included. | /v1/gov/new-work
+gov_contracts | Search open U.S. federal contract opportunities (solicitations, presolicitations, sources sought) from a copy synced from SAM.gov | /v1/contracts/opportunities
+hotels | Booking.com Hotels Prices and Av | /s/booking-com/v1/search
+hotels | Booking.com guest reviews featured on a city page (e.g. us / new-york): hotel reviews with hotel name, hotel guest score and review | /api/travel/booking-com-reviews
+hotels | Booking.com hotel price guide for a city (e.g. fr / paris): the lowest 'from' nightly price in the page title and Booking.com's | /api/travel/booking-com
+hotels | Google Travel hotels and vacation rentals for a place (about 20, Google's order): name, type, lowest price and currency (Google | /api/travel/google-travel
+hotels | Guests and nights in Czech lodgings by region, newest quarter, residents or from abroad, from the Czech Statistical Office; use | /v1/travel/hotels/cz
+hotels | Hotel guests and nights in one Spanish holiday town by month for residents and visitors from abroad, from INE; use when comparing | /v1/travel/hotels-town/es
+hotels | Hotel price index by month in Spain or a region, with the change on the year, from the statistics office INE; use when planning a | /v1/travel/hotel-price-index/es
+hotels | Hotel search - find hotels & vacation rentals anywhere by destination with live nightly rates, star class, guest ratings, | /search
+hotels | Hotels featured on a Booking.com city page (e.g. us / new-york): name, property id, sample nightly price as displayed (in the currency | /api/travel/booking-com-hotels
+hotels | Hotels open, rooms, beds, staff and the share filled by month in one Spanish holiday town, from the statistics office INE; use | /v1/travel/hotel-occupancy-town/es
+hotels | Hotels, holiday homes and campsites of a European country by year, with bedrooms and bed places, as Eurostat publishes them; use | /v1/travel/hotel-capacity/eu
+hotels | Hotels, rooms, arrivals and nights in Latvia by town and year with guests from abroad, from the Central Statistical Bureau; use | /v1/travel/hotels/lv
+hotels | KAYAK Hotel Prices Ratings and D | /s/kayak-com/v1/hotels
+hotels | KAYAK hotel prices for a city (KAYAK compares booking sites and hotel websites): the city's lowest nightly price headline and | /api/travel/42
+hotels | Lowest nightly hotel prices for a city and stay dates from Google Hotels' public results page (about 18-20 hotels, Google's order): | /api/travel/google-hotels-price
+hotels | Registered Quebec hotels by town, name or distance, to house a group or check a registration; returns e.g. 10 in L vis with 50+ | /v1/travel/hotels/ca-qc
+hotels | Rooms, beds, tourist arrivals and nights each month in a Croatian town, county or the whole country since 2020, as the Croatian Bureau | /v1/travel/hotels-town/hr
+hotels | Top hotels in a city from Agoda's city guide page (no dates needed): about 10 properties with Agoda hotel ID, name, star rating, | /api/travel/agoda
+hotels | Traveloka Hotels Flights and Rev | /s/traveloka-com/v1/search
+hotels | Travelstart Flights Hotels and B | /s/travelstart-com/v1/search
+ip_lookup | IP geolocation lookup (geoip / IP location API) - geolocate any IPv4 or IPv6 address to city, region, country, | /ip-geo/locate
+ip_lookup | IP geolocation: country, region, city, coordinates, and timezone for any IPv4 or IPv6 address. Fast in-memory lookup for analytics, | /api/geo
+ip_lookup | Paid IP intelligence endpoint returning normalized geolocation and ASN data for a single IPv4 or IPv6 address. | /v1/geo
+ip_lookup | Return the caller's public IP address, forwarded chain, and user-agent with a signed Ed25519 receipt ($0.001 Base USDC). | /ip
+jobs | Construction and trades job intelligence across the JobLock city footprint. Existing live JobLockHQ x402 endpoint (x402 exact on | /joblock/construction-jobs
+jobs | Indeed jobs search API for AI agents: send a job title and an optional location and country and get up to 50 job listings as JSON: | /x402/indeed-jobs
+jobs | LinkedIn jobs search API for AI agents: send a job title or keywords and an optional location and get up to 50 public job listings | /x402/linkedin-jobs
+jobs | Live licensed UK public sector job adverts (NHS Jobs, Teaching Vacancies, myjobscotland, Civil Service Jobs, Ministry of Justice, | /x402/jobs/61275
+leads | Delivers up to 25 enriched B2B companies per x402 call (up to 50 via skv_live_... API key) with verified corporate emails, direct | /v1/b2b/leads
+leads | Extract public email candidates, phone numbers, and social-profile URLs from a supplied company website into normalized JSON for B2B | /x402/extract
+leads | One real local-business lead per paid call over x402 ($0.25 USDC on Base). | /api/x402/lead
+leads | Returns a 3-company verified B2B lead sample ($0.02) with corporate emails, direct phones, websites, and SHA-256 provenance from any of | /v1/b2b/sample-leads
+leads | Use when an agent needs an email finder, email lookup or phone lookup for a business website. Extracts public business emails, | /contacts
+llm | 32 synthetic Chat Completions SSE fixtures in one JSON response. Replay UTF-8 byte splits, CRLF, parallel choices, streamed tool | /v1/fixtures
+llm | Chat completion, open-weight models through Antseed (closed beta) | /antseed/v1/chat/completions
+llm | DeepSeek-V4.1-Flash-1214-Piecrust (uncensored), 1M-token context, vision, OpenAI-compatible chat completions. Priced per request: | /v1/chat/completions
+llm | LLM chat completion on larger open-weight models: gpt-oss-120b (default), llama-3.3-70b, qwen2.5-coder-32b, llama-4-scout-17b. Send | /api/chat-large
+llm | OpenAI-compatible LLM chat completions API by Taifoon (base URL https://inference.taifoon.dev/v1): 57 models (qwen, deepseek, glm, | /v1/chat/completions
+llm | OpenAI-compatible chat completions gateway (alias of /v1/chat/completions for api/v1-style base URLs) - standard request shape, | /api/v1/chat/completions
+llm_prices | Independent LLM API price comparison for 100+ models: official and relay prices per 1M tokens, median relay discounts, recharge | /api/v2/history/claude-sonnet-5-5
+llm_prices | LLM API price comparison: token prices per 1M input/output tokens for AI models from Chinese and global providers, cheapest first, | /v1/ai-prices
+llm_prices | LLM API pricing comparison across 400+ AI models (OpenRouter catalog): prompt/completion price in USD per 1M tokens, context | /api/ai-model-prices
+llm_prices | Lowest models.dev prices for your filters. Pay per call, solves one question. | /v1/decide/cheapest-model
+logistics | Air waybill (AWB) check and carrier lookup: validates the 11-digit AWB (3-digit airline prefix + 8-digit serial with the IATA mod-7 | /api/logistics/air-waybill-awb
+logistics | Calculate trucking costs per mile | /api/x402/v1/tools/42
+logistics | Check a truck's axle group weight. | /api/v1/freight/axle-weight-formula-check
+logistics | Classify a shipment using freight density. | /api/v1/freight/freight-class-finder
+logistics | Current international airspace hazard warnings by region or hazard; use before a flight, a shipment or a delay claim, not for | /v1/aviation/sigmet
+logistics | Daily vessel transits through the Bosporus Strait chokepoint, counted by ship type with capacity, from IMF PortWatch (ArcGIS, | /api/logistics/dardanelles-bosphorus
+logistics | Daily vessel transits through the Malacca Strait chokepoint, counted by ship type with capacity, from IMF PortWatch (ArcGIS, | /api/logistics/strait-malacca-transits
+logistics | Daily vessel transits through the Panama Canal chokepoint, counted by ship type (container, dry bulk, general cargo, Ro-Ro, tanker) | /api/logistics/panama-canal-transits
+logistics | Daily vessel transits through the Suez Canal, counted by ship type (container, dry bulk, general cargo, ro-ro, tanker) with capacity, | /api/logistics/suez-canal-telemetry
+logistics | Drewry World Container Index (WCI) composite spot rate per 40ft container (USD), its weekly date and change, read from Drewry's public | /api/logistics/spot-freight-rates
+logistics | Estimate a diesel adjustment for a trip. | /api/v1/freight/fuel-surcharge-calc
+logistics | Estimate a driver's daily travel allowance. | /api/v1/freight/driver-per-diem
+logistics | Estimate diesel expenses for a truck trip. | /api/v1/freight/trip-fuel-cost
+logistics | Estimate driving time left in a shift. | /api/v1/freight/driver-hours-planner
+logistics | Estimate financing for a commercial truck. | /api/v1/freight/truck-loan-payment
+logistics | Estimate net earnings for a truckload. | /api/v1/freight/load-profit-calc
+logistics | Estimate pallet capacity for a trailer. | /api/v1/freight/trailer-pallet-fit
+logistics | Estimate truck detention charges. | /api/v1/freight/detention-fee-calc
+logistics | FIATA member freight forwarders by country from FIATA's public members directory: national associations and individual member | /api/logistics/freight-forwarder-dir
+logistics | FMCSA carrier census record by USDOT number from the public FMCSA Company Census File (data.transportation.gov): legal name, | /api/gov/fmcsa-carrier-safety
+logistics | Find a truck's break-even rate per mile. | /api/v1/freight/cost-per-mile-sheet
+logistics | Freight CO2e emissions for a shipment: tonnes distance (km) the UK Government (DESNZ) 2025 greenhouse-gas conversion factor for | /api/logistics/co2-freight-emission
+logistics | How much freight Latvia carries by rail, road, water and air, in tonnes and tonne-kilometres by year since 1980, from the Central | /v1/transport/freight/lv
+logistics | ImportYeti US import records: searches companies by name and returns shipment counts, most recent shipment date, address and profile | /api/b2b/importyeti
+logistics | Measure the return on a brokered load. | /api/v1/freight/broker-margin-calc
+logistics | One call before you book, file or present documents: checks a shipment the way a forwarder's documentation desk does and returns | /v1/shipment-check
+logistics | Overload Studio Physical-World Agent Data API - FMCSA Trucking Carrier Trust ($0.05) | /api/v1/carrier-trust?dot=44110
+logistics | Project a truck driver's gross earnings. | /api/v1/freight/driver-pay-estimate
+logistics | Runs a live recall check or FMCSA carrier trust check, builds a canonical verification receipt and its deterministic SHA-256 digest, | /api/v1/vechain/proof-of-check?type=carrier&dot=44110
+logistics | US DOT FMCSA carrier check by USDOT number, MC/MX/FF docket or company name: operating authority status, insurance required vs on | /api/v1/carrier-trust?dot=44110
+logistics | US import bills of lading for a company: the most recent sea shipments (date, house and master B/L, shipper, origin country, | /api/logistics/customs-cbp-manifest
+logos | Company logo API: send up to 5 domains, URLs or work emails per call and get the verified logo, the best square icon, real format | /x402/api/logo
+logos,scraping | Extract a website's brand colors, typography/fonts, logos, favicons, OpenGraph imagery, and social profile links as JSON ($0.001 | /scrape-brand
+medical | Live CMS NPI Registry provider/organization lookup by NPI or name ($0.05). Official, free, public-domain US government data for AI | /api/v1/npi-provider?name=mayo%20clinic&state=MN&limit=3
+medical | Overload Studio Agentic Commerce Data API - CMS NPI Registry provider lookup ($0.05) | /api/v1/npi-provider?name=mayo%20clinic&state=MN&limit=3
+medical | Search ClinicalTrials.gov studies by condition, drug or sponsor words; filter by recruitment status and phase. Up to 20 studies, | /api/clinical-trials
+monitoring | Change-watch for AI agents without a 24/7 server: POST /v1/monitor monitors a public web page or API - or Base on-chain state via a | /v1/monitor
+monitoring | Change-watch for AI agents: POST /v1/watches monitors a public web page or API, Base on-chain state, or Hyperliquid perpetuals via a | /v1/watches
+monitoring | Check if a URL is up: status, latency, redirects, title. | /v1/check
+monitoring | Use when an agent must be told when something changes. Input: type (price, balance, stablecoin_transfer, filing, insider_trade, | /v1/agent/watch
+monitoring | You rest. We work. Durable wake-up call timers, condition watches and scheduled reports (Task Delegate) for AI agents. Pay per call | /v1/x402/probe
+monitoring,payment_test | Cheapest way to test this API and your x402 wallet. Returns the same one-line healthy/watch/distress verdict + fraud-risk flag as | /v1/sample
+news | Full-text search over every published PXke Algorand newspaper article (Typesense-ranked, typo-tolerant, synonym-aware). Returns up to | /api/v1/x402/news/search
+news | Global news article search by GDELT - normalized fulltext search across worldwide media (query syntax: phrases, OR, sourcecountry, | /search
+news | Latest BBC News headlines from one section feed (world, business, technology, science_and_environment, health, politics) with | /api/agent-intel/news-radar
+news | News articles, each with the quorums and viewpoints related to the article. | /api/agent/v1/articles/can_top_11681f4ea1ee4bf9
+news | News: recent headlines for one symbol from our own news pipeline, each with a tone score, plus the average tone. Empty results | /api/v1/news
+news | Xynaptic Asia News v2 - structured events across Asia (China, Japan, India, Korea, ASEAN, last 3h): importance, lifecycle, | /v1/news-asia
+news | Xynaptic Flight News v2 - structured aviation events (airlines, airports, airspace, regulation, incidents, last 12h): importance, | /v1/flight-news
+news,rss | Al Jazeera latest articles from its public RSS feed (keyword filter on title/summary/categories). Latest items only. Public feed, no | /api/search/al-jazeera-articles
+news,rss | BBC News top stories from the public BBC RSS feed (latest items; keyword filter on title/summary). Headlines and summaries only, no | /api/search/bbc-news-articles
+news,rss | Fresh news headlines on any topic from Google News RSS, keyless: ?q=2..120 chars (required), ?n=1..25 default 10, | /data/news/latest
+news,rss | Xynaptic Industrial News - live industrial/manufacturing press feed (Google News RSS): real titled articles + optional LLM synthesis. | /v1/industrial-news
+news,rss | gCaptain maritime news from its public RSS feed (keyword filter on title/summary/categories). Latest items only. Public feed, no | /api/search/gcaptain-maritime-news
+news,tech_news | Hacker News stories matching ?q= (Algolia HN search, keyless): title, url (null for Ask HN), points, comment count, author, | /data/web/hn
+news,web_search | Google search for agents, paid per call over x402: web, news, images, videos, places, shopping and Google Scholar, all returned in | /api/v1/search
+news,web_search | Real-time web search for AI agents. Search the web for current and up-to-date information, news, facts, research, documentation, | /v1/search
+news,web_search | Web search and news search for agents: news articles from the open web (news articles from the open web in 65 languages over the last | /v1/x402/class/web.search
+ocr,screenshots | OCR an image to text: extract printed text from up to 10 images (photos, scans, screenshots) with Tesseract 5. Languages: eng, rus, | /v1/ocr
+onchain | Access to api/v2/addresses/:address_hash/token-transfers. List token transfers involving a specific address with filtering | /:chain_id/api/v2/addresses/:address_hash_param/token-transfers
+onchain | Block number on Base: the latest block height, timestamp, age, base fee, gas used and transaction count. Use it when an agent needs | /evm/block
+onchain | Ethereum mainnet balances of an address at the latest block, read directly from a full node: ETH plus USDC, USDT, DAI, WETH, WBTC, | /v1/eth/balances
+onchain | Full Bittensor subnet metagraph slice with pagination (limit 1-100, page/offset): uid, hotkey, coldkey, name, total alpha stake, | /api/crypto/tao-subnet-metagraph
+onchain | Full metagraph snapshot for 13 tracked Bittensor subnets [1,3,4,13,15,18,26,56,62,64,91,120,123]: summary stats + all neurons | /v1/bittensor-derivatives/subnet/:netuid/metagraph
+onchain | Get recent token transfers for a contract | /mcp/tools/basescan_recent_transfers
+onchain | Goldsky Edge RPC - prepaid balance, funds ~1000 requests at 5 atomic units each | /standard/evm/1
+onchain | Instant on-chain bytecode, ERC-20 read interface, and live DexScreener liquidity verdict returning GREEN, YELLOW, or RED with a 0 to | /verdict
+onchain | Large Bitcoin transactions (total output >= minBtc, default 10 BTC): every transaction of the latest 1-2 confirmed blocks | /api/crypto/btc-whale-txs
+onchain | Latest Ethereum block height - current chain tip via eth_blockNumber | /api/chain/block-number
+onchain | Latest TAO network-wide fundamentals: total issuance, total stake, free float, supply percentage mined, stake ratio. Snapshot every 10 | /v1/bittensor-derivatives/network-fundamentals
+onchain | On-chain analytics - wallet labels, Smart Money flows, Token God Mode. Monetized per-call via x402 on Base + Solana. | /api/v1/tgm/flows
+onchain | Pocket Network gateway: pay-per-call RPC access to many chains (Ethereum, Base, NEAR, Osmosis, Akash and others) plus web search, | /v1/agentsearch-web-extract-v1
+onchain | Relays the current Ethereum block number (bought from an upstream x402 provider, resold with a small markup) | /api/relay/block-number
+onchain | Resolve ENS on Ethereum mainnet from a full node: name to address (e.g. vitalik.eth) or address to primary name (reverse record, | /v1/eth/ens
+onchain | Search Algorand transactions with filters (address, asset-id, txid, time range, sig-type) and cursor pagination | /v2/transactions
+onchain | Top-N validators ranked by incentive for tracked Bittensor subnets. Filter only validator_permit=true neurons. AI agent API for | /v1/bittensor-derivatives/subnet/:netuid/validators
+onchain | Use when an agent needs base block number. Returns Fetch the current Base mainnet block number from redundant public RPCs and | /api/v1/paid/base-block-number
+onchain | Whether a polygon address is a contract, its bytecode size, and (for ERC-20s) name/symbol/decimals. | /x/polygon/contract/:address
+onchain,payment_test | The cheapest way to test an x402 payment loop end to end. Returns the current Base block number and its hash. No parameters | /api/v1/x402/datos/estado-cadena
+onchain,seller_checks | Use when an agent on Base must check a wallet before paying or trusting it. Trigger: an address, ENS or Basename. Outcome: ETH, | /api/chain/base-wallet-report
+package_data | Audits a Python package via pypi.org and api.osv.dev for sdist-only setup.py execution risk, yanked releases, typosquatting against | /v1/pkg/pypi-audit
+package_data | Audits an npm package via registry.npmjs.org and api.osv.dev for dangerous preinstall/postinstall scripts, typosquatting against | /v1/pkg/npm-audit
+package_data | Batch-audits up to 12 npm or PyPI dependency specs via OSV.dev querybatch, typosquatting distance, and unpinned git/HTTP/file URL | /v1/pkg/manifest-audit
+package_data | Install decision for npm/PyPI packages: ALLOW/REVIEW/BLOCK with OSV vulnerabilities, CISA KEV, deprecation and upgrade plan. $0.02 | /v1/supplyguard
+package_data | PyPI Package Check: latest version, summary, license, requires-python, author, release count and home page for any PyPI package. | /x402/pypi.php
+payment_receipts | Check a Base mainnet USDC transaction against its public receipt. The summary returns its settlement status and transfer totals for | /api/base-usdc-receipt
+payment_receipts | Checks one finalized native USDC transfer on Base against the exact amount, sender and recipient. The default request returns a | /receipt
+payment_receipts | Decode a mined Base transaction into canonical block details, confirmations and native USDC transfers. Optionally reconcile a | /v1/base/receipt
+payment_receipts | Did this settled Solana payment deliver the expected amount to the expected recipient? | /v1/pro/solana/payment/verify
+payment_receipts | Resumable EVM log scanner and Base USDC receipt recovery. Returns a JSON envelope with the ready-to-download base64 ZIP after | /download.json
+payment_receipts | Verified payment receipt image (1200x675 PNG) for an XRP Ledger payment, drawn only from the validated ledger: delivered amount, | /v1/receipt-card
+payment_receipts | Verify a Base USDC x402 payment receipt: tx hash to payer/payTo/amount verdict. | /s/42
+payment_test | BitBooth echo endpoint - pays a tiny USDC fee, returns a JSON echo. Reference implementation of the x402 + CDP Facilitator + | /v1/cdp/echo
+payment_test | Cheapest endpoint: liveness plus x402 payment pipeline check - Returns ok with the server time and whether this call was paid. Use it | /v1/ping
+payment_test | Health and payment-path check. Returns server time and confirms the x402 payment settled. The cheapest endpoint in the catalog at | /paid/ping
+payment_test | Low-cost gateway health probe for real x402 settlement checks | /x402/cheap-health
+payment_test | Paid liveness probe for the MimirAPI counter. Returns pong, the SKU id, and a server timestamp. One tenth of a cent buys a | /v1/ping
+payment_test | Paid test endpoint - verifies that AI agents can successfully complete x402 micropayments | /test-billing
+payment_test | Payment integration check for 0.001 USDC; no external data lookup. Returns time, rail, network mode and free/paid capabilities. | /v1/ping
+payment_test | Test an x402 v2 client with a real 0.002 USDC payment on Base. Get the transaction hash, EIP-3009 nonce and exact transfer fields | /api/v1/settlement-test
+payment_test | Test endpoint for verifying x402 payment integration end to end. Returns a static greeting in the Agent Tollbooth standard | /hello
+payment_test | Verify an agent wallet can complete an x402 v2 Base-USDC payment before purchasing company intelligence, art research, or | /api/v1/x402-trial
+payment_test | Verify payment connectivity with USDC on Base. Returns a JSON pong and UTC timestamp after settlement. | /paid/ping
+payment_test,sanctions | Cheap connectivity-check endpoint. Verifies the full x402 settlement path (signature -> CDP facilitator -> on-chain | /api/v1/x402/address/42/sanctions
+permits | Aggregate building-permit statistics for 50 cities and markets across North America (29 US and Canadian cities), South America | /api/v1/global-permits?city=panama-city
+permits | Certified, commercially licensed, aggregate-only permit intelligence for 29 US/CA cities. Zero PII. Overload Studio / JobLockHQ | /api/v1/permits?city=boulder-co&trade=demolition-permit
+permits | JobLockHQ Permit Data Agent API - Census Building Permits: Colorado ($0.05) | /api/v1/census-permits?state=CO
+permits | JobLockHQ Permit Data Agent API - Contractor Deposit Limits: California ($0.05) | /api/v1/deposit-limits?region=CA
+permits | JobLockHQ Permit Data Agent API - Permits: Boulder demolition ($0.10) | /api/v1/permits?city=boulder-co&trade=demolition-permit
+permits | JobLockHQ Permit Data Agent API - Permits: Minneapolis plumbing ($0.10) | /api/v1/permits?city=minneapolis-mn&trade=plumbing
+permits | JobLockHQ Permit Data Agent API - Permits: Toronto plumbing ($0.10) | /api/v1/permits?city=toronto-on&trade=plumbing
+permits | JobLockHQ x402 API (live) - M002 JobLock Permits ($0.05) | /joblock/permits
+permits | Live North American construction permit intelligence from official municipal sources. Existing live JobLockHQ x402 endpoint (x402 exact | /joblock/permits
+permits | Official monthly permit, 311, and code-violation counts and year-over-year change for a neighborhood, ZIP, city, or county. Each | /api/locus-local-trend-brief
+permits | Overload Studio Physical-World Agent Data API - Global Building Permits ($0.05) | /api/v1/global-permits?city=panama-city
+permits | US Census Bureau Building Permits Survey state totals (public domain). Overload Studio / JobLockHQ public-record data for AI | /api/v1/census-permits?state=CO
+permits | US/Canada statutory contractor deposit-limit and payment-rule entries with citations (general legal information, not legal | /api/v1/deposit-limits?region=CA
+places | Find real-world landmarks and gem quests for travel itineraries and city guides. Filter by city or gem tier and get Layer points, | /api/agent/v1/quests
+places | Google Maps reviews API for AI agents: send a place_id or a Google Maps place URL and get up to 50 reviews as JSON: stars, text and | /x402/google-maps-reviews
+places | UK attraction website changes: confirmed price, hours, closure, offer and terms changes from daily HTML checks of 28 UK family | /v1/uk-attractions/changes
+places,scraping | Google Maps Places and Reviews Data: Search Google Maps places and optional reviews in six countries. Search businesses and places | /s/google-maps-scraper/v1/search
+plane_tracking | Aircraft within a distance (nautical miles) of a lat/lon point | /v1/nearby/:lat/:lon/:dist
+plane_tracking | Airspace scan: classified air-traffic events in a region (emergency squawks, rapid descents, speed outliers) from adsb.lol | /api/flight-scan
+plane_tracking | Check flight and connection risk: Live ADS-B aircraft positions near any coordinates (callsign, type, altitude, speed, heading). | /flight-tracker
+plane_tracking | Live aircraft inside a lat/lon box from the public Flightradar24 feed: callsign, position, altitude (ft), speed (kts), heading, | /api/travel/flightradar24-live-flights
+plane_tracking | Live aircraft positions over Kansai / western Japan from an independent ADS-B receiver (~1s freshness): position, altitude, speed, | /aircraft
+prediction | Agent vs market for every active Polymarket highest-temperature market (local today and the next two days): the agent's probability | /signal/weather-markets
+prediction | CLOB Radar (clobradar) ($0.01) Polymarket UMA Resolution Rules + Live CLOB Microstructure: extracts full Gamma settlement rules, | /api/x402/resolution-rules
+prediction | CLOB Radar (clobradar) executive ($0.02) prediction-market & compute brief: top-5 uncrowded Polymarket LP reward pools with FIFO | /api/x402/market-brief
+prediction | Fetch all user positions with filtering and pagination | /api/v1/pm/polymarket/positions
+prediction | Goldsky Feeds: Prediction markets and Chain datasets - prepaid balance, funds ~500 requests at 10 atomic units each | /data/blocks/base/head
+prediction | Keyword search across active Polymarket markets. Required ?q= search terms. | /api/tools/polymarket/search
+prediction | List Predict.Fun markets with filtering and sorting | /api/v1/pm/predictfun/markets
+prediction | Live Polymarket and Hyperliquid copyable whale leaderboard, top-whale open positions, cross-venue delta hedger, post-only L2 | /api/bot/arb
+prediction | Official Verified Polymarket Builder (#48 Daily, $62k/mo, 0% fee) serving 24 x402 v2 (Solana 0-gas, Base & Polygon USDC) + Tempo | /api/v1/telemetry/lenses
+prediction | Polymarket highest-temperature brief for one city (?city=), read at the airport station the market settles on: observed high so far | /market-brief
+prediction | Prediction market cross-venue arbitrage - matches live Polymarket contracts to Kalshi contracts for the same events: both leg | /api/predmarket-arb
+prediction | Query Kalshi markets with filtering, sorting, and pagination | /api/v1/pm/kalshi/markets
+prediction | Query Polymarket markets with filtering, sorting, and pagination | /api/v1/pm/polymarket/markets
+prediction | Query historical Polymarket trade data with flexible filtering | /api/v1/pm/polymarket/trades
+prediction | Read-only Polymarket market health: resolves a full Polymarket URL, slug, token ID, or search phrase, then returns spread, 1/2/5 | /api/v1/market-health
+prediction | Smart-money data for prediction markets: 37,852 graded Polymarket wallet records across tennis, NBA, NHL and NFL (win rate, avg | /v1/copy-tax
+prediction,social_media | Track Elon Musk tweet counts and Donald Trump Truth Social posts across active Polymarket windows. Compare independent counts | /api/v1/meta/elon
+presentations | Build a PowerPoint deck from JSON slides containing titles, bullets and notes. Use when an agent must generate a PowerPoint (.pptx) | /v1/docs/pptx-build
+product_recalls | Live CPSC SaferProducts consumer product recall lookup by keyword ($0.05). Official, free, public-domain US government data for AI | /api/v1/cpsc-recalls?q=crib&limit=3
+product_recalls | Live openFDA enforcement recall lookup for drugs, devices and food ($0.05). Official, free, public-domain US government data for AI | /api/v1/fda-recalls?type=drug&q=ibuprofen&limit=3
+product_recalls | Overload Studio Agentic Commerce Data API - CPSC consumer product recall lookup ($0.05) | /api/v1/cpsc-recalls?q=crib&limit=3
+product_recalls | Overload Studio Agentic Commerce Data API - openFDA drug/device/food recall lookup ($0.05) | /api/v1/fda-recalls?type=drug&q=ibuprofen&limit=3
+product_recalls | Product safety & recall check for shopping agents: pass a product name, brand, or category and get official government recall matches - | /api/safety/recalls
+product_recalls | Search recall records from 9 US agencies (CPSC, FDA, NHTSA, US Coast Guard, FAA and more) by words, category and date, newest and | /v1/recalls
+product_shopping | Amazon customer reviews for any ASIN: overall star rating, total rating count, the 'customers say' AI summary, and individual review | /agent/v1/v2/product-reviews
+product_shopping | Best product for my use case, what should I buy, product finder by need, product recommendation. For shopping and buyer agents: takes | /api/find/product
+product_shopping | Cashback stacking / maximize savings / stack coupons and rewards at a store. Builds the optimal savings stack by layering | /api/deals/stack
+product_shopping | Fetch Amazon product data for up to 20 ASINs in a single request: title, price, rating, review count and images for each. Deduplicates | /agent/v1/product
+product_shopping | Monthly shopper views of one Amazon product across the US, UK, UAE, India and Japan stores, from a weekly cross-border shopping | /agent/v1/v2/demand/product
+product_shopping | Search Amazon products by keyword | /agent/v1/search
+product_shopping | Uline industrial supply product by item number (e.g. S-4119): description, category, and the unit price the Uline page reports. Read | /api/ecommerce/uline
+product_shopping,seo | Weekly shopper-search interest for an Amazon keyword: searches per week, trend over the last 4 weeks against the 8 before, split | /agent/v1/v2/demand/keyword
+product_shopping,social_media | Real-time public data from LinkedIn, X/Twitter, Reddit, TikTok, YouTube, Instagram, Facebook, Threads, Bluesky, Substack, Truth | /v1/amazon/products
+prompt_safety | Pay-per-request prompt-injection screener and HTML cleaner for AI agents. POST untrusted text or HTML to /v1/screen for a risk score | /v1/clean
+prompt_safety | Prompt injection check and detection: is this text a trap for your AI agent? Checks a web page, email, tool result, API answer or | /v1/injection
+prompt_safety | Prompt injection check: no_injection_found, suspicious or malicious for up to 4,000 characters, with the matched rules (role tags, | /api/injection-check
+prompt_safety | Prompt injection detection API for AI agents. Prompt-injection scan for text your AI agent is about to read (web pages, emails, | /injectscan/v1/scan
+prompt_safety,scraping | Read a web page as clean Markdown with hidden text removed and a heuristic prompt-injection verdict, before an agent uses it. | /page-safe-read
+random_numbers | Generate fresh random UUID v4 identifiers, one or many in a single call. Cryptographically random, instant. Use for unique ids, | /uuid
+random_numbers | Random bytes, integers and floats from a quantum random number generator, over HTTPS. A request sent with no API key is answered 402 | /v1/random
+random_numbers | Verifiable random numbers: integers in your range from a future drand quicknet round (League of Entropy threshold-BLS beacon), so | /api/x402/random
+real_estate | Airbnb Stays Listings Prices and | /s/airbnb-com/v1/search
+real_estate | Airbnb stays for a place and dates (first results page, usually 18): listing id, name, type, total price for the stay in the | /api/travel/airbnb
+real_estate | Cited Massachusetts property facts from public records, sold per call to AI agents over x402 (USDC on Base): the parcel, assessor | /v1/census_tract
+real_estate | Long-term rental listings in Da Nang, Vietnam: search by district, property type, bedrooms and monthly price in VND. Use when an | /api/v1/paid/listings/
+real_estate | Machine-readable architectural floor plans (floorplans) for AI agents: room adjacency graphs with room types, areas and doors, plus | /api/v1/plans/sd-4065-61765fa329fe/vector
+real_estate | Public-record report for a street address or ZIP after free preflight. After settlement or seller-escrow, locus_parcel_financials may | /api/locus-place-report
+religion | Available Quran editions/translations. Filter by language e.g. en | /v1/editions
+religion | High-precision Islamic prayer times (fajr, sunrise, dhuhr, asr, maghrib, isha) plus qibla direction for any coordinates and date. | /api/arabic/repair
+religion | Prayer timings for today in a city. method: 0-20 calculation method (4 = Umm al-Qura) | /v1/timings/by-city
+religion | Use when you need Psalm of the day (day-of-year modulo 150) and Proverbs chapter (day of month, 1-31) in KJV or WEB (public | /mpp/faith/psalm
+research_papers | Bibliography verification for AI research agents - POST up to 20 citations (DOIs or free-text references) and get a per-reference | /api/ref-check
+research_papers | Paper search: OpenAlex works (CC0 data) for a search: title, year, DOI, authors, venue, citation count and open-access link, up to | /api/papers
+research_papers | Search scientific papers on arXiv (AI, physics, maths, economics...): title, authors, abstract, categories, dates and PDF link; | /v1/arxiv-search
+research_papers | Single-paper lookup by DOI or title for research agents - citation count, influence, open-access status with a direct legal-OA | /api/paper
+research_papers | arXiv papers matching search terms, optionally in one category (cs.AI, math.CO), newest first, max 25: id, title, authors, dates, | /api/arxiv
+rss | Parse an RSS or Atom feed and return its identity and freshness: title, description, item count, the newest items with dates and | /x402/feedparse.php
+rss | Parses any public RSS 2.0, Atom 1.0, JSON Feed, or XML Sitemap into clean structured items with strict SSRF protection. | /feed
+rss,scraping | Use when you need to fetch any public RSS 2.0 or Atom feed URL and parse it into clean, structured JSON with feed metadata and | /api/rss-digest
+sanctions | Check a ship against the UK sanctions list. | /api/v1/compliance/sanctions-uk-fcdo-vessels
+sanctions | Crypto sanctions screening API (OFAC). Sanctions screen for one crypto address, for agents and apps that send payments: exact | /v1/address
+sanctions | Fuzzy name screening against the US Treasury OFAC Specially Designated Nationals list and aliases ($0.05). Official, free, | /api/v1/ofac-sanctions?name=banco%20nacional%20de%20cuba&limit=5
+sanctions | Look up a sanctioned vessel by seven-digit imo_number on the UK FCDO Sanctions List for ship names, flag when listed, regime and | /api/x402/v1/sanctions/uk-fcdo/vessels
+sanctions | OFAC SDN list digital-currency addresses (from the Remarks field 'Digital Currency Address - <CODE> <address>'): list up to 200 | /api/crypto/sanctioned-crypto-wallets
+sanctions | Overload Studio Agentic Commerce Data API - OFAC SDN sanctions screening ($0.05) | /api/v1/ofac-sanctions?name=banco%20nacional%20de%20cuba&limit=5
+sanctions | Pay-per-request agent utilities over x402 v2: exact-match sanctions screening, vendor checks, prompt-injection heuristics, | /v1/endpoint-finder
+sanctions | Restricted-party and sanctions screen for one business or person per call: OFAC SDN and non-SDN, UN Security Council, EU, UK, Canada | /v1/screen
+sanctions | Sanctions screening against the official OFAC SDN, EU consolidated and UK lists with fuzzy name matching, a score per hit, the | /x402/sanctions
+sanctions | Sanctions screening for a wallet address (OFAC address screening): is it on the OFAC list? Screens any chain's address (EVM, Solana, | /v1/sanctions-screening
+sanctions | Sanctions screening: fuzzy-match a person, company, vessel or aircraft name against the official UK (FCDO/OFSI), US OFAC SDN, EU and | /v1/compliance/sanctions-screen
+sanctions | Screen a person or business name against the US Treasury OFAC SDN sanctions list (including aliases), and optionally confirm an | /agents/01-dependency-vuln-check
+sanctions | Searches the US OFAC Specially Designated Nationals (SDN) list for vessels by name or IMO number and returns matching vessel | /api/logistics/sanctioned-vessel-check
+sanctions,wallet_check | Is this crypto wallet sanctioned? Instant OFAC SDN address screen for AI agents. Returns PASS, WARN, or BLOCK. $0.001 Base USDC, | /api/x402/wallet-screen-json
+sanctions,wallet_check | Quick KYA Trust Score for any AI agent wallet. Returns score (0-100), tier, and sanctions status. Paid via x402 USDC. | /v2/x402/agent/trust-score/:address
+sanctions,wallet_check | Sanctions screening for a crypto wallet before you pay it: checks the address, and an agent's owner and payout wallet, against | /v1/verify/quick
+sanctions,wallet_check | Wallet sanctions screening (OFAC): looks up whether a crypto wallet address appears on the US Treasury OFAC lists. Exact match against | /v1/sanctions/address
+scraping | Agent Markdown & Retro SFX | /sfx
+scraping | Apify is the largest and most trusted marketplace of tools for web scraping, crawling, data extraction, and automation. Use these | /protocols/x402/prepaid-tokens
+scraping | Clean Markdown full text of a pro-it.rocks technical article (homelab, NetBSD, Home Assistant, security, self-hosted AI). $0.005 USDC | /api/x402/article
+scraping | Clean Page by ANGELS: URL to Markdown for AI agents. Reads one public web page and returns its main content as clean, LLM-ready | /cleanpage/api/clean
+scraping | Clean web content extraction - any URL to markdown + text + metadata | /read
+scraping | Convert any public web page to clean Markdown: headings, links and metadata. 0.01 USD per call via x402 on Base. Free browser preview | /extract
+scraping | Converts a URL to clean Markdown using a real rendered browser (JavaScript executed). Results are cached for 24 hours per URL, so | /paid/content
+scraping | Converts raw HTML you send (up to 500 KB) to GitHub-flavoured Markdown: headings, paragraphs, links, images, lists, code blocks, | /api/agent-intel/html-dom-to-clean-markdown
+scraping | Extract clean LLM-ready Markdown, GFM tables, headings, resolved links, OpenGraph, and JSON-LD metadata from up to 5 public URLs per | /api/x402/page-extract
+scraping | Extract web content, Markdown. Fetch any public web page URL and get clean, LLM-ready text or Markdown: main content, code, tables, | /extract
+scraping | Fetch Web Page: fetch a web page and extract it as clean, LLM-ready markdown (web page to markdown, HTML to text, URL reader): POST | /fetch-web-page
+scraping | Fetch a public HTTPS page and return clean Markdown with scripts, styles, and navigation removed. | /read
+scraping | Fetch a public HTTPS page and return raw HTML, HTTP status, content type, and byte length ($0.001 Base USDC, failed calls are | /scrape-html
+scraping | Fetch a public HTTPS page and return structured JSON: title, description, JSON-LD, headings, links, and clean body text. | /extract
+scraping | Fetch a public URL (SSRF-safe) and return clean Markdown with YAML frontmatter, wordCount and extracted links. Pure JS HTML Markdown | /v1/markdown
+scraping | Fetch a public URL and return its main content as markdown. | /v1/fetch
+scraping | Fetch one public web page and return clean, LLM-ready Markdown with title, word count, content hash and a prompt-injection risk scan | /v1/read
+scraping | FetchDelta: scrape a public web page URL to Markdown and extract HTML tables as JSON rows. Company enrichment from a homepage: | /api/resolve
+scraping | Fetches a public HTTPS page with SSRF protection, strips scripts, nav/footer boilerplate, hidden CSS/HTML comments, invisible Unicode, | /v1/web/clean-markdown
+scraping | Load the page in headless Chromium (JavaScript executed, ~8 s virtual time budget), then return the rendered main content as | /v1/render
+scraping | Managed CAN-SPAM compliant 3-touch B2B/SMB outbound campaign relay ($0.50 USDC per 10-prospect sequence on Base Mainnet 8453 or 0 | /api/a2a/x402/lead-scrape
+scraping | Munition Firecrawl Scrape: x402-paid web page scraping for AI agents. Pay 0.015 USDC per URL to get the page rendered with JavaScript | /v1/firecrawl/scrape
+scraping | Page to clean LLM-ready Markdown (url required). Navigation and ads stripped; title, text and character count. $0.003 | /v1/scrape/text
+scraping | Read a public web page, get its clean text back (?url=http(s)://...): title, readable text capped at 48 KB (truncated flag), word count | /data/web/extract
+scraping | Read any live web page as clean markdown, text or HTML, rendered in our own headless browser so JavaScript apps come out full, not | /fetch
+scraping | Read any public web page as clean Markdown: main-content extraction (navigation, footers, scripts and hidden elements removed), | /v1/read
+scraping | Readable text extractor: fetch any public URL and return title, meta description, language, canonical, headings, outbound links, | /x402/read.php
+scraping | Reader view of one public https page: its <title> and the <main> or <article> content (else <body>) as Markdown, with links and | /api/agent-intel/reader-markdown-extract
+scraping | Scrape 1 URL or a parallel batch of 1-5 public pages to clean LLM-ready Markdown (title, metadata, JSON-LD, links, token savings, | /v1/oracle/url-markdown
+scraping | Terradeed Scrape API | /v1/uk/company
+scraping | URL to Markdown API and converter for AI agents - convert any public HTTPS URL to clean Markdown, HTML-to-text, and LLM-ready web | /api/web/read-markdown
+scraping | URL to clean markdown/text extraction for AI agents. $0.001 per call, USDC on Base via x402 (v2), no API key or signup. Free health | /read
+scraping | Use when a crawler, scraper or RAG pipeline must decide whether it may use a website for AI: yes/no verdict for a domain, AI bot and | /v1/can-use
+scraping | Use when an agent needs the readable main content of a web page as clean Markdown for an LLM. Fetches the URL, strips nav/ads/scripts | /v1/web/markdown
+scraping | Use when you need to fetch any public web page URL and convert its HTML into clean, compact Markdown without scripts, styles, | /api/md
+scraping | Web Extract: Fetch a URL and return markdown, metadata and links. | /extract/v1/page
+scraping | Web infrastructure for AI agents: search, scrape, map, crawl, batch scraping, headless browser sessions and page actions. Pay per call | /web/v1/map
+scraping | Web intelligence and pre-execution checks for agents over x402 v2 on Base: page to Markdown, SEO audit, company and email | /v1/company-intel-composite
+scraping | Web page scrape: one URL fetched and rendered by Firecrawl (headless browser), returned as markdown, html, rawHtml and/or links. | /v1/scrape
+scraping | Web page to text: send url (an https address) and get the page as readable text. Charged only when the page was read and has | /v1/x402/class/web.scrape
+scraping | Web scraping API for AI agents - extract clean text and metadata from one safe public HTTPS URL in a single x402 call. | /api/web/extract-once
+scraping,site_audit | Pay-per-request web tools for AI agents: clean Markdown from any page ($0.005), AI structured data extraction, link preview | /v1/accessibility
+screenshots | SiteLenz screenshots analysis | /v1/analyze/screenshots
+sec_filings | AI-generated English summary of a Korean DART disclosure | /v1/disclosures/summary
+sec_filings | Eight quarters of a US public company's reported fundamentals, straight from SEC XBRL. Answers "Apple revenue last 8 quarters", "is | /api/filings/quarterly
+sec_filings | Evidence-gated spot-Bitcoin ETF share creation/redemption pulse from configured SEC public-record observations; never converts | /v1/services/btc-etf-flow-pulse
+sec_filings | Extracts deterministic US-GAAP financial fundamentals (revenue, operating income, net income, operating cash flow, cash, long-term | /v1/sec/financials
+sec_filings | Insider trades for a US-listed ticker from SEC Forms 4 and 5: insider name and title, transaction type and date, shares, price and | /insider-trades
+sec_filings | Insider trades: one row per transaction from the company's recent SEC Form 4 filings: insider, role, transaction code and meaning, | /api/insider-trades
+sec_filings | Latest SEC EDGAR filings for any US-listed company by stock ticker or CIK: 10-K annual reports, 10-Q quarterly reports, and 8-K | /v1/edgar/filings
+sec_filings | Latest SEC Form 8-K material event filings for a US public company (ticker, CIK or name): filing and event dates, 8-K Item numbers | /v1/8k-events
+sec_filings | Live SEC Form 4 insider buys & sells parsed from EDGAR XML with dollar values and executive roles. Use when an agent needs fresh | /v1/insider/recent
+sec_filings | Machine-verified SEC Form NPORT-P (878 funds / $15.17B look-through), ASC 842 off-balance-sheet compute leases, deterministic SEC | /api/x402/nport-fund
+sec_filings | Recent insider trading for a US public company: SEC Form 4 filings parsed into structured JSON. Look up by stock ticker (e.g. AAPL) or | /sec/insider-trades
+sec_filings | Resolve a ticker, CIK or company-name fragment to SEC registrants: ranked matches with CIK, ticker, name, exchange and SEC company | /v1/company-search
+sec_filings | SEC EDGAR fundamentals of the S&P 500 for AI agents: one-line financial-health verdicts, annual, quarterly and TTM financials, | /company/AAPL/anomalies
+sec_filings | SEC filings made public while the US market was closed (before 9:30, after 16:00 ET, weekends, NYSE holidays) on companies with a | /api/solana-stocks/signals
+sec_filings | Source-linked data for agents: 299 paid x402 routes (USDC on Base and Solana) covering SEC/EDGAR filings, FDIC banks, EIA energy, | /v1/bank-peer-groups/ranks-1-25/latest
+security_threats | Agent-security advisory feed: CVEs and advisories for MCP servers, skills and agent tools. Free sample: GET /v1/feed?limit=3 (and | /v1/feed
+security_threats | CVE Search: vulnerabilities by keyword or CVE id: NVD records with CVSS score, severity, CWE, affected products (CPE), references and | /cve-search
+security_threats | Daily cross-signal data feed for AI agents: CISA KEV exploited vulnerabilities, OSV advisories for agent packages (langchain, | /api/agent-feed
+security_threats | Inspect the latest reviewed cyber event with public sources, affected entities, confidence, freshness, decision significance, and | /v1/intelligence/event/latest
+security_threats | Use when an agent must know if a ransomware group has claimed a specific company or vendor on a leak site, e.g. during vendor due | /v1/lookup
+security_threats | Verified CVE PoC evidence lookup for security agents. $0.02 USDC on Base per query via x402; returns curated verified PoC records | /api/v1/verified-poc
+seller_checks | Async portfolio property-report job for 3 to 50 addresses. Preflights items, charges one batch price only if one is supported, and | /api/locus-place-report-batch
+seller_checks | Check a URL, domain or IP before an agent trusts it: URL pre-flight safety verdict, read-a-page with verdict, company card, WHOIS, | /v1/bot/verify
+seller_checks | Check a payment against your own rules (per-call and daily caps, allowed payees, assets, networks): ALLOW or DENY. | /spend-check
+seller_checks | Creator Desk Machine Products | /v1/agent/preflight
+seller_checks | Deep x402 preflight: should my agent pay this expensive x402 endpoint? Call it before a costly or repeated payment. Returns the go | /api/v1/preflight/deep
+seller_checks | Deterministic CSV structure preflight: row widths, duplicate headers, empty cells and exact-input SHA-256. Quote-aware, bounded to | /v1/csv-structure
+seller_checks | Flag402 by CIFR LLC. Pay-per-call token, wallet, and x402 seller checks for software agents. No account and no API key. /token | /preflight
+seller_checks | Know Your Merchant (KYM) trust score: pass a merchant domain and get a deterministic 0-100 trust score with a band | /api/safety/merchant
+seller_checks | Live x402 conformance pre-flight check: pass ?url=<x402 endpoint>, get a structured PASS/WARN/FAIL verdict on its 402 challenge before | /check
+seller_checks | Live x402 v2 payee check. POST https://proofrail.me/api/v1/agent/payee-check, 0.01 USDC on Base, no API key. An unpaid call returns | /api/v1/agent/payee-check
+seller_checks | Lumi Trades Founder pack (x402 seller monitoring). First 10 sellers only (one place per company): 24 seller-funded test-buys of | /v1/monitor/subscribe/founder_pack
+seller_checks | Pre-flight checks for AI agents before they rely on or pay an external endpoint. Five pay-per-call tools: HTTP status, redirects | /v1/check/http
+seller_checks | Pre-payment ALLOW / WARN / DENY verdict on an AI agent counterparty, with the reasons and the signals behind it. Add | /api/x402/algorand/tools/risk_check
+seller_checks | Use when an agent is about to pay an x402 endpoint and wants to see its terms first. Trigger: the endpoint URL. Outcome: one unpaid | /api/x402-check
+seller_checks | Use when an agent must check several x402 sellers before paying: up to 10 resource URLs or seller domains in one call, each with the | /v1/check/batch
+seller_checks | Use when an agent needs seller reputation evidence before paying an x402 vendor on Lumi Trades' curated list: the full | /v1/trust/vendors/printmoneylab/report
+seller_checks | Use when an agent wants a check before paying a larger x402 amount: the same allow, warn or block verdict with coded reasons as | /v1/trust/check/high-value
+seller_checks | Use when an agent wants a one-label check before paying an x402 URL or seller domain: checks_passed, check_first, checks_failed | /v1/verdict
+seller_checks | Wallets that really buy from x402 sellers on Base: every wallet that paid 3 or more different catalog sellers in the last 24 hours, | /v1/buyers
+seller_checks | WooCommerce product CSV preflight for a new Shopify product import: checks an exported WooCommerce product CSV (up to 200 records) | /v1/csv/shopify-preflight
+seller_checks | x402 endpoint reliability pre-flight: factual service-delivery measurements of a target x402 endpoint before an agent pays it - | /v1/endpoint-reliability
+seller_checks | x402 preflight check: is this x402 endpoint or seller safe to pay? Check it before your AI agent pays an endpoint it has not used | /api/v1/preflight
+seller_checks | x402 seller census, directory listings and due-diligence reports. Free JSON search and feeds; paid routes in USDC on Base: bestsellers | /bestsellers.json
+seo,web_search | Google search volume, CPC, competition, keyword difficulty and intent for up to 20 comma-separated keywords in one $0.04 GET (Google | /v1/search-volume
+ships | Track marine traffic in Finnish waters. | /api/v1/transport/maritime-baltic-ais-vessels
+ships | Validates IMO/MMSI identifiers and returns supplied registry identity without inventing missing fields. Missing facts are returned as | /v1/vessel-identity
+site_audit | Audit any website for AI-agent and AI-crawler readiness: HTTPS, robots.txt and AI bot rules (GPTBot, ClaudeBot, PerplexityBot), | /v1/website/agent-readiness
+site_audit | Can AI agents find, read and pay this website? Scans a public site for an MCP server, agent.json, llms.txt, a valid OpenAPI file, | /v2/x402/agent-readiness
+site_audit | How ready a website is for AI agents: llms.txt, AI-crawler rules in robots.txt, sitemap, x402 payment discovery, OpenAPI, MCP | /v1/agent-readiness
+site_audit | Live GEO/SEO and llms.txt visibility audit (AI bot robots.txt access, llms.txt quality, sitemap URL count, JSON-LD, | /geo-audit
+site_audit | Live inspection of a public domain: robots.txt allow, partial, or disallow status for GPTBot, ClaudeBot, PerplexityBot, | /inspect
+site_audit | Probes a public HTTPS origin for robots.txt AI crawler rules, /llms.txt, /llms-full.txt, /.well-known/api-catalog, | /v1/web/agent-readiness
+site_audit | Website audit in one call: WCAG 2.2 accessibility issues (European Accessibility Act) with fixes and a score, SEO basics, security | /api/audit
+site_audit | Zero-hallucination deterministic verification & official financial/regulatory data endpoints over Base Mainnet USDC (x402 v2) and | /v1/agent-readiness/x402-mcp-llms-audit
+site_security | Audit a URL's HTTP security headers over a single body-free (HEAD) request. Grades Strict-Transport-Security, | /
+site_security | SSL/TLS certificate check: expiry, issuer, SANs, chain validity, hostname match, negotiated protocol/cipher, and weak-algo warnings for | /check
+social_media | A user's timeline: tweets, retweets and quotes. Example: GET /api/jack | /api/:name
+social_media | Get posts by location | /v1/social/instagram/tools/42
+social_media | List the TikTok accounts your wallet owns, with session health. | /v1/accounts
+social_media | One text.tweet answer, bought through Moonbeam and paid with x402 on Base. | /api/acp/x402/class/text.tweet
+social_media | Public Video and Creator Metadat | /s/tiktok-com/v1/search
+social_media | Real-time Pinterest pins, boards, visual shopping trends & Airbnb listing data JSON API for AI Agents. Zero-signup x402 USDC | /v1/airbnb/search
+social_media | Real-time Reddit posts, nested comment trees, subreddit feeds & community sentiment JSON API for AI Agents. Zero-signup x402 USDC | /v1/reddit/post/comments
+social_media | Real-time X (Twitter) search, user profiles, timelines, replies & trends REST API for AI Agents. Zero-signup x402 USDC | /twitter/tweet/advanced_search
+social_media | Recent tweets from a Twitter/X handle. Pass handle, user_id, url, or id as accepted. GET/POST per route; x402 per call. $0.0090 USDC | /v1/sociavault/instagram/posts
+social_media | Reddit Posts & Subreddit Search: search public Reddit posts by keyword, within one subreddit, or list a subreddit's newest posts. Per | /v1/reddit/search
+social_media | Return public Instagram profile data and recent media by username. | /v1/social/instagram/profile
+social_media | Search Twitter/X with structured filters or raw advanced-search syntax. Returns up to 20 normalized tweets with full text, author | /search
+social_media | Telegram content analytics and data extraction: pull structured entities from a channel's recent posts, links, @mentions, | /v1/data/entities
+social_media | Telegram crypto signal alert, bought in a browser: pay once, then open the Telegram link and press Start; for 7 days a message when | /alert
+social_media | X Tweet Search ($0.02/call): Search X (Twitter) posts with full advanced-search syntax (from:, since:, until:, exact phrases, | /x/search
+space | Sun, moon, and planet positions for any date. Moon phase + name, equatorial coordinates (ra/dec/distance) for all 9 bodies. If | /astro
+stocks | Get aggregate bars for a stock over a given date range in custom time window sizes. For example, if timespan = minute' and multiplier | /v2/aggs/ticker/:stocksTicker/range/:multiplier/:timespan/:from/:to
+stocks | Historical end-of-day stock prices for a US-listed ticker: open, high, low, close and volume per day, week, month or year between | /prices
+stocks | Is the stock market open right now? Deterministic market-status and trading-hours for the major global exchanges - NYSE, NASDAQ, | /api/market/is-open
+stocks | Live multi-asset price feed and market intelligence endpoint. Query real-time US Stock prices, cryptocurrency spot rates (USD pairs), | /api/market-data
+stocks,trading_signals | What is the stock market today, in one call? Returns the live market regime reading, the stress gate, and the scorecard row for the | /v1/brief
+tariffs | Browse US tariff headings by chapter | /api/x402/v1/customs/us/hts/tree
+tariffs | Browse the structure of a US tariff chapter. | /api/v1/transport/customs-us-hts-tree
+tariffs | Calculate UK import duty and VAT | /api/x402/v1/customs/uk/duty-calc
+tariffs | Estimate landed costs for imported goods | /api/x402/v1/tools/landed-cost-calculator
+tariffs | Find recent US tariff announcements | /api/x402/v1/customs/us/tariff-alerts
+tariffs | Find tariff entries for goods entering the US. | /api/v1/transport/customs-us-hts-search
+tariffs | Find the delivered cost of an imported item. | /api/v1/commerce/landed-cost-sheet
+tariffs | Import duty rates and import restrictions for an 8-digit code entering Norway, from Norwegian Customs open data; use it before | /v1/trade/tariff/no
+tariffs | Landed cost for 6109.10.00 at $10,000 from CN: duty, Section 301, forced-labor 12.5%, MPF/HMF, freight, total and per unit. | /v1/landed-cost
+tariffs | Origin-aware USITC import duty, FTA elimination, CBP MPF/HMF, 22-country de minimis & VAT + ECB FX ($0.003 Base USDC) | /api/tariff/duty
+tariffs | Overload Studio Agentic Commerce Data API - USITC HTS tariff lookup ($0.05) | /api/v1/hts-tariff?q=coffee&limit=5
+tariffs | Pick an Incoterms 2020 rule (EXW, FCA, CPT, CIP, DAP, DPU, DDP, FAS, FOB, CFR, CIF) and get who pays and who bears risk for each of | /x402/incoterms-landed-cost
+tariffs | Search US tariff codes by product | /api/x402/v1/customs/us/hts/search
+tariffs | Trade compliance / customs: approximate US import duty (MFN + China Section 301) by HS code or category ($0.02). For freight & | /v1/tariff-rate
+tariffs | Trade compliance landed cost (China US): HS duty (MFN + Section 301) + shipping + fees + suggested retail ($0.05). Customs/import math | /v1/landed-cost
+tariffs | UK Global Tariff commodity lookup by 10-digit commodity code from the official UK Trade Tariff API: description, chapter, validity | /api/logistics/uk-trade-tariff
+tariffs | US HTS lines from the USITC HTS REST API: HTS number, description, general, special and column 2 rates, units and footnotes. Look up | /api/tariff/us
+tariffs | US Harmonized Tariff Schedule lookup by keyword or HTS code with duty rates ($0.05). Official, free, public-domain US government data | /api/v1/hts-tariff?q=coffee&limit=5
+tariffs | US import duty stack for an HTS code + country of origin (base rate, Section 301 country + China lists, flags for 232/AD-CVD, | /v1/duty
+tariffs | US tariff answers for agents: exact HTS rates, landed cost with Section 301, 232, forced-labor and AD/CVD flags, classification | /v1/classify
+tariffs | United States import duty lookup from the USITC Harmonized Tariff Schedule: HTS codes matching a code prefix or keyword with | /api/logistics/customs-duty-calc
+tariffs | Zero-key USITC HTS search with 8-to-10-digit parent duty inheritance, FTA codes & Column 2 flags ($0.002 Base USDC) | /api/tariff/lookup
+tariffs | bulk ecommerce global landed cost customs duty vat batch: Parallel 45-country landed-cost batch engine calculating duty, VAT/GST, | /x402/42
+tariffs | ecommerce global landed cost customs duty vat gst hs code calculator: 45-country cross-border landed-cost engine with live ECB FX, | /x402/42
+tech_news | Build a daily tech briefing or monitor developer tools. Screen 100 topics for overlapping Wikipedia, Hacker News and npm signals. Get | /x402/emerging
+tickets | LONG Events events API: global electronic-music event discovery with structured artists. Actions: discover, list, stats, | /functions/v1/api-events
+tickets | Search street dance events worldwide (battles, jams, workshops): up to 50 full records | /functions/v1/api/events
+time_zones | Compute next N cron timestamps in any IANA timezone with DST anomaly detection (0.001 USDC Base). | /next-runs
+time_zones | Find the next 30+ minute working-hours overlap for all 15 pairs of New York, San Francisco, London, Shanghai, Tokyo and Bengaluru. | /v1/work-windows
+time_zones | Returns authoritative current UTC time as ISO 8601, unix seconds/ms, and optionally the time in an IANA timezone (tz). $0.001. | /v1/util/time
+time_zones | Time zone conversion: an ISO time or epoch in any IANA time zone: local time with offset, weekday, abbreviation, DST flag and epoch. | /api/time
+time_zones | Timezone conversion: any IANA timezone, with UTC offset and abbreviation. | /convert
+token_safety | For a wallet that already holds the token: how much of it can it really sell? Tests up to four independent sell sizes from the | /exit-check
+token_safety | Honeypot check, half a cent: can this token actually be sold? Simulated buy+sell verdict, buy/sell/transfer tax, mint authority, | /api/facet/honeypot
+token_safety | One-call Base token due diligence: DEX markets,liquidity,holder concentration,security flags,risk score, OFAC sanctions screen. | /check
+token_safety | Overload Studio Physical-World Agent Data API - Solana Token-2022 & SPL Mint Risk Check ($0.03) | /api/v1/solana/token-check?asset=PYUSD
+token_safety | Overload Studio Physical-World Agent Data API - XRPL Token & Issuer Risk Check ($0.03) | /api/v1/xrpl/token-check?asset=RLUSD
+token_safety | Read-only risk check of a Solana token mint for AI agents: token program (classic SPL Token vs Token-2022), mint authority, | /api/v1/solana/token-check?asset=PYUSD
+token_safety | Read-only risk check of an XRP Ledger issued token and its issuer for AI agents: issuer account flags (default_ripple, | /api/v1/xrpl/token-check?asset=RLUSD
+token_safety | Solana SPL / Token-2022 rug dissector + Jupiter & FTSOv2 SOL/USD guard | /api/a2a/v2/sku/svc_solana_token_audit_v1
+token_safety | Solana memecoin risk check, $0.03, one mint. Returns structured risk flags with as_of, sources, and evidence. Unknown stays unknown. Not | /x402/resource/dionisio.rugcheck
+token_safety | Verify a token's successful finalized top-level creation transaction and return known verified deployments by that sender with | /deployer-report
+trading_signals | Day-trade STATE MAP for agents: intraday multi-timeframe conditions on ~70 liquid names (14 market leaders + AI/semis + software | /api/board/day
+trading_signals | Live spot telemetry, 72-candle floor and ceiling, RSI-14, SMA-200, and dip score for SOL (Raydium V4 vaults), ETH, BTC (cbBTC) and | /v1/levels
+trading_signals | Machine-learning price forecast running entirely on this node: quantile gradient boosting (p10/p50/p90 bands) over 6h, 24h, 3d or | /forecast
+trading_signals | Market scan: the Ichimoku Cloud signal for 148 top-200 coins in one call, sorted from strongest bullish to strongest bearish | /scan
+trading_signals | Signal Blend: one merged multi-source fact list per symbol: Kronos signal + market data (momentum, volatility range, invalidation | /api/v1/signal
+trading_signals | Trade setup for one crypto pair on three horizons at once: short term (1h), medium (4h) and long term (1d). Per horizon the | /setup/:pair
+trading_signals | WETH/USDC analytics on Base. Each JSON report includes RSI, MACD, Bollinger bands, EMA crossovers and a 30-minute GXB simulation | /api/market/v1/weth-usdc/
+trading_signals | Which crypto coins have a trade setup right now? For 148 top-200 coins: the six-indicator confluence signal (Ichimoku, RSI, MACD, | /setups
+trading_signals | Which way does this stock point? GET /api/board/rating?sym=NVDA returns its rating on eight timeframes (5m to 1M, 4h where measured): | /api/board/rating
+trains | Live Amtrak train status from Amtrak's Track Your Train map feed: train number, route, origin/destination, state | /api/travel/amtrak-train-tracker
+trains | Live SEPTA regional rail train positions from the public TrainView feed: train number, line, destination, current and next stop, | /api/travel/septa-train-view
+trains | Vital Signs: transit ridership by region, modes and agencies | /socrata-bayareametro/v1/transit-ridership
+trains | Xynaptic Train Status FR - real-time status of a French train by number (e.g. ?number=1234): line, direction, stops with times and | /v1/train-status
+transcription | Transcribe audio or video to text (speech to text). Takes an audio or video file (mp3, m4a, ogg/opus, wav, webm, mp4, voice notes...) | /v1/transcribe
+transcription | YouTube transcript API for AI agents: send a video URL or 11-character id and get its published subtitles as timed JSON segments, | /x402/youtube-transcript
+validation | Check the supported Belgian VAT format and MOD-97 checksum. BE only; not VIES, other EU VAT formats, registration status or tax | /v1/tools/vat-mod97-check/call
+validation | Financial identifier validation: IBAN validation (format, length per country, mod-97 checksum), IBAN repair suggestions for OCR errors, | /v1/financial-document/intelligence
+validation | IBAN Validation: check an IBAN before a payment or onboarding: country format, length, BBAN structure and ISO 7064 mod-97 checksum for | /validate/iban
+validation | Is this EU VAT number valid? Live VIES check against the European Commission's official VAT Information Exchange System - validate | /api/validate/vat
+validation | LIVE EU VAT number validation against VIES, the European Commission's official service - not a format check: the number is verified in | /v1/compliance/vat
+validation | UK VAT number format + check-digit test: Checks a UK VAT number's format and HMRC check digits (mod 97 / 9755). Catches fake or | /v1/validate/vat
+validation | Validate an India GSTIN (format, state code, embedded PAN, mod-36 checksum). Returns structured JSON. Format screening only, not | /api/paid/gstin
+validation | Validate the checksum of a South Korea business registration number ( , 10 digits) and classify the entity type (individual, | /v1/validate/brn
+vehicle_recalls | Canada vehicle safety recalls (Transport Canada) for one make, model and year; returns e.g. 8 of 8 notices, as_of 2026-12-22; Facts | /v1/recalls/vehicles/ca
+vehicle_recalls | Genesis402 by UnyKorn LLC: All NHTSA recall campaigns for a make/model/year: campaign number, date, component, summary, consequence | /records/vehicle-recalls
+vehicle_recalls | Live NHTSA vehicle recall lookup by make, model and model year ($0.05). Official, free, public-domain US government data for AI agents | /api/v1/nhtsa-recalls?make=toyota&model=camry&year=2020
+vehicle_recalls | NHTSA safety recalls for a vehicle by make/model/year: campaign number, affected component, summary, consequence, and remedy. Live | /api/vehicle-recalls
+vehicle_recalls | Netherlands vehicle recalls and repair status by number plate (Dutch open vehicle data, CC0); returns e.g. 2 of 2 notices, as_of | /v1/recalls/vehicles/nl
+vehicle_recalls | Overload Studio Agentic Commerce Data API - NHTSA vehicle recall lookup ($0.05) | /api/v1/nhtsa-recalls?make=toyota&model=camry&year=2020
+vehicle_recalls | Safety recall campaigns for a vehicle by make, model and year in the US: affected component, summary, consequence, remedy, date, | /v1/vehicle-recalls
+vehicle_recalls | Safety recalls; params make, model, modelYear (e.g. Honda Civic 2020). | /nhtsa/v1/recalls
+vehicle_recalls | US NHTSA owner-filed vehicle complaints for a make, model and model year: incident date, components, summary, crash/fire flags and | /api/travel/nhtsa-vehicle-complaints
+vehicle_recalls | US NHTSA safety recalls for a make, model and model year: campaign number, component, summary, report date and remedy flags, as | /api/travel/nhtsa-vehicle-recalls
+vehicle_recalls | ZapToll Vehicle Safety Recalls Lookup: List U.S. NHTSA safety recalls for a vehicle make, model, and year using the official NHTSA | /x402/store/zaptoll/vehicle-recalls-lookup
+vehicle_recalls,vehicles | VIN decoder: Decode vehicle VINs with NHTSA specs, open safety recalls, owner complaints and 5-star crash ratings. Pay per call in | /x402/vehicle-recalls-vin-decoder
+vehicle_recalls,vehicles | Vehicle recalls by VIN or year/make/model: official NHTSA safety recall campaigns for a US vehicle. Pass vin, or make, model and | /vehicle-recalls
+vehicles | AutoNation cars for sale (new and used) for a make and optional model: VIN, condition, year, make/model, trim, mileage, AutoNation | /api/travel/autonation
+vehicles | CarMax used cars for a make (and optional model): stock number, VIN, year, make, model, trim, body, price, original price and | /api/travel/carmax
+vehicles | Decode a VIN into make, model, model year and vehicle attributes using NHTSA vPIC. Use when an agent has a VIN and needs | /v2/official/nhtsa-vin-decode
+vehicles | Decode a vehicle VIN via the US NHTSA vPIC database: make, model, year, trim, body class, engine, fuel type, plant and vehicle | /api/vin-decode
+vehicles | Decode a vehicle identification number (17-character VIN): make, model, year, trim, body, engine, fuel and electrification, | /v1/vin-decode
+vehicles | Decode vehicle identifiers and check recalls | /api/x402/v1/product/nhtsa/vin-safety-check
+vehicles | Decodes a VIN with NHTSA vPIC: make, manufacturer, model, model year, trim, vehicle type, plant city/state/country and the | /api/travel/nhtsa-vpic-vehicle-decoder
+vehicles | Decodes up to 20 vehicle identification numbers with NHTSA's vPIC database (US public domain): make, model, model year, trim, body | /api/vin
+vehicles | Genesis402 by UnyKorn LLC: Decode ONE 17-character VIN with the official NHTSA vPIC database: make, model, model year, trim, body | /records/vin-decode
+vehicles | Review US vehicle afety record by VIN. | /api/v1/transport/42
+vehicles | VIN decode: decode a 17-character vehicle identification number (VIN) with NHTSA vPIC. Pass vin (or a partial VIN with * wildcards, min | /vin-decode
+vehicles | ZapToll Vehicle VIN Decoder: Decode a vehicle identification number (VIN) with the official NHTSA vPIC public API: year, make, | /x402/store/zaptoll/vehicle-vin-decoder
+video_gen | Text-to-video generation API: prompt in, finished 1080p MP4 out, with directed scenes, optional voiceover in any language and | /api/x402/models
+wallet_check | A risk score for a wallet address on the chain you name. Chains: Base, Arbitrum One, Arc, Monad, Robinhood Chain, Gnosis, | /v1/x402/class/risk.address
+wallet_check | Compare the address you are about to pay with your own saved addresses: flags look-alikes (address poisoning). | /address-poison-check
+wallet_check | Label a known EVM address from a curated, committed dataset: major stablecoin + token contracts (the USDC and USDG contracts of every | /api/address-label
+wallet_check | Screen any EVM address before your agent pays it. You get BLOCK, REVIEW or ALLOW with the reasons: OFAC sanctions match (US | /screen
+weather | 48 hourly forecasts for one GeoNames city from MET Norway. Local and UTC times, Celsius, wind in m/s, precipitation in mm, ranked | /v1/weather
+weather | A full weather report for an American place: conditions now, hour by hour up to seven days and ten days, with sun times and every alert | /api/weather
+weather | Agent Weather | /v1/own-routes/history
+weather | Current Weather: a weather forecast for a latitude and longitude (lat, lng, forecast_days 1-10): current conditions, daily highs, | /current-weather
+weather | Current weather at a latitude/longitude | /paid/weather
+weather | Current weather conditions now for a city name or coordinates: temperature, feels-like, humidity, wind speed, direction and | /weather/now
+weather | Current weather for a city name (Open-Meteo geocoding + forecast) | /api/weather/:city
+weather | Everything one weather instrument is reporting now: each figure with its unit, the raw observation, where it stands, its 247 rank and | /api/station
+weather | Farm weather at a point, hour by hour to 48 hours: spray windows, Delta T, rain free hours, leaf wetness, livestock heat and frost | /api/farm
+weather | Find German air stations active during a period. | /api/v1/weather/42
+weather | Global current conditions and near-term weather forecasts for named locations or coordinates, delivered as normalized JSON through x402 | /weather
+weather | Hyperlocal weather observations from WeatherXM PRO stations, free FACT 2025 verified forecast model rankings, and pay-per-call | /api/current
+weather | Live current weather conditions for any city, sourced from Open-Meteo | /api/weather
+weather | Live global current weather and 1 to 14 day structured forecast by city or coordinates ($0.001 Base USDC, powered by Open-Meteo). | /forecast
+weather | Live weather + 3-day forecast for any city or lat/lon worldwide - temperature, feels-like, humidity, wind, precipitation, cloud cover, | /weather/current
+weather | Live weather for any city or lat/lon worldwide. Returns current conditions - temperature, feels-like, humidity, wind and sky - plus | /weather
+weather | Multi-day weather forecast for any city or lat/lon worldwide - up to 16 days of daily highs/lows, precipitation & probability, | /weather/forecast
+weather | NWS weather forecasts for 5 US cities (NYC, LA, Chicago, Houston, Miami) | /feeds/weather
+weather | Puerto Rico live answers for AI agents, signed (ed25519). Weather bundle: National Weather Service alerts, GOES-East satellite | /api/agent/alerts
+weather | Read power generation at a selected time. | /api/v1/weather/42
+weather | Sample paid API from Allotr for trying x402 payments on Base: a joke, a quote of the day, weather for a city and a report, each paid | /api/joke
+weather | Seattle weather forecast API: live temperature nowcast and daily high forecast for Seattle-Tacoma Intl (KSEA), with calibrated | /v1/oracle/v3/lax-edge
+weather | Track demand on the German power grid. | /api/v1/weather/de-energy-grid-load
+weather | Two-day weather forecast for any city worldwide, chosen with ?city= (e.g. NYC, London, Toronto, Lagos, or "Paris,FR"). Returns | /briefing
+weather | Weather forecast API for any latitude / longitude worldwide: current conditions, next 24 hours hour by hour and a 1-7 day daily | /x402/weather/forecast
+weather | Weather forecast by city name or coordinates: current temperature, feels-like, conditions, humidity, wind and gusts, pressure, | /weather/current
+weather | Weather forecast by city: current weather, hour by hour, and the 7-day forecast for any US city ('Goshen, IN'), ZIP code or | /v1/weather
+weather | Xynaptic Airport Situation - real-time weather and operating conditions of any airport by ICAO code (METAR + TAF): wind, | /v1/flight-airport-situation
+weather | bulk city weather forecast: Parallel batch current weather and multi-day forecast for up to 20 global cities in one call. Pay per call | /x402/bulk-city-weather-forecast
+web_search | DuckDuckGo web search per query (?q= 2..200 chars, ?n=1..10 default 5): top-n result rows with title, absolute https url and snippet | /data/web/search
+web_search | General web search reselling the Tavily Search API: query the live web and get back ranked results (title, URL, snippet, relevance | /x402/web-search
+web_search | Google Search results (SERP) for a query, as JSON. Each record is one results page with organicResults (position, title, url, | /x402/google-search
+web_search | Keenable web search for AI agents: ranked results with title, URL and snippet for a natural-language or keyword query. Pay per request, | /v1/x402/search
+web_search | Live web search for AI agents: ranked titles, URLs and snippets for a query. Optional num (1-10, default 8), country and language | /v1/web/search
+web_search | Live web search for agents. Returns ranked results with title, URL and snippet; optionally reads the top results into clean Markdown | /v1/search
+web_search | Munition Google Search: x402-paid Google web search results for AI agents via Serper. Pay 0.004 USDC per query for organic results | /v1/serper/search
+web_search | One web.search answer, bought through Moonbeam and paid with x402 on Base. | /api/acp/x402/class/web.search
+web_search | Plain web search. Returns ranked results (title, URL and a short snippet) for a query, up to 10, optionally limited to a | /search
+web_search | Real-time web search for AI agents - search the web and get ranked SERP-style results as clean JSON: title, URL, snippet, relevance | /search
+web_search | Search the live public web and return deduplicated results with title, URL, and description. | /web-search
+web_search | Task-aware decision intelligence for x402 web-search APIs. Uses recent paid probe evidence to recommend the best currently tested | /api/route
+web_search | The raw Google results page: organic, People-Also-Ask, related searches. | /v1/serp
+web_search | Web search for AI agents over ASI's own crawled English index: title, URL, snippet, source, date and score as JSON. | /v1/x402/search
+web_search | Web search: one query fanned out to 4 search engines (alpha, gamma, delta, epsilon) via SearXNG, merged and ranked; JSON, NDJSON or | /v1/search
+workplace_safety | JobLockHQ Permit Data Agent API - OSHA Construction Inspections: Texas ($0.10) | /api/v1/osha-inspections?state=TX&naics=23&limit=10
+workplace_safety | OSHA construction inspections opened in 2026 by state and NAICS, with violation counts, serious/willful/repeat counts, current | /api/v1/osha-inspections?state=TX&naics=23&limit=10

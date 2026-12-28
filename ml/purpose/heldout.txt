@@ -1,0 +1,197 @@
+# Test of the purpose model. Never used for training or for choosing a threshold.
+# Offers: real services from https://github.com/mechatomic1-design/awesome-x402-apis (MIT, 2026-12-24), with
+# their own descriptions as in that list, which cuts them, and their paths. Purposes: written by hand for them.
+# `~` lists groups that overlap. Pairs between those are not judged.
+
+weather ~ aviation earthquakes
+Weather for our delivery drivers; I want the agent to know if it will rain
+- Weather forecast by city, ZIP code or lat/lon: current weather, current weather now, weather now, hourly weather forecast, temperature, | /weather-402
+- Official source: Servicio Meteorologico Nacional (SMN) open data, 5-day numerical forecast by station. Argentina weather forecast | /v1/ar/clima/pronostico
+
+earthquakes ~ weather
+Warn us about earthquakes
+- Recent earthquakes — search newest-first USGS seismic events by rolling time window and minimum magnitude, with revision, freshness, and | /recent
+- Earthquakes worldwide in one call: counts for M2.5+, M4.5+ and M6+ over 24 hours and 7 days and whether today is busier than the week, | /v1/week
+
+tts
+Voice for our phone menu
+- Text to speech (TTS) in 42 languages: Thai, English, Chinese, Japanese, Korean, Vietnamese and more; the language is detected from the | /api/x402/tts
+
+transcripts ~ video
+Transcripts of videos we want to quote
+- Read any YouTube video as text without watching it. Use it when you need to summarize, quote or search a talk: you get the full transcript | /transcript
+
+video ~ search social transcripts
+Find videos on YouTube
+- YouTube search: up to 20 results with title, channel, views, publish age and thumbnails. GET ?q=<query>&limit=<1-20>&filter=<video | /x402/youtube-search
+
+readweb ~ docs search transcripts wiki
+Read web pages for a research project; Turn websites into clean text
+- Read one public web page, JavaScript included, or a PDF link, and get clean markdown or text with the final URL and status, cut to | /contents
+- Read a web page or text-layer PDF by URL: URL to Markdown for AI agents. Returns clean Markdown with title, authors, dates, language and a | /read/v1/page
+- Fetch any public URL and return clean readable text/markdown. Renders nothing (static HTML). Strips scripts/styles/nav. | /x402/v1/scrape
+- Retrieve a page as clean Markdown. Browser rendering is optional. Errors are never charged: 400 invalid input, 502 scrape failed, 504 | /v1/cdp/scrape-markdown
+
+search ~ appreviews docs hackernews jobs readweb
+Look things up on the internet
+- Search the web and return ranked results with url, title, snippet, and domain, or a job id when the lookup is queued. Sources: a web | /v1/search
+- Web search for AI agents. One call fans out across several engines, fuses the rankings with reciprocal rank fusion, then fetches the top | /paid/search
+- Real-time Google Search SERP JSON, Google News, Google Trends & Autocomplete API for AI Agents. Zero-signup x402 USDC pay-per-call | /v1/autocomplete
+
+hackernews ~ search social
+What people say on Hacker News
+- Hacker News story search via Algolia: structured stories (title, url, hn_url, points, num_comments, author, created_at) plus aggregate | /v1/hn-search
+- Hacker News and Bluesky opinion split, NOT a poll: how public posts divide on a question. GET q; optional sides (2-4, default yes,no), | /api/discourse/split
+
+social ~ hackernews search
+Follow what is posted on social networks
+- Live multi-platform social & developer community search across Hacker News, Reddit (Arctic Shift), GitHub Issues and Lemmy via GET or POST | /api/x402/social-search
+
+trends ~ search
+How popular a search term is over time
+- Google Trends interest over time for a keyword — search interest as a dated 0-100 series with country targeting (geo) and timeframe | /trend-over-time
+
+appreviews ~ search
+Ratings of our mobile app
+- Apple App Store reviews (path variant) — an app's user reviews by product_id in the URL: title, text, rating, version, author & date, with | /v2/product/:product_id/reviews
+
+ads ~ social
+See the adverts of our competitors
+- Meta Ad Library search for competitor research: find the winning, longest-running Facebook ads and Instagram ads. Search by keyword and | /v1/ads/spy
+
+company ~ jobs safety trucking
+Background on firms we do business with; Company profiles for our sales team
+- Lansary Company Enrichment by Domain: One call by website domain (tesco.com, apple.com): the legal entity behind it with domain confidence | /agent/v1/enrich
+- Pay-per-call people and company enrichment over 178M person records and 12M company records: email verification, company and person | /enrich/company
+- Irish Companies Registration Office (CRO) company lookup, name search, and company resolution for AI agents. Structured JSON with source | /api/v1/company/100001
+
+safety ~ company
+Accident records of employers
+- OSHA workplace safety record for a US employer by company name and optional state: number of inspections, serious, willful and repeat | /v1/company/osha
+
+sanctions ~ company
+Check our customers against sanctions lists
+- Screens a person or entity name against US OFAC sanctions lists: SDN (Specially Designated Nationals incl. aliases) and the Consolidated | /api/sanctions-screen
+- Screen up to 25 counterparty wallets in one call, blocked wallets ranked first | /paid/sanctions-batch
+
+vin ~ crash
+Details of second-hand cars from the chassis number; Vehicle data for our garage
+- Pay-per-call US VIN decoder for AI agents. Send a 17-character VIN and get make, model, model year, trim, body, engine, fuel, drive, | /us-vin-decode
+
+crash ~ vin
+How safe a car is in a crash
+- NHTSA 5-Star Safety Ratings for each tested version of a vehicle: overall, frontal crash, side crash and rollover stars, rollover risk, | /v1/vehicle/safety-ratings
+
+trucking ~ company moving safety
+Look up trucking companies
+- SpecStream Trucking Carriers: newly registered US FMCSA commercial motor carriers filtered by state, cargo type or minimum truck fleet | /v1/x402/trucking-carriers
+- Use this when you already have a carrier's USDOT number and need its current profile: safety rating, authority status, insurance flags, | /x402/lookup_carrier
+
+aviation ~ weather
+Airport and flight information; Tell travellers about delayed flights
+- Get FAA ground stops, delay programs, closures and arrival/departure delays at US airports. Not for flight planning. Use when an agent | /v1/sky/airport-delays
+
+transit ~ aviation
+Trains and buses for our travel app
+- Public transit providers lookup: transit agencies for a US metro area from a curated registry. Pass location (city or agency name); | /api/transit-providers
+
+fx
+Convert prices to other currencies; Daily currency rates for our invoices
+- Daily reference foreign-exchange rate for any supported fiat currency pair using Frankfurter/ECB reference data. Query base and quote ISO | /fx-rate
+- Live foreign-exchange rates (ECB reference, 30+ currencies) and conversion. Query base, symbols and an optional amount. | /v1/fx
+- LatAm FX rates over x402: Brazil BCB PTAX, Argentina dólar blue, MEP and CCL, and a LatAm snapshot bundle. Pay per call in USDC on Base. | /br/ptax
+
+crypto ~ gas stockmkt tokencheck wallet
+Bitcoin price and market overview; Crypto prices for our dashboard
+- Market brief in one parameter-free call: BTC, ETH, SOL and XRP on Blockchain IQ's own BIQ Price, with 24h, 7d and 30d moves and rank, | /api/x402/v1/brief
+- The most-recent N OHLCV candles (≤5000), in Hyperliquid's candleSnapshot shape. Same per-row pricing as the windowed read ($0.00001 base | /v1/candles/BTC/1m/latest
+
+gas ~ crypto wallet
+Transaction fees on Ethereum
+- Network status: latest block, block age in seconds, gas price and base fee (gwei) | /x402/chain/gas
+
+wallet ~ crypto gas tokencheck
+See how much is in a blockchain account
+- Live native-asset wallet balance lookup across 6 chains (Bitcoin, Ethereum, Base, Solana, TRON, Ronin) via public RPCs. One call returns | /api/x402/wallet-balance
+- Pay-per-call read-only onchain utilities for AI agents: DEX token snapshot across chains (DexScreener), Base and Solana wallet balances, | /v1/base/balance
+
+tokencheck ~ crypto wallet
+Find out whether a token is a scam
+- Pay-per-call APIs for AI agents from ManHourPlan, USDC on Base or Solana via x402 v2, no API key: RugShield Solana token risk scan (GET | /rugshield/v1/scan
+- Token safety check for 45 chains (EVM, Solana, Tron, Sui): honeypot sell simulation where available, buy/sell tax, owner or mint/freeze | /check
+
+stockmkt ~ congress crypto
+Share prices and stock market
+- Current stock price, 24h change and volume for a ticker (US, Hong Kong, India). Unknown tickers return a free 404. $0.01. Free sample: | /api/data/market
+
+congress ~ stockmkt
+Trades made by members of congress
+- Global US House Periodic Transaction Report activity for stock-backed trades. Supports overview, latest disclosures, focused buys/sells, | /congress
+
+wiki ~ search
+Encyclopedia articles
+- English Wikipedia fact lookup: search by query or exact title, returns intro extract as plain text. For agents that need a grounded | /wiki/lookup
+
+github ~ company
+Statistics about open source repositories
+- Live GitHub Repository Due-Diligence, Stars/Forks, License & Health Score | /v1/agent/github-repo-intel
+
+mailcheck ~ dns
+Is our e-mail domain set up correctly?
+- Email authentication posture check: parses SPF, DMARC and DKIM plus MX for any domain and grades deliverability/anti-spoofing gaps (SPF | /check
+
+dns ~ mailcheck
+DNS and certificate checks for our websites
+- Query authoritative/live DNS records plus parsed SPF and _dmarc email authentication policy — network intel sandboxed AI agents cannot | /dns
+
+jobs ~ company search
+Vacancies in artificial intelligence
+- Latest jobs from aijobs.net (now part of Foorilla), topic Data, AI and Machine Learning: title, featured flag, how long ago it was posted, | /api/jobs/aijobs-net
+
+events ~ jobs search
+What is on in our city this weekend
+- Live event and job-board data as JSON from 18 sources: Ticketmaster, SeatGeek, Vivid Seats, Songkick, Bandsintown, Dice, Setlist.fm, | /allevents/category
+
+tax
+American tax rules
+- Verbatim IRS Revenue Rulings, Procedures, Notices & Treasury Decisions since 2003. Free search over 6,300+ docs; $0.01/doc via x402 on Base. | /doc/td-2003-9091/full
+
+trials
+Medical studies that look for patients
+- ClinicalTrials.gov lookup, deterministic. Answers "what is the status of NCT02142738", "recruiting phase-3 melanoma trials", "Pfizer trial | /api/clinical/trial-check
+
+drugs
+Codes of medicines
+- Converts a National Drug Code between FDA 10-digit layouts (4-4-2, 5-3-2, 5-4-1) and the HIPAA 11-digit 5-4-2 form, dashed or undashed. | /v1/rx/ndc-convert
+
+gifts
+Gift cards as a present for staff
+- Search Reloadly's gift card catalog (300+ brands, 14,000+ products/denominations across countries). Returns each product's id, brand, | /api/giftcard/catalog
+
+workdays
+Working days for our planning
+- Deterministic public-holiday and business-day API for 200+ countries and their states/provinces/regions (US states, Canadian provinces, CH | /v1/businessdays/add
+
+inbox ~ mailcheck
+A mailbox for the agent
+- Service: AgentMail API (https://api.paysponge.com/v0/inboxes) | /v0/inboxes
+
+waiting
+How long the queue is at a restaurant
+- Live restaurant wait times from camera-based crowd data. One call lists every monitored location with its slug, open status, current crowd | /api/wait-times
+
+moving
+Price for moving house
+- Licensed interstate moving carrier (USDOT 3764697, MC 1341637). AI agents get a moving quote for 0.01 USDC via x402, plus an MCP server | /quote
+
+docs ~ inbox readweb search transcripts
+Analyse documents that customers send us
+- Metered agent infrastructure services: document OCR, document analysis, media transcription, browser sessions, and agent inboxes. Pay per | /v1/analyze-document
+
+exports ~ company sanctions stockmkt
+Export rules for China
+- US BIS China Entity List actions + SEC EDGAR China ADR 20-F/6-K regulatory filings ($0.07 USDC) | /v1/cn/export-controls-entity
+
+arrests
+Crime in Baltimore
+- Baltimore Police Department arrests (geospatialized table) | /v1/bpd-arrests

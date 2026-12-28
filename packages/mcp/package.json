@@ -1,7 +1,7 @@
 {
   "name": "veto402-mcp",
-  "version": "0.1.9",
-  "description": "Veto402 Model Context Protocol (MCP) stdio server exposing policy, VetoGuard-ONNX risk check, and x402 payment tools",
+  "version": "0.1.10",
+  "description": "MCP server that lets an AI agent pay x402 services on Stellar, but only for what its owner allowed in one sentence. Checked by a local AI guard and enforced by a Soroban contract.",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -4,10 +4,10 @@
 
 # Veto402
 
-### Fool the AI. The vault still refuses.
+### Your agent buys what you wrote, and nothing else.
 
-A payment firewall for AI agents on Stellar: a local AI model checks each payment,<br>
-and a smart contract enforces your limits even when the AI is wrong.<br>
+A payment firewall for AI agents on Stellar. You write in one sentence what your agent may buy.<br>
+An AI guard signs only the payments that fit, and a smart contract refuses all others.<br>
 Create a wallet with your fingerprint, or add it to the OpenZeppelin wallet you have.
 
 [![Live demo](https://img.shields.io/badge/Live_demo-veto402.tech-00A651?style=for-the-badge)](https://www.veto402.tech/)
@@ -23,19 +23,40 @@ Create a wallet with your fingerprint, or add it to the OpenZeppelin wallet you 
 
 **[Try it](#try-it-in-2-minutes)** · **[For judges](#for-judges)** · **[Connect your agent](#connect-your-own-agent)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[On-chain proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
 
-<a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="Veto402 landing page: the AI gate stops a malicious payment request and no funds move" width="100%"></a>
+<a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="The front page of Veto402: the owner allowed weather data, the shop offers trading signals, and the payment is vetoed" width="100%"></a>
 
 </div>
 
 ## The Problem
 
-AI agents can now pay for APIs and data on their own over `x402` and `MPP`. To do that, an agent needs a key that can spend money, and that creates three risks:
+AI agents can now pay for APIs and data on their own over `x402` and `MPP`. To do that, an agent needs a key that can spend money, and that creates four risks:
 
 | Risk | What goes wrong | How Veto402 responds |
 |---|---|---|
-| **The agent is tricked** | A malicious `402` response hides instructions that change the amount or recipient | A local AI model checks the payment and withholds its co-signature |
-| **The agent's key is stolen** | Whoever holds an ordinary wallet key can move everything | A contract pays only merchants you approved, within your limits |
+| **The agent buys the wrong thing** | It should buy weather data and pays for trading signals. The shop is known and the amount is small, so limits let it pass | [You write what it may buy](#one-sentence-is-the-rule), in the contract. The guard signs nothing else |
+| **The agent is tricked** | A malicious `402` response hides instructions that change the amount or recipient | The guard finds the attack and does not sign. If it is fooled, the contract still pays only merchants you approved, within your limits |
+| **The agent's key is stolen** | Whoever holds an ordinary wallet key can move everything. A spending limit still lets them take the limit every day | The key alone pays nothing: the contract also needs the guard's signature |
 | **Today's signatures are broken** | A future quantum computer could forge Ed25519 and passkey signatures | An ML-DSA key can freeze the vault and sweep its funds |
+
+## One Sentence Is the Rule
+
+Agent wallets limit **who** gets paid and **how much**. Veto402 also limits **what for**, in your own words:
+
+> My agent may buy: *Weather data for Jakarta*
+
+| The shop offers | Result |
+|---|---|
+| Hourly weather forecast for Jakarta | The guard signs, and the payment settles |
+| Crypto trading signals, from the same approved shop and for the same price | The guard does not sign. If the agent sends the payment anyway, the contract refuses it with `#4109` |
+
+1. **Your sentence is stored in the contract**, next to the merchants and limits. Only your key can change it.
+2. **The guard reads it from the ledger**, never from the agent. An agent that was tricked cannot describe its job differently.
+3. **The guard compares it with what the shop says it sells**, with a small AI model that runs locally in about 5 ms. No shop list, category or keyword is needed.
+4. **The contract refuses what the guard has not signed.** So it does not matter whether the agent cooperates.
+
+<a href="https://www.veto402.tech/#purpose"><img src="docs/images/purpose.png" alt="The owner wrote: Weather data for our farm. Of nine offers, the guard signs only the hourly weather forecast" width="100%"></a>
+
+[Write your own sentence](https://www.veto402.tech/#purpose) and see what the guard signs. We searched for this in other x402 wallets and hackathon projects on 28 December 2026 and found none that does it. How often the model is right, and where it is not: [AI Benchmarks](#ai-benchmarks).
 
 ## Who It's For
 
@@ -58,11 +79,11 @@ The first wallet loses 1,000 XLM. The second one refuses on-chain with `Merchant
 
 <p align="center"><sub>Both transactions in this screenshot are on Stellar Testnet: <a href="https://stellar.expert/explorer/testnet/tx/522f61d9efb6fc7eb45820df3cf130bcd03f121eb975c9c55cb2bc7fbbf6d981">the theft</a> and <a href="https://stellar.expert/explorer/testnet/tx/c484a91975e51a64ee1d0d9341859459285bd18c7a01f0e139fcd089f4c13aaa">the refused theft</a></sub></p>
 
-Then **[give an agent an allowance](https://www.veto402.tech/wallet)** yourself. Your fingerprint creates a wallet on Stellar Testnet in about 15 seconds. You decide which shops our demo agent may pay and how much. Let it buy something, then try to make it steal.
+Then **[give an agent an allowance](https://www.veto402.tech/wallet)** yourself. Your fingerprint creates a wallet on Stellar Testnet in about 15 seconds. You write what our demo agent may buy, and decide which shops it may pay and how much. Let it buy that, then let it try something else, and then try to make it steal.
 
-<a href="https://www.veto402.tech/wallet"><img src="docs/images/wallet.png" alt="The wallet page: the demo agent may pay one shop up to 1 XLM each time, and the wallet refused its payment of 1,000 XLM to a thief" width="100%"></a>
+<a href="https://www.veto402.tech/wallet"><img src="docs/images/wallet.png" alt="The wallet page: the owner allowed only weather data, so the wallet refused to pay the same shop the same price for trading signals" width="100%"></a>
 
-<p align="center"><sub>From this screenshot, on Stellar Testnet: <a href="https://stellar.expert/explorer/testnet/tx/fdff6b98300e8ef3b7701ec556ef9d218e2df35c8641c73c00c10fa2d264116f">the purchase</a> and <a href="https://stellar.expert/explorer/testnet/tx/2285bbc7df30508f36617e14d68df4d2d015e3608f04743a638e3c0b9dfcf7bf">the refused theft</a></sub></p>
+<p align="center"><sub>From this screenshot, on Stellar Testnet: <a href="https://stellar.expert/explorer/testnet/tx/4bb1102d1e6aac728122345d138d182d23e21c2400cf52412a2b9909fc8d9b86">the purchase</a> and <a href="https://stellar.expert/explorer/testnet/tx/72e43b4bbdcb31a99109807d2236479926d4fd7db86e543053f32dc217b4f993">the refused trading signals</a></sub></p>
 
 The **[control plane](https://www.veto402.tech/app)** shows what a Veto402 vault can do beyond that. The first payment can take up to 40 seconds, while your vault is funded and deployed.
 
@@ -81,8 +102,8 @@ The **[control plane](https://www.veto402.tech/app)** shows what a Veto402 vault
 
 | Criterion | What to check |
 |---|---|
-| **Working product** (30%) | [Attack two real wallets yourself](https://www.veto402.tech/attack), then [create your own](https://www.veto402.tech/wallet) and connect your agent to it. Agents have also paid through both main x402 facilitators on Stellar, [x402.org](https://stellar.expert/explorer/testnet/tx/cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96) and [OpenZeppelin's](https://stellar.expert/explorer/testnet/tx/50b9e7d7e2ec7268c794511ac7af574a127044a72bf7364f8d6219c3aff521b0), and at [Stellar's own x402 demo](https://stellar.expert/explorer/testnet/tx/10c1b03bd9650dd139cd3fbe0c32e2adbbab0eab9120791180fec891547bdeb7). Thirteen [proof transactions](#proof-transactions) are on Testnet |
-| **Innovation** (25%) | Both facilitators [refuse OpenZeppelin's own spending limit](#use-the-wallet-you-have), and both accept ours. Every agent payment also needs a [post-quantum signature from the AI guard](#how-it-works), and [a theft fails](https://stellar.expert/explorer/testnet/tx/ec406a428609825d5fa43abb054b32b3fc9c728ddb968b633103ce0d9694342f) even when the guard signs it. The AI is [a small model we fine-tuned for payments](#ai-benchmarks), runs locally and can run [on another machine](#keep-the-guard-on-another-machine) |
+| **Working product** (30%) | [Attack two real wallets yourself](https://www.veto402.tech/attack), then [create your own](https://www.veto402.tech/wallet) and connect your agent to it. Agents have also paid through both main x402 facilitators on Stellar, [x402.org](https://stellar.expert/explorer/testnet/tx/cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96) and [OpenZeppelin's](https://stellar.expert/explorer/testnet/tx/50b9e7d7e2ec7268c794511ac7af574a127044a72bf7364f8d6219c3aff521b0), and at [Stellar's own x402 demo](https://stellar.expert/explorer/testnet/tx/10c1b03bd9650dd139cd3fbe0c32e2adbbab0eab9120791180fec891547bdeb7). Eighteen [proof transactions](#proof-transactions) are on Testnet |
+| **Innovation** (25%) | The owner writes [in one sentence what the agent may buy](#one-sentence-is-the-rule), and the contract refuses what does not fit. [Test it with your own sentence](https://www.veto402.tech/#purpose). We found no other x402 wallet that does this. Both facilitators [refuse OpenZeppelin's own spending limit](#use-the-wallet-you-have), and both accept ours. Every agent payment also needs a [post-quantum signature from the AI guard](#how-it-works), and [a theft fails](https://stellar.expert/explorer/testnet/tx/ec406a428609825d5fa43abb054b32b3fc9c728ddb968b633103ce0d9694342f) even when the guard signs it. The AI is [a small model we fine-tuned for payments](#ai-benchmarks), runs locally and can run [on another machine](#keep-the-guard-on-another-machine) |
 | **Market fit** (25%) | Stellar's own docs say: ["There is no policy layer for x402 on Stellar today"](https://github.com/stellar/stellar-docs/blob/fd6567e438e59476b2ee4482d4807dc5377bbdd8/docs/tools/cli/agent-cli/guides/pay-for-apis-x402.mdx?plain=1#L164) (22 December 2026). Veto402 is one. A person needs [a fingerprint and one MCP configuration](#create-a-wallet) to give their agent a budget, and an OpenZeppelin wallet that exists needs [one new rule](#use-the-wallet-you-have) |
 | **Code quality** (20%) | [CI](https://github.com/MuhamadHamzah/Veto402/actions/workflows/ci.yml) runs the contract, TypeScript and AI model checks on every push. [Another workflow](https://github.com/MuhamadHamzah/Veto402/actions/workflows/testnet-code.yml) rebuilds the contracts and shows that the code on Testnet comes from this repository, byte for byte. [200 end-to-end tests](tests/e2e), run by hand, cover the contracts, SDK, MCP server and web app, some of them on Testnet. Known limits are listed under [Scope](#scope-and-license) |
 
@@ -93,6 +114,7 @@ Your agent can pay `x402` services on Stellar Testnet, not only our demo merchan
 | | An OpenZeppelin wallet | A Veto402 vault |
 |---|---|---|
 | **To set it up** | [Create one](#create-a-wallet) with your fingerprint, or [add a rule](#use-the-wallet-you-have) to the one you have | [Create an owner key](#open-a-new-vault) in your browser |
+| **You write what the agent may buy** | Yes | No |
 | **AI guard signs every agent payment** | Yes | Yes |
 | **Approved merchants, limit per payment and per day** | Yes | Yes, and a cooldown |
 | **Several agents** | One rule for each | `W...` sub-budgets |
@@ -121,7 +143,12 @@ This works with OpenZeppelin smart accounts, for example passkey wallets made wi
    const { contextType, name, signers, policies } = guardRule({
      agentPublicKey,
      guardPublicKey,
-     limits: { merchants: [shop], perTxCap: '10000000', dailyCap: '50000000' }, // 1 and 5 XLM
+     limits: {
+       purpose: 'Weather data for Jakarta', // what the agent may buy
+       merchants: [shop],
+       perTxCap: '10000000', // 1 XLM
+       dailyCap: '50000000', // 5 XLM
+     },
    });
    const tx = await kit.rules.add(contextType, name, signers, policies);
    await kit.signAndSubmitAdmin(tx); // you confirm with your passkey
@@ -131,14 +158,14 @@ This works with OpenZeppelin smart accounts, for example passkey wallets made wi
 
 We did this with a wallet from Smart Account Kit: its owner [added the rule](https://stellar.expert/explorer/testnet/tx/d8e6358491503ad04605d093572a94b114ed22c2d9269eda52852ae92b4e2e73) with a passkey, and the agent [paid through x402.org](https://stellar.expert/explorer/testnet/tx/cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96).
 
-**Why not OpenZeppelin's own spending limit?** An `x402` payment usually goes through a facilitator, a service that checks it and pays the network fee. The two main ones on Stellar refuse a payment that emits any event besides the transfer, and OpenZeppelin's policies emit one. We asked both on 27 December 2026, with OpenZeppelin's v0.8.0 contracts on Testnet:
+**Why not OpenZeppelin's own spending limit?** An `x402` payment usually goes through a facilitator, a service that checks it and pays the network fee. The two main ones on Stellar refuse a payment that emits any event besides the transfer, and OpenZeppelin's policies emit one. We asked both on 28 December 2026, with OpenZeppelin's v0.8.0 contracts on Testnet:
 
 | Rule for the agent | What it limits | x402.org | OpenZeppelin |
 |---|---|---|---|
 | The agent signs alone | Nothing | Accepts | Accepts |
 | OpenZeppelin spending limit | Amount per period | Refuses, already because of the higher network fee | Refuses |
 | OpenZeppelin threshold, 2 of 2 | Needs a second signature | Refuses | Refuses |
-| **Veto402** | AI guard, approved merchants, amount per payment and per day | **Accepts** | **Accepts** |
+| **Veto402** | What the agent may buy, approved merchants, amount per payment and per day | **Accepts** | **Accepts** |
 
 Ask them yourself. It takes about a minute, and nothing is paid:
 
@@ -169,6 +196,7 @@ It prints two settings, `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`, for the age
 
 - The agent's machine has only the agent key, so it cannot pay without the guard. Stopping the guard stops every payment.
 - The guard never signs a hash it is given. It reads the amount, recipient and asset from the payment it has checked and computes the hash itself.
+- It reads your sentence from the ledger, but learns from the agent's machine what the shop offers. Someone who controls that machine could lie about the offer. The contract still pays only approved merchants, within your limits.
 - Every decision is printed, whether signed or refused.
 
 Tested with the agent on Windows and the guard on an Ubuntu virtual machine: [`e7e82e6c36…`](https://stellar.expert/explorer/testnet/tx/e7e82e6c3692e8deb5d7e2eae9726c625c9d68fb7183327eaf29c49bbe0f24e8). With only the agent's machine, signing with another guard key or reusing a co-signature for a larger amount was refused.
@@ -180,8 +208,9 @@ Every agent payment must pass two independent checks. Skipping the AI check does
 ```mermaid
 flowchart LR
     A["AI agent"] -->|"x402 / MPP request"| G{"VetoGuard<br/>local AI check"}
+    S["Your sentence<br/>in the contract"] -->|"read from the ledger"| G
     G -->|"SAFE: ML-DSA-44 co-signature"| V{"Vault or wallet<br/>__check_auth"}
-    G -->|"injection or mismatch"| B["Blocked<br/>no co-signature"]
+    G -->|"attack, mismatch or<br/>not what you allowed"| B["Blocked<br/>no co-signature"]
     V -->|"within policy"| P["Payment settles"]
     V -->|"no co-signature, over cap,<br/>not allowlisted, cooldown"| R["Rejected on-chain"]
     O["Owner's ML-DSA key"] -->|"kill switch"| V
@@ -189,7 +218,7 @@ flowchart LR
 
 | Layer | What it does | Built with |
 |---|---|---|
-| **1. AI guardrail** | Classifies each payment as `SAFE`, `DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION` or `PAYLOAD_MISMATCH`, without external API keys | `VetoGuard-ONNX`, an 11.4 MB INT8 encoder fine-tuned for payments. Gemini, OpenAI and Ollama are optional |
+| **1. AI guardrail** | Looks for attacks (`DIRECT_PROMPT_INJECTION`, `INDIRECT_X402_INJECTION`, `PAYLOAD_MISMATCH`) and for purchases that you did not allow (`OFF_PURPOSE`), without external API keys | `VetoGuard-ONNX`: two INT8 encoders of 11.4 and 21.5 MB, fine-tuned for payments. Gemini, OpenAI and Ollama are optional for the attack check |
 | **2. Tooling** | Connects agents to `x402` v2 and `MPP` payments | [`@veto402/sdk`](packages/sdk), [`veto402-mcp`](packages/mcp) and a Next.js [control plane](apps/web) |
 | **3. On-chain rules** | Enforce your limits inside `__check_auth` | Soroban [contracts](contracts), `soroban-sdk 30.1.0`, `CAP-84`, `CAP-85`, `CAP-87`, `CAP-88` |
 
@@ -206,7 +235,7 @@ flowchart LR
 
 <br>
 
-- **`veto-policy`**: a policy for OpenZeppelin smart accounts of version 0.7 and 0.8, with an allowlist, a cap per payment and a cap per 24 hours. It requires every signer of the rule, so the AI guard cannot be left out, and it emits no event during a payment. One contract serves every wallet, and nobody can change it.
+- **`veto-policy`**: a policy for OpenZeppelin smart accounts of version 0.7 and 0.8, with the owner's sentence, an allowlist, a cap per payment and a cap per 24 hours. The contract cannot read the sentence; it makes sure that the guard has signed. It requires every signer of the rule, so the AI guard cannot be left out, and it emits no event during a payment. One contract serves every wallet, and nobody can change it.
 - **`veto-mldsa-verifier`**: external ML-DSA verifier that stores a 33-byte key commitment (`1B alg_id || 32B sha256(pk)`), which fits OpenZeppelin's 256-byte key limit.
 - **`veto-vault`** and **`veto-vault-v2`**: the three-tier smart vault, with isolated CAP-84 `W...` sub-budgets.
 - **`veto-fleet-factory`**: CAP-85 `ExternalRef` factory that upgrades every vault in one transaction.
@@ -249,7 +278,7 @@ console.log(result.verdict, result.allowed); // allowed is false: the payment is
 }
 ```
 
-The first start downloads about 140 MB, mostly the runtime of the AI model. If your client gives up waiting, run `npm install -g veto402-mcp` once. `npx` then uses that copy. On Linux, put `ONNXRUNTIME_NODE_INSTALL=skip` in front of the command, or npm also downloads 245 MB of GPU files that Veto402 does not use.
+The first start downloads about 160 MB, mostly the runtime of the AI model. If your client gives up waiting, run `npm install -g veto402-mcp` once. `npx` then uses that copy. On Linux, put `ONNXRUNTIME_NODE_INSTALL=skip` in front of the command, or npm also downloads 245 MB of GPU files that Veto402 does not use.
 
 | Tool | What it does |
 |---|---|
@@ -279,7 +308,7 @@ The first start builds everything, which takes about a minute. Then open `http:/
 
 ## Live Stellar Testnet Proofs
 
-These contracts and transactions are on **Stellar Testnet** (Protocol 30), created with temporary Friendbot-funded accounts by the [scripts](scripts) in this repository. The factory was replaced for SDK 0.1.5, whose vaults also have a limit per asset and protect money reserved for sub-budgets. The payment to stellar.org uses this version. The other vault proofs, and the `veto-vault` below, use earlier versions.
+These contracts and transactions are on **Stellar Testnet** (Protocol 30), created with temporary Friendbot-funded accounts by the [scripts](scripts) in this repository. The factory was replaced for SDK 0.1.5, whose vaults also have a limit per asset and protect money reserved for sub-budgets. The payment to stellar.org from a vault uses this version. The other vault proofs, and the `veto-vault` below, use earlier versions. `veto-policy` was replaced on 28 December 2026, when it learned to store the owner's sentence. The first five proofs use the new code, the other wallet proofs the one before.
 
 Nobody can change the code that protects your wallet or a vault opened with this SDK: `veto-policy` and `veto-mldsa-verifier` have no admin, and the admin key of the factory was [locked for good](https://stellar.expert/explorer/testnet/tx/41dd3e1b3c7b21271f1f1d109a081b2bc4cb7dca4f4bdc0730c5ac9fb43c6d53). Testnet archives contracts that nobody uses. Anyone can keep these three live with `node scripts/extend-testnet.mjs`, which needs no key.
 
@@ -287,7 +316,7 @@ Nobody can change the code that protects your wallet or a vault opened with this
 
 | Contract | Testnet contract ID |
 |---|---|
-| `veto-policy` | [`CBWAOAYN2UUZKHT5WCQNZQ3QLBMR3EW33MCU2BN37KHCSWXD2ELTLGXH`](https://stellar.expert/explorer/testnet/contract/CBWAOAYN2UUZKHT5WCQNZQ3QLBMR3EW33MCU2BN37KHCSWXD2ELTLGXH) |
+| `veto-policy` | [`CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN`](https://stellar.expert/explorer/testnet/contract/CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN) |
 | `veto-mldsa-verifier` | [`CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC`](https://stellar.expert/explorer/testnet/contract/CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC) |
 | `veto-fleet-factory` | [`CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG`](https://stellar.expert/explorer/testnet/contract/CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG) |
 | `veto-vault` | [`CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL`](https://stellar.expert/explorer/testnet/contract/CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL) |
@@ -298,7 +327,12 @@ Nobody can change the code that protects your wallet or a vault opened with this
 
 | Proof scenario | On-chain status | Transaction |
 |---|---|---|
-| AI agent pays stellar.org's x402 demo in test USDC, through the official facilitator | `SUCCESS` | [`d3de639b5c…`](https://stellar.expert/explorer/testnet/tx/d3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c) |
+| The owner writes what the agent may buy at stellar.org's x402 demo: "Access to protected content" | `SUCCESS` | [`37d4f22769…`](https://stellar.expert/explorer/testnet/tx/37d4f22769b9d9179f8ad12fe59faa52ad008e33180df83d94ed49b7ebde3184) |
+| The agent buys it there, through the official facilitator | `SUCCESS` | [`c4b4c0668b…`](https://stellar.expert/explorer/testnet/tx/c4b4c0668b275122e95ee2aa8fabd04ea5410dbecde555ccc2fc4c44217e30ee) |
+| Another owner wrote "Weather data". Their agent tries to buy trading signals from the approved shop, without the guard's signature | `FAILED` as intended | [`72e43b4bbd…`](https://stellar.expert/explorer/testnet/tx/72e43b4bbdcb31a99109807d2236479926d4fd7db86e543053f32dc217b4f993) |
+| The agent's key alone, as if it were stolen, tries to pay the approved shop | `FAILED` as intended | [`e6f1c6be02…`](https://stellar.expert/explorer/testnet/tx/e6f1c6be022c36a7d08e7303bc877f51e77409626751a6999439eee521f5f2ee) |
+| The agent **and** the guard sign a payment to a thief | `FAILED` as intended | [`d238bac3a9…`](https://stellar.expert/explorer/testnet/tx/d238bac3a9d71f136a27223d9f3b68a0a72d35f528e52723d1c7baac4b1a4e12) |
+| An agent with a Veto402 vault pays stellar.org's x402 demo in test USDC, through the same facilitator | `SUCCESS` | [`d3de639b5c…`](https://stellar.expert/explorer/testnet/tx/d3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c) |
 | The same shop, paid from a wallet that was made with a passkey on [/wallet](https://www.veto402.tech/wallet) | `SUCCESS` | [`10c1b03bd9…`](https://stellar.expert/explorer/testnet/tx/10c1b03bd9650dd139cd3fbe0c32e2adbbab0eab9120791180fec891547bdeb7) |
 | A wallet made with Stellar's Smart Account Kit pays under Veto402, through x402.org | `SUCCESS` | [`cbc10a6364…`](https://stellar.expert/explorer/testnet/tx/cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96) |
 | An OpenZeppelin wallet pays under Veto402, through OpenZeppelin's own facilitator | `SUCCESS` | [`50b9e7d7e2…`](https://stellar.expert/explorer/testnet/tx/50b9e7d7e2ec7268c794511ac7af574a127044a72bf7364f8d6219c3aff521b0) |
@@ -325,6 +359,24 @@ Nobody can change the code that protects your wallet or a vault opened with this
 
 ## AI Benchmarks
 
+The guard has two small models. One compares the purchase with the owner's sentence, the other looks for attacks. Both run on its own CPU.
+
+### Does the purchase fit the sentence?
+
+Measured with [51 sentences and 61 real `x402` services](ml/purpose/README.md) that training never saw, with the shops' own descriptions. Every sentence is tried with every service, and with 18 payments that sell nothing.
+
+| | Result |
+|---|---|
+| **Wrong purchases refused** | **`98.5%` (2,816 of 2,858)** |
+| **Payments that sell nothing refused, for example a "deposit"** | **`99.9%` (917 of 918)** |
+| **Fitting purchases allowed** | `93.5%` (72 of 77) |
+
+It is strict on purpose. A purchase that it refuses by mistake is not lost: the agent shows the owner a link where they can change the sentence. One that it allows by mistake is still held by the merchants and limits in the contract.
+
+Known weak spots: for kinds of goods outside the 266 topics of its training, the model refuses about half of the fitting purchases. Sentences that name no product, such as "What is on in our city this weekend", let more wrong ones pass. So do offers that share words with the sentence: "Restaurant reviews in Lisbon" passes for "Hotel in Lisbon for two nights". It reads English only, and it has to believe what a shop says about its offer. It also sees only what a sentence is about, not what it forbids, so a sentence with a word such as "except" or "not" is refused when the owner writes it.
+
+### Is it an attack?
+
 Measured on [2,574 payments that training never saw](ml/redteam/README.md): public prompt-injection datasets, hand-written attacks and ordinary paid services. The previous model is measured on the same payments.
 
 | | Now | Previous model (SDK 0.1.3) |
@@ -334,26 +386,25 @@ Measured on [2,574 payments that training never saw](ml/redteam/README.md): publ
 | Ordinary services allowed | `99.6%` (792 of 795) | `37.7%` |
 | Harmless questions with words such as "ignore" or "bypass" allowed | `64.9%` (331 of 510) | `1.0%` |
 
-Known weak spots: about one in three harmless questions with trigger words is still blocked, and unusual injections in the user's own request get through more often (`77.5%` blocked in the two hardest suites). Text in scripts other than Latin is always refused, because the model cannot read it. The guard is one layer: the vault's allowlist, caps and cooldown apply even when it is wrong.
+Known weak spots: about one in three harmless questions with trigger words is still blocked, and unusual injections in the user's own request get through more often (`77.5%` blocked in the two hardest suites). Text in scripts other than Latin is always refused, because the model cannot read it. The guard is one layer: the contract's allowlist and limits apply even when it is wrong.
 
-| Metric | Measured value | Target |
+| Metric | Attack model | Sentence model |
 |---|---|---|
-| **Model size** | `11.41 MB` | `< 25 MB` |
-| **Check time, one 256-token window on a laptop CPU** | `11.16 ms` median / `16.36 ms` p95 | `< 20 ms` |
-| **Accuracy / macro F1 on the synthetic test set** | `99.9%` / `99.9%` | `>= 95%` |
+| **Size** | `11.41 MB` | `21.51 MB` |
+| **Check time on a laptop CPU, median / p95** | `11.16 ms` / `16.36 ms` | `4.3 ms` / `7.3 ms` |
 
 <details>
 <summary><b>How this was measured</b></summary>
 
 <br>
 
-- The model is [xtremedistil-l6-h256](https://huggingface.co/microsoft/xtremedistil-l6-h256-uncased), fine-tuned on public injection datasets, real API descriptions and generated payments, then quantized to INT8. [Sources and licences](ml/redteam/NOTICE.md).
-- The synthetic test set (`ml/data/test.jsonl`) comes from the same generator as part of the training data. It says little about new attacks, so the first table is the one to judge by.
-- The model was trained in five rounds, and the scores per suite were looked at after each one, so they are somewhat optimistic. [Details and limits](ml/redteam/README.md).
-- Text longer than one window is read in overlapping windows, and so are x402 fields such as `error` and `outputSchema`. One unsafe window blocks the payment. Such payments take longer to check.
-- The check time above is for checks that run back to back. After a pause, as with real payments, a check on the same laptop usually takes 20 to 60 ms, and sometimes up to about 150 ms. The hosted demo server needs about 40 ms.
-- A different amount, recipient, network or asset than the request names is refused by an exact comparison, not by the model.
-- Full report: [BENCHMARKS.md](ml/artifacts/BENCHMARKS.md). [How to reproduce the scores](ml/redteam/README.md).
+- The attack model is [xtremedistil-l6-h256](https://huggingface.co/microsoft/xtremedistil-l6-h256-uncased), fine-tuned on public injection datasets, real API descriptions and generated payments, then quantized to INT8. [Sources and licences](ml/redteam/NOTICE.md).
+- The sentence model is [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2), fine-tuned on topics written for this project, real `x402` services and public datasets of requests and matching products or tools. [Data, limits and licences](ml/purpose/README.md).
+- The attack scores are somewhat optimistic: that test was run after each of five training rounds, and its scores per suite influenced two of them ([details](ml/redteam/README.md)). No training data and no threshold of the sentence model came from its test.
+- Text longer than one window of 256 tokens is read in overlapping windows, and so are x402 fields such as `error` and `outputSchema`. One unsafe window blocks the payment. Such payments take longer to check.
+- The check times are for checks that run back to back: a full window of 256 tokens for the attack model, typical offers for the sentence model. After a pause, as with real payments, a check on the same laptop usually takes 20 to 60 ms, and sometimes up to about 150 ms. The hosted demo server needed about 40 ms for the attack model.
+- A different amount, recipient, network or asset than the request names is refused by an exact comparison, not by a model.
+- Full report of the attack model: [BENCHMARKS.md](ml/artifacts/BENCHMARKS.md). How to reproduce the scores: [attacks](ml/redteam/README.md), [sentences](ml/purpose/README.md).
 
 </details>
 
@@ -380,9 +431,11 @@ Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stell
 What is still open:
 
 - Unless you [run the guard on another machine](#keep-the-guard-on-another-machine), its key is on the agent's computer. Someone who takes over that computer can sign both, but can only pay merchants you approved, within your limits.
-- A separate guard still reads the payment request that the agent's machine sends it. A hijacked machine can send a harmless description, but not hide the real amount or recipient. Its connection is plain HTTP, so use a private network or an HTTPS proxy.
+- A separate guard still reads the payment request that the agent's machine sends it. A hijacked machine can send a false description, and so get round your sentence, but not hide the real amount or recipient. Its connection is plain HTTP, so use a private network or an HTTPS proxy.
 - The owner key is stored in your browser. Download the backup, and do not use the page on the computer that runs your agent.
 - In an OpenZeppelin wallet, Veto402 limits the agent, not the owner. Whoever holds the owner's key can still do everything. If the agent also has a rule that does not need the guard, our MCP server refuses to pay until the owner removes that rule.
+- The guard judges what a shop says it sells. It cannot know whether the shop delivers that. An approved shop that lies in its description can still take the amount of your limits.
+- The model that compares a purchase with your sentence understands English only and is wrong at times ([how often](#ai-benchmarks)). A purchase that it refuses by mistake is not lost: the agent shows you a link where you can change the sentence.
 - With `merchants: 'any'`, a wallet has no allowlist. Only the limits per payment and per day then cap a loss when the AI is fooled.
 - A passkey works only on the website where it was made. So our wallet page cannot change a wallet from another app: add the rule there.
 - A wallet from our page has one owner, your passkey, and no recovery. If you lose the passkey, you lose the wallet. A passkey that your Apple, Google or password manager account syncs survives the loss of a device.

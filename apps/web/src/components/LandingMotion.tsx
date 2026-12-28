@@ -47,6 +47,7 @@ export function ScrollProgressBar() {
 
 // Same order as the sections on the page
 const NAV_LINKS = [
+  { id: 'purpose', label: 'Your rule' },
   { id: 'architecture', label: 'How it works' },
   { id: 'wallets', label: 'Your wallet' },
   { id: 'primitives', label: 'Protocol' },

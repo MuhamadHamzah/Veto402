@@ -32,7 +32,9 @@ describe('/api/agent', () => {
 
   it('acts only for a random session and on a contract, and only on Testnet', async () => {
     const valid = { step: 'steal', session, wallet: XLM_SAC };
-    expect(await ask(valid)).toEqual({ status: 200, body: { skipped: true } });
+    for (const step of ['buy', 'stray', 'steal']) {
+      expect(await ask({ ...valid, step })).toEqual({ status: 200, body: { skipped: true } });
+    }
     for (const change of [
       { session: 'default' },
       { session: undefined },

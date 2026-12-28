@@ -53,7 +53,7 @@ export const DEMO_MERCHANT =
 export const TESTNET_FACTORY_ID = 'CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG';
 export const TESTNET_VERIFIER_ID = 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC';
 /** Payment limits for OpenZeppelin smart accounts (`contracts/veto-policy`). */
-export const TESTNET_POLICY_ID = 'CBWAOAYN2UUZKHT5WCQNZQ3QLBMR3EW33MCU2BN37KHCSWXD2ELTLGXH';
+export const TESTNET_POLICY_ID = 'CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN';
 
 /** OpenZeppelin's own contracts on Testnet, as deployed by Smart Account Kit. */
 export const OPENZEPPELIN_TESTNET = {
@@ -88,8 +88,8 @@ export interface SubmittedTx {
 export class TestnetError extends Error {
   /** Set when the vault contract itself refused the call; unset for network trouble. */
   readonly contractCode?: number;
-  /** The payment that was refused, when the error comes from one. */
-  payment?: { payTo: string; asset: string; amount: string };
+  /** The payment that was refused, when the error comes from one. `item` is what the shop sells. */
+  payment?: { payTo: string; asset: string; amount: string; item?: string };
 
   constructor(message: string, contractCode?: number) {
     super(message);

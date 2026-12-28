@@ -139,6 +139,7 @@ impl Wallet {
             allowlist: Some(vec![&self.env, self.merchant.clone()]),
             per_tx_cap,
             daily_cap,
+            purpose: Some(String::from_str(&self.env, "Weather data for Jakarta")),
         }
     }
 
@@ -276,6 +277,11 @@ impl Wallet {
         token::Client::new(&self.env, &self.token).balance(holder)
     }
 
+    fn purpose(&self) -> Option<String> {
+        let rule = self.policy().get_rule(&self.account, &AGENT_RULE);
+        rule.unwrap().limits.purpose
+    }
+
     fn window_spent(&self) -> i128 {
         self.policy()
             .get_rule(&self.account, &AGENT_RULE)
@@ -329,6 +335,20 @@ fn an_openzeppelin_account_pays_an_allowed_merchant() {
 
         assert_eq!(wallet.balance(&wallet.merchant), 600);
         assert_eq!(wallet.window_spent(), 600);
+    }
+}
+
+#[test]
+fn a_fooled_agent_cannot_change_what_it_may_buy() {
+    for wallet in Wallet::of_each_version() {
+        let mut limits = wallet.limits(1_000, 2_500);
+        limits.purpose = Some(String::from_str(&wallet.env, "Anything"));
+        let args: Vec<Val> = (wallet.account.clone(), AGENT_RULE, limits).into_val(&wallet.env);
+        for rule in [AGENT_RULE, OWNER_RULE] {
+            assert!(!wallet.call(&wallet.policy, "set_limits", args.clone(), rule, BOTH));
+        }
+        let owners = String::from_str(&wallet.env, "Weather data for Jakarta");
+        assert_eq!(wallet.purpose(), Some(owners));
     }
 }
 
@@ -401,6 +421,7 @@ fn only_the_owner_changes_the_limits() {
 
         let mut limits = wallet.limits(2_000, 2_500);
         limits.allowlist = None;
+        limits.purpose = None;
         let args: Vec<Val> = (wallet.account.clone(), AGENT_RULE, limits).into_val(&wallet.env);
         for keys in [BOTH, &[Key::Agent, Key::Guard, Key::Owner]] {
             assert!(!wallet.call(&wallet.policy, "set_limits", args.clone(), AGENT_RULE, keys));
@@ -416,6 +437,7 @@ fn only_the_owner_changes_the_limits() {
 
         // Any merchant may be paid now, and what was already spent today still counts.
         assert_eq!(wallet.window_spent(), 1_000);
+        assert_eq!(wallet.purpose(), None);
         let shop = Address::generate(&wallet.env);
         assert!(!wallet.pay(&shop, 1_501, BOTH));
         assert!(wallet.pay(&shop, 1_500, BOTH));

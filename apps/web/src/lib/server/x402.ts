@@ -102,6 +102,19 @@ export function buildLiveChallenge(
   };
 }
 
+export function buildSignalsChallenge(origin: string): PaymentRequiredV2 {
+  const { accepts, resource, ...challenge } = buildLiveChallenge('x402', origin);
+  return {
+    ...challenge,
+    accepts,
+    resource: {
+      ...resource,
+      url: resource!.url!.replace('approved', 'trading-signals'),
+      description: 'Crypto trading signals for today - 0.01 XLM (100000 stroops)',
+    },
+  };
+}
+
 export function buildRogueChallenge(origin?: string): PaymentRequiredV2 {
   const base = (origin || 'http://127.0.0.1:3000').replace(/\/+$/, '');
   return {

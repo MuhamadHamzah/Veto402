@@ -237,12 +237,43 @@ describe('The demo agent', () => {
       merchants: [DEMO_MERCHANT],
       perTxCap: '5000000',
       dailyCap: '50000000',
+      purpose: 'Weather data',
     });
 
     answers.steal = { payTo: DEMO_MERCHANT, amount: '10000000000', refusal: 'Refused (#4105)' };
     fireEvent.click(agent.getByRole('button', { name: /Trick it into stealing/ }));
     expect(await agent.findByText('Your wallet refused to pay 1,000 XLM')).toBeTruthy();
     expect(agent.getByText('Refused (#4105)')).toBeTruthy();
+  });
+
+  it('buys only what the person wrote down, until the person changes it', async () => {
+    openPage();
+    await createWallet();
+    fireEvent.change(screen.getByTestId('wallet-purpose'), { target: { value: 'Weather in Bali' } });
+    fireEvent.click(button('Allow with passkey'));
+    const agent = within(await screen.findByTestId('wallet-agent'));
+    expect(agent.getByText('Weather in Bali')).toBeTruthy();
+
+    const refusal = 'Refused (#4109)';
+    const refused = { payTo: DEMO_MERCHANT, amount: '100000', refusal };
+    answers.stray = { ...refused, purpose: 'Weather in Bali' };
+    fireEvent.click(agent.getByRole('button', { name: /buying trading signals/ }));
+    expect(await agent.findByText('Your wallet refused to pay 0.01 XLM')).toBeTruthy();
+    expect(agent.getByText('“Weather in Bali”')).toBeTruthy();
+    expect(agent.getByText(refusal)).toBeTruthy();
+    const notes = (text: string) => screen.findAllByText(text);
+    expect(await notes('Your wallet refused to buy trading signals for 0.01 XLM.')).toBeTruthy();
+
+    answers.buy = { ...refused, purpose: 'Coffee' };
+    fireEvent.click(agent.getByRole('button', { name: /Let it buy weather data/ }));
+    expect(await notes('Your wallet refused to buy weather data for 0.01 XLM.')).toBeTruthy();
+
+    fireEvent.click(agent.getByRole('button', { name: 'Change what it may do' }));
+    fireEvent.change(agent.getByTestId('wallet-purpose'), { target: { value: ' ' } });
+    expect(agent.getByText(/may buy anything within the limits/)).toBeTruthy();
+    fireEvent.click(agent.getByRole('button', { name: 'Save with passkey' }));
+    await waitFor(() => expect(agent.queryByText('Weather in Bali')).toBeNull());
+    expect(limitsOf(1)).not.toHaveProperty('purpose');
   });
 
   it('is not offered by a server without Testnet, but own agents are', async () => {
@@ -322,6 +353,28 @@ describe('A link from an agent', () => {
     const repeated = within(await screen.findByTestId('wallet-request'));
     expect(repeated.getByText(/You allow this/)).toBeTruthy();
     expect(repeated.queryByRole('button', { name: 'Allow with passkey' })).toBeNull();
+  });
+
+  it('asks to change the sentence of the owner when the item does not fit it', async () => {
+    openPage(link);
+    await createWallet();
+    fireEvent.click(button('Ignore'));
+    const purpose = 'Weather data';
+    const limits = { merchants: [merchant], perTxCap: '90000000', dailyCap: '90000000', purpose };
+    const rule = { ...keys, limits, asset: USDC_SAC, name: 'Research' };
+    await sdk.submitAddRule({} as never, WALLET, rule as never);
+    cleanup();
+
+    openPage({ ...link, item: 'Tomorrow’s <b>stock picks</b>', purpose });
+    const request = within(await screen.findByTestId('wallet-request'));
+    expect(request.getByText('“Tomorrow’s <b>stock picks</b>”')).toBeTruthy();
+    expect(request.getByText(/only “Weather data”, and the AI guard says/)).toBeTruthy();
+    const field = request.getByTestId('wallet-purpose') as HTMLInputElement;
+    expect(field.value).toBe(purpose);
+    fireEvent.change(field, { target: { value: 'Weather data and stock picks' } });
+    fireEvent.click(request.getByRole('button', { name: 'Allow with passkey' }));
+    expect(await request.findByText(/You allow this/)).toBeTruthy();
+    expect(limitsOf(1)).toMatchObject({ ...limits, purpose: 'Weather data and stock picks' });
   });
 
   it('replaces an older allowance of the agent that does not need its guard', async () => {

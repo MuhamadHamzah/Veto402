@@ -16,7 +16,7 @@ pnpm start      # runs scripts/start-local.mjs: builds if needed, then serves ht
 | Folder | Contents |
 |---|---|
 | `contracts/` | Soroban contracts in Rust: vault, policy for OpenZeppelin accounts, ML-DSA verifier, fleet factory, and the types they share |
-| `ml/` | The AI guard: dataset, training, INT8 export and benchmarks. `ml/redteam/` holds attacks that are never used for training |
+| `ml/` | The AI guard: dataset, training, INT8 export and benchmarks. `ml/redteam/` holds attacks that are never used for training, and `ml/purpose/` the model that compares an offer with the owner's sentence |
 | `packages/sdk/`, `packages/mcp/` | `@veto402/sdk` and `veto402-mcp` on npm |
 | `apps/web/` | Website, demos and the x402 and MPP endpoints (Next.js) |
 | `tests/e2e/` | End-to-end tests with Playwright and Vitest |
@@ -56,6 +56,7 @@ You need Python 3.12, in the virtual environment `ml/.venv`.
 pip install -r ml/requirements.txt
 pytest ml/tests/test_vetoguard.py
 python ml/redteam/evaluate.py           # attacks and normal payments the model has never seen
+python ml/purpose/evaluate.py           # real shops and sentences the second model has never seen
 ```
 
 [ml/redteam/README.md](ml/redteam/README.md) describes how the published model was trained.
@@ -91,11 +92,11 @@ After a new deployment, change the ids in `packages/sdk/src/ledger.ts`, `README.
 - **No way around the guard.** Paying stays refused while another rule of the wallet lets the agent pay without it.
 - **No extra events.** A normal payment emits only the token transfer, because x402 facilitators refuse it otherwise. This also holds for `enforce` in `veto-policy`, which must keep requiring every signer of its rule.
 - **Stable numbers and storage.** Error codes stay within 4001 to 4205, and vault versions 1 and 2 keep the same storage keys.
-- **An honest exam.** Never train the AI guard on `ml/redteam/` or `ml/dev_payments.json`.
+- **An honest exam.** Never train the AI guard on `ml/redteam/`, `ml/dev_payments.json` or `ml/purpose/heldout*.txt`.
 
 Some code has to change together, or stay as it is:
 
-- `ml/guard_runtime.py` and `packages/sdk/src/guard.ts` must give the same verdicts. `ml/tests/window_vectors.json` compares them.
+- `ml/guard_runtime.py` and `packages/sdk/src/guard.ts` must give the same verdicts. `ml/tests/window_vectors.json` compares them. The same holds for `encode` in `ml/purpose/data.py` and `purposeFit`, with `ml/tests/purpose_vectors.json`.
 - `vaultPaymentDigest` in `packages/sdk/src/payment.ts` belongs to `packages/sdk/src/guard-service.ts`.
 - `packages/sdk/src/owner.ts`, `packages/sdk/src/passkey.ts` and everything they import run in the browser, so they must not import `node:` modules.
 - `PasskeyOwner` finds a wallet from the passkey alone. Changing how it derives the address would lock people out of their wallets.

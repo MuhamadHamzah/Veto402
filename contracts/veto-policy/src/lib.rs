@@ -5,6 +5,10 @@
 //! allowlist, a cap per payment, a cap per 24 hours, and a signature from every signer of the
 //! rule. One deployed contract serves every account, and nobody can change it.
 //!
+//! The owner can also write down what the money is for. No contract can judge a sentence, but this
+//! one keeps it where the agent cannot change it and refuses every payment that the AI guard, which
+//! does judge it, has not signed.
+//!
 //! An account attaches it to a `CallContract(token)` rule whose signers are the agent's key and
 //! the AI guard's ML-DSA key. The rule then only allows `transfer` calls on that token that pass
 //! [`check_payment`].
@@ -15,7 +19,7 @@
 
 use soroban_sdk::{
     auth::Context, contract, contractevent, contractimpl, contracttype, panic_with_error,
-    symbol_short, Address, Env, MuxedAddress, TryFromVal, Vec,
+    symbol_short, Address, Env, MuxedAddress, String, TryFromVal, Vec,
 };
 use veto_types::{
     ContextRule, ContextRuleType, Policy, Signer, VetoError, DAY_SECONDS,
@@ -30,6 +34,9 @@ pub struct PaymentLimits {
     pub allowlist: Option<Vec<Address>>,
     pub per_tx_cap: i128,
     pub daily_cap: i128,
+    /// What the agent may buy, in the owner's words. The AI guard reads it from here, never from
+    /// the agent. `None` allows any purchase.
+    pub purpose: Option<String>,
 }
 
 /// The limits of one rule and what it has spent in the current 24-hour window.

@@ -62,10 +62,12 @@ export interface VaultPaymentTerms {
 /**
  * Signs a digest only if VetoGuard returns SAFE; returns null otherwise. For a payment from the
  * account itself it also gets the terms, so that a guard elsewhere can compute the digest itself.
+ * `purpose` is what the owner allows the agent to buy, as the ledger has it.
  */
 export type GuardedCoSigner = (
   digest: Uint8Array,
-  terms?: VaultPaymentTerms
+  terms?: VaultPaymentTerms,
+  purpose?: string
 ) => Promise<Uint8Array | null>;
 
 export interface PaymentOptions {

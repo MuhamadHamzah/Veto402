@@ -12,6 +12,7 @@ import { SystemArchitectureExplainer } from './SystemArchitectureExplainer';
 import { VetoMachine3D } from './VetoMachine3D';
 import { CircuitBridge } from './CircuitBridge';
 import { PipelineStageMachines } from './PipelineStageMachines';
+import { PurposeDemo } from './PurposeDemo';
 import { CopyCommand, ScrollProgressBar, ScrollReveal, SiteHeader } from './LandingMotion';
 import { CountUpTicker, LiveSdkTerminal, SpotlightCard, StandardsTicker } from './LandingInteractive';
 import { SiteFooter } from './SiteFooter';
@@ -20,7 +21,7 @@ const TESTNET_CONTRACTS = [
   {
     name: 'veto-policy',
     role: 'The rule for an OpenZeppelin wallet you already have',
-    id: 'CBWAOAYN2UUZKHT5WCQNZQ3QLBMR3EW33MCU2BN37KHCSWXD2ELTLGXH',
+    id: 'CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN',
   },
   {
     name: 'veto-vault',
@@ -79,7 +80,31 @@ const THEFT_TX = 'f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6
 
 const TESTNET_TXS = [
   {
-    label: 'AI agent pays stellar.org\'s x402 demo in test USDC',
+    label: 'The owner writes what the agent may buy at stellar.org\'s x402 demo',
+    hash: '37d4f22769b9d9179f8ad12fe59faa52ad008e33180df83d94ed49b7ebde3184',
+    status: 'SUCCESS',
+    tone: 'ok' as const,
+  },
+  {
+    label: 'The agent buys it there, through the official facilitator',
+    hash: 'c4b4c0668b275122e95ee2aa8fabd04ea5410dbecde555ccc2fc4c44217e30ee',
+    status: 'SUCCESS',
+    tone: 'ok' as const,
+  },
+  {
+    label: 'Trading signals from an approved shop, when the owner wrote “Weather data”',
+    hash: '72e43b4bbdcb31a99109807d2236479926d4fd7db86e543053f32dc217b4f993',
+    status: 'FAILED',
+    tone: 'err' as const,
+  },
+  {
+    label: 'The agent\'s key alone, as if it were stolen, tries to pay an approved shop',
+    hash: 'e6f1c6be022c36a7d08e7303bc877f51e77409626751a6999439eee521f5f2ee',
+    status: 'FAILED',
+    tone: 'err' as const,
+  },
+  {
+    label: 'An agent with a Veto402 vault pays the same x402 demo in test USDC',
     hash: 'd3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c',
     status: 'SUCCESS',
     tone: 'ok' as const,
@@ -170,14 +195,13 @@ export function LandingPage() {
 
         <div className="veto-hero-enter relative mx-auto max-w-[1240px] px-4 text-center sm:px-6">
           <h1 className="veto-display text-[clamp(2.1rem,4.7vw,4.1rem)] leading-[1.04]">
-            <span className="veto-silver-text block pb-[0.14em]">Fool the AI.</span>
-            <span className="veto-emerald-text -mt-[0.1em] block pb-[0.14em]">The vault still refuses.</span>
+            <span className="veto-silver-text block pb-[0.14em]">Your agent buys what you wrote.</span>
+            <span className="veto-emerald-text -mt-[0.1em] block pb-[0.14em]">Nothing else.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-[620px] text-balance text-base leading-relaxed text-muted sm:text-[17px]">
-            Veto402 is a payment firewall for AI agents on Stellar. A local AI model checks each{' '}
-            <span className="text-silver">x402</span> payment, and an{' '}
-            <span className="whitespace-nowrap">on-chain</span> vault enforces your limits even when
-            the AI is wrong.
+            Write in one sentence what your AI agent may buy. A local AI model signs only the{' '}
+            <span className="text-silver">x402</span> payments that fit it, and the contract on Stellar
+            refuses all others. Your limits hold even when the AI is wrong.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link href="/attack" className="veto-btn px-6 py-3.5 text-sm">
@@ -215,12 +239,33 @@ export function LandingPage() {
 
       <StandardsTicker />
 
+      <section id="purpose" className="relative scroll-mt-16">
+        <div className="mx-auto max-w-[1240px] px-4 pt-20 sm:px-6 lg:pt-28">
+          <ScrollReveal>
+            <div className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-16">
+              <h2 className="veto-display text-3xl leading-[1.08] text-white sm:text-[44px]">
+                Write your own rule and test it
+              </h2>
+              <p className="max-w-xl text-base leading-relaxed text-muted">
+                Other wallets limit how much an agent may pay, and to whom. This one also knows what the
+                money is for. Change the sentence and watch what the AI guard signs.
+              </p>
+            </div>
+          </ScrollReveal>
+          <ScrollReveal delay={100}>
+            <div className="mt-10">
+              <PurposeDemo />
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
       <section id="architecture" className="relative scroll-mt-16">
         <div className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6 lg:py-28">
           <ScrollReveal>
             <div className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-16">
               <h2 className="veto-display text-3xl leading-[1.08] text-white sm:text-[44px]">
-                Tricking the agent is not enough
+                Fool the AI. The vault still refuses.
               </h2>
               <p className="max-w-xl text-base leading-relaxed text-muted">
                 Every payment needs a quantum-safe{' '}
@@ -256,14 +301,14 @@ export function LandingPage() {
               </div>
               <div className="bg-panel p-5 sm:p-6">
                 <div className="text-[13px] text-muted">
-                  AI model size
+                  Wrong purchases the AI refuses
                 </div>
                 <div className="veto-display mt-2 text-3xl text-white sm:text-[40px]">
-                  <CountUpTicker target={11.41} decimals={2} />
-                  <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">MB</span>
+                  <CountUpTicker target={98.9} decimals={1} />
+                  <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">%</span>
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Runs locally, with no API keys
+                  Of 3,776 that did not fit the sentence. It also refuses some that do fit, and asks you
                 </div>
               </div>
               <div className="bg-panel p-5 sm:p-6">
@@ -271,11 +316,11 @@ export function LandingPage() {
                   Typical check time
                 </div>
                 <div className="veto-display mt-2 text-3xl text-[#30d158] sm:text-[40px]">
-                  <CountUpTicker target={11.16} decimals={2} />
+                  <CountUpTicker target={16} />
                   <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">ms</span>
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Back-to-back checks on a laptop CPU. About 40 ms on the live demo server
+                  For both AI models together, back to back on a laptop CPU and without API keys
                 </div>
               </div>
               <div className="bg-panel p-5 sm:p-6">
@@ -286,7 +331,8 @@ export function LandingPage() {
                   <CountUpTicker target={TESTNET_TXS.length} />
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  On Stellar Testnet, including three intended rejections
+                  On Stellar Testnet. {TESTNET_TXS.filter((tx) => tx.status === 'FAILED').length} of them
+                  are refusals, as intended
                 </div>
               </div>
             </div>

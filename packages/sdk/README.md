@@ -28,7 +28,7 @@ The vault is funded by Friendbot and deployed on the first payment, which can ta
 
 ## Pay from an OpenZeppelin smart account
 
-An account that already exists needs one new rule, for example a passkey wallet made with Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit). Under this rule the agent pays only together with the AI guard, only approved merchants, and only within the limits.
+An account that already exists needs one new rule, for example a passkey wallet made with Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit). Under this rule the agent pays only together with the AI guard, only for what the owner wrote down, only approved merchants, and only within the limits.
 
 ```ts
 // Where the agent runs
@@ -48,13 +48,19 @@ import { guardRule } from '@veto402/sdk/smart-account';
 const { contextType, name, signers, policies } = guardRule({
   agentPublicKey,
   guardPublicKey,
-  limits: { merchants: ['G...'], perTxCap: '10000000', dailyCap: '50000000' }, // 1 and 5 XLM
+  limits: {
+    purpose: 'Weather data for Jakarta', // what the agent may buy, in English
+    merchants: ['G...'],
+    perTxCap: '10000000', // 1 XLM
+    dailyCap: '50000000', // 5 XLM
+  },
 });
 const tx = await kit.rules.add(contextType, name, signers, policies);
 await kit.signAndSubmitAdmin(tx); // the owner confirms with a passkey
 ```
 
 - The client refuses to pay while another rule lets the agent pay without the guard. `readAgentAccess(account)` shows both kinds of rules.
+- `purpose` is optional, at most 200 characters. It names what the agent may buy. A sentence with an exception, such as "anything except gambling", is refused, because the AI would misread it. Amounts, shops and dates in it have no effect: use the limits. The guard reads it from the ledger before each payment and signs only purchases that fit it. Otherwise `pay` throws a `PurposeError`, with the sentence in `purpose` and the offer in `payment.item`. Without a sentence, the guard only looks for attacks.
 - `merchants: 'any'` allows every merchant. Only the limits then cap a loss if the AI is fooled.
 - The rule is for one asset, XLM by default. Add another rule with `asset` for USDC.
 - If a merchant accepts several assets, the client picks one that the owner allows already. Otherwise it asks for one that the account has enough of.
@@ -118,7 +124,7 @@ Without `testnetVault` or your own signer, the client completes the HTTP exchang
 | Export | Purpose |
 |---|---|
 | `VetoX402Client` | Pays `x402` v2 and `MPP` endpoints after the AI check passes |
-| `VetoGuardClient` | Runs the bundled VetoGuard model locally, without an API key. Turns off the usage reports that ONNX Runtime sends to Microsoft, unless `ORT_DISABLE_TELEMETRY` is already set |
+| `VetoGuardClient` | Runs the two bundled VetoGuard models locally, without an API key: one finds attacks, the other compares an offer with the owner's sentence (`purpose`). Turns off the usage reports that ONNX Runtime sends to Microsoft, unless `ORT_DISABLE_TELEMETRY` is already set |
 | `openAgentAccount`, `guardRule` | Agent and owner side of an OpenZeppelin smart account |
 | `PasskeyOwner` | Creates and changes such an account with a passkey, in the browser |
 | `openAgentVault`, `VaultOwner` | Agent and owner side of a vault with separate keys |
