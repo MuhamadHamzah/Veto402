@@ -391,4 +391,6 @@ What is still open:
 > [!IMPORTANT]
 > Veto402 is a **Stellar Testnet and local demonstration** system built for Protocol 28 & 30 evaluation. The control plane, both hosted and local (`scripts/start-local.mjs`), sends its transactions to Stellar Testnet with Friendbot-funded demo keys. Set `VETO_LIVE_TESTNET=0` to keep every flow offline. This repository has not undergone a third-party mainnet security audit and is not intended for mainnet custody without an independent audit.
 
+See the [changelog](CHANGELOG.md), [how to contribute](CONTRIBUTING.md) and [how to report a vulnerability](SECURITY.md).
+
 Released under the [MIT License](LICENSE).

@@ -1,0 +1,4 @@
+contact_links:
+  - name: Security problem
+    url: https://github.com/MuhamadHamzah/Veto402/security/advisories/new
+    about: Please report vulnerabilities privately.
