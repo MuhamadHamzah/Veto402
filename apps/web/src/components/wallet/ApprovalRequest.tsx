@@ -41,7 +41,8 @@ function suggest(payment: PaymentRequest | null, current?: Allowance): PaymentLi
   const shops = current?.merchants ?? [];
   const merchants =
     shops === 'any' ? shops : [...new Set([...shops, ...(payment ? [payment.merchant] : [])])];
-  return { merchants, ...raiseLimits(current, payment?.amount ?? ONE_UNIT) };
+  const purpose = current?.purpose;
+  return { merchants, ...raiseLimits(current, payment?.amount ?? ONE_UNIT), ...(purpose && { purpose }) };
 }
 
 export function ApprovalRequest({
@@ -103,6 +104,17 @@ export function ApprovalRequest({
             {payment.merchant}
             {shop && <span className="ml-2 font-sans text-emerald">{shop}</span>}
           </p>
+          {payment.item && (
+            <p className="mt-2">
+              The shop describes it as: <span className="text-silver">“{payment.item}”</span>
+            </p>
+          )}
+          {payment.purpose && !allowed && (
+            <p className="mt-2 text-[#ff9f0a]">
+              You allow this agent to buy only “{payment.purpose}”, and the AI guard says that this does
+              not fit. If you want it, change that sentence.
+            </p>
+          )}
         </>
       )}
       {payment && asset && BigInt(balance) < BigInt(payment.amount) && (

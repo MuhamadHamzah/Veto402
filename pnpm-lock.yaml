@@ -34,9 +34,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      react-isokit:
-        specifier: ^0.6.0
-        version: 0.6.0(react@19.3.1)
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
@@ -1455,12 +1452,6 @@ packages:
 
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
-
-  react-isokit@0.6.0:
-    resolution: {integrity: sha512-3EWHgz4Zjo+0E9Oe0sAeXVc5cwpIV2W8TYTL6yTKKx2SDMJZdX9dr2jy+2OFFW4RVxbKHSrd4ME8tfsl75eP4Q==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      react: '>=18'
 
   react@19.3.1:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
@@ -2888,11 +2879,6 @@ snapshots:
       scheduler: 0.28.0
 
   react-is@17.0.2: {}
-
-  react-isokit@0.6.0(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-      zod: 4.6.7
 
   react@19.3.1: {}
 

@@ -8,7 +8,10 @@ import { LimitFields, inputClass, quietButton } from '../ui';
 
 const ADDRESS = /^[GC][A-Z2-7]{55}$/;
 
-/** What an agent may pay: which shops, how much per payment and how much per day. */
+// As in the SDK, which this file must not load before the visitor needs it.
+const MAX_PURPOSE_CHARS = 200;
+
+/** What an agent may pay: for what, to which shops, how much per payment and how much per day. */
 export function AllowanceForm({
   asset,
   initial,
@@ -30,6 +33,7 @@ export function AllowanceForm({
   const [shops, setShops] = useState(initial.merchants === 'any' ? [] : initial.merchants);
   const [anyShop, setAnyShop] = useState(initial.merchants === 'any');
   const [newShop, setNewShop] = useState('');
+  const [purpose, setPurpose] = useState(initial.purpose ?? '');
   const [limits, setLimits] = useState({
     perTx: toDecimal(initial.perTxCap),
     daily: toDecimal(initial.dailyCap),
@@ -65,13 +69,34 @@ export function AllowanceForm({
       if (caps.perTxCap === '0') throw new Error('The limit per payment must be more than 0');
       const merchants = anyShop ? 'any' : addShop();
       if (!merchants.length) throw new Error('Add a shop first, or allow any shop');
-      onSubmit({ merchants, ...caps });
+      onSubmit({ merchants, ...caps, ...(purpose.trim() && { purpose }) });
     });
   };
 
   return (
     <form onSubmit={submit} className="space-y-3">
       {children}
+      <label className="block">
+        <span className="text-xs">What it may buy, in your own words</span>
+        <input
+          data-testid="wallet-purpose"
+          maxLength={MAX_PURPOSE_CHARS}
+          placeholder="For example: weather data for Jakarta"
+          className={inputClass}
+          value={purpose}
+          onChange={(e) => setPurpose(e.target.value)}
+        />
+        <span className="mt-1 block text-xs">
+          Your sentence is stored in the contract. The AI guard signs only purchases that fit it, and
+          nothing is paid without its signature. Write in English, and only what is allowed.
+          {!purpose.trim() && (
+            <span className="text-[#ffb340]">
+              {' '}
+              Without a sentence, the agent may buy anything within the limits below.
+            </span>
+          )}
+        </span>
+      </label>
       {!anyShop && (
         <div>
           <span className="text-xs">Shops it may pay</span>

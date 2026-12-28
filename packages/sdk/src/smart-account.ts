@@ -33,6 +33,7 @@ import {
   server,
   simulateAndSign,
   simulateTx,
+  sleep,
   spentInWindow,
   submitAndConfirm,
   submitRefused,
@@ -85,12 +86,35 @@ const MAX_RULE_NAME_BYTES = 20;
 /** Longer than the 30 days that the account itself asks for, so that it has nothing to extend. */
 const LIFETIME_DAYS = 60;
 
+/** Longest sentence that says what an agent may buy. */
+export const MAX_PURPOSE_CHARS = 200;
+// The AI reads English. Accents are fine, because it ignores them.
+const PURPOSE_RE = /^(?=.*[a-z]{2})[\x20-\x7e\u00c0-\u024f]+$/i;
+/**
+ * The AI sees what a sentence is about, not what it forbids: it would sign bets for "anything except
+ * gambling". So words that take something away are refused. "Weather data, nothing else" is fine.
+ */
+const EXCEPTIONS = [
+  /\b(?:not|never|none|nor|neither|cannot|without|unless|besides|avoid\w*)\b/i,
+  /\bno\b(?!-| other\b| more than\b)|\bnothing\b(?! (?:else|more|but)\b)/i,
+  /\b\w+n't\b|\b(?:do|does|is|are|ca|wo|should|must)nt\b/i,
+  /\bexcept(?:ing|ed|ions?)?\b|\bexcl(?:ud\w*|usions?)?\b|\b(?:any|every|all)\w* but\b/i,
+  /\b(?:other|rather) than\b|\binstead of\b|\b(?:apart|aside) from\b/i,
+  /\bstop (?:buying|paying|spending)\b|^(?:ban|deny|disallow|forbid|ignore|prohibit|refuse|reject)\b/i,
+  /\b(?:is|are|be) (?:banned|blocked|denied|disallowed|forbidden|prohibited)\b/i,
+];
+
 /** What the owner allows. Amounts are in the asset's smallest unit. */
 export interface PaymentLimits {
   /** Addresses that may be paid. With 'any', the caps alone limit a loss if the AI is fooled. */
   merchants: string[] | 'any';
   perTxCap: string;
   dailyCap: string;
+  /**
+   * What the agent may buy, in the owner's own words, for example "Weather data for Jakarta". The AI
+   * guard reads it from the ledger and does not sign other purchases. Without it, any purchase is fine.
+   */
+  purpose?: string;
 }
 
 export interface AccountRule {
@@ -120,6 +144,11 @@ const struct = (fields: Record<string, xdr.ScVal>) =>
   scvSortedMap(
     Object.entries(fields).map(([key, val]) => new xdr.ScMapEntry({ key: symbol(key), val }))
   );
+
+const accountKey = (account: string, name: string, id: number) =>
+  dataKey(account, xdr.ScVal.scvVec([symbol(name), u32(id)]));
+const policyKey = (account: string, ruleId: number) =>
+  dataKey(TESTNET_POLICY_ID, xdr.ScVal.scvVec([symbol('Rule'), addr(account), u32(ruleId)]));
 
 const versions = new Map<string, AccountVersion>();
 
@@ -157,12 +186,10 @@ export async function readSmartAccount(contractId: string): Promise<SmartAccount
   if (nextId > MAX_RULES) {
     throw new TestnetError(`${contractId} has had more than ${MAX_RULES} rules, too many to check`);
   }
-  const own = (name: string, id: number) =>
-    dataKey(contractId, xdr.ScVal.scvVec([symbol(name), u32(id)]));
   const ruleIds = Array.from({ length: nextId }, (_, id) => id);
   const [version, entries] = await Promise.all([
     readVersion(instance.executable),
-    readValues(ruleIds.map((id) => own('ContextRuleData', id))),
+    readValues(ruleIds.map((id) => accountKey(contractId, 'ContextRuleData', id))),
   ]);
   const active = ruleIds
     .map((id) => ({ id, entry: entries[id] }))
@@ -170,16 +197,14 @@ export async function readSmartAccount(contractId: string): Promise<SmartAccount
 
   const load = async (name: string, field: string): Promise<Map<number, any>> => {
     const ids = [...new Set(active.flatMap(({ entry }) => entry[field] as number[]))];
-    const values = await readValues(ids.map((id) => own(name, id)));
+    const values = await readValues(ids.map((id) => accountKey(contractId, name, id)));
     return new Map(ids.map((id, i) => [id, values[i]]));
   };
   const [signers, policies, limits] = await Promise.all([
     load('SignerData', 'signer_ids'),
     load('PolicyData', 'policy_ids'),
     readValues(
-      active.map(({ id }) =>
-        dataKey(TESTNET_POLICY_ID, xdr.ScVal.scvVec([symbol('Rule'), addr(contractId), u32(id)]))
-      )
+      active.map(({ id }) => policyKey(contractId, id))
     ),
   ]);
 
@@ -204,12 +229,40 @@ export async function readSmartAccount(contractId: string): Promise<SmartAccount
             merchants: state.limits.allowlist?.map(String) ?? 'any',
             perTxCap: String(state.limits.per_tx_cap),
             dailyCap: String(state.limits.daily_cap),
+            ...(state.limits.purpose != null && { purpose: String(state.limits.purpose) }),
             spentInWindow: spentInWindow(state),
           },
         }),
       };
     }),
   };
+}
+
+/** Whether this is a Veto402 vault. A new one takes some seconds to reach every RPC server. */
+async function isVault(contractId: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (attempt > 0) await sleep(1000);
+    const instance = await readInstance(contractId);
+    if (instance) return instance.storage.has('State');
+  }
+  return false;
+}
+
+/**
+ * What the owner lets the agent buy under this rule, read from the ledger. Undefined means that any
+ * purchase is fine. Throws if the limits cannot be read, because the ledger archives what nobody uses
+ * for a month, and a sentence that is only archived still counts.
+ */
+export async function readPurpose(account: string, ruleId: number): Promise<string | undefined> {
+  const [rule, state] = await readValues([
+    accountKey(account, 'ContextRuleData', ruleId),
+    policyKey(account, ruleId),
+  ]);
+  // An empty sentence allows nothing, because no purchase fits it.
+  if (state) return state.limits.purpose == null ? undefined : String(state.limits.purpose);
+  // Neither a rule without a policy nor a vault can have a sentence.
+  if (rule?.policy_ids.length === 0 || (await isVault(account))) return undefined;
+  throw new TestnetError(`The limits of rule ${ruleId} of this account cannot be read`);
 }
 
 /** What an agent may do on an account. */
@@ -322,15 +375,27 @@ type Access = Awaited<ReturnType<typeof readAgentAccess>>;
 /** The owner has to change the rules of the account before its agent can pay. */
 export class RuleError extends TestnetError {}
 
+/** The payment is in order, but the owner allows the agent to buy something else. */
+export class PurposeError extends TestnetError {
+  constructor(readonly purpose: string) {
+    super(`The owner lets this agent pay only for "${purpose}", and this purchase does not fit`);
+  }
+}
+
 function ruleFor({ guarded, unguarded }: Access, asset: string): AccountRule {
   if (unguarded[0]) {
     throw new RuleError(
-      `Rule ${unguarded[0].id} of this account lets the agent pay without the AI guard. Its owner has to remove that rule first`
+      `Rule ${unguarded[0].id} of this account lets the agent pay without the AI guard, or uses an older Veto402 contract. Its owner has to remove that rule first`
     );
   }
-  const rule = guarded.find(({ contract }) => contract === asset);
-  if (!rule) throw new RuleError(`The owner has not let the agent pay in ${assetName(asset)} yet`);
-  return rule;
+  const rules = guarded.filter(({ contract }) => contract === asset);
+  const rule = rules.find(({ policies, limits }) => limits || policies.length === 0);
+  if (rule) return rule;
+  throw new RuleError(
+    rules[0]
+      ? `The limits of rule ${rules[0].id} cannot be read. The owner has to allow the agent again`
+      : `The owner has not let the agent pay in ${assetName(asset)} yet`
+  );
 }
 
 function agentSignature(account: PayingAccount, rule: AccountRule, digest: Uint8Array) {
@@ -396,7 +461,7 @@ export async function prepareAccountPayment(
     const ttl = paymentTtl(opts.maxTimeoutSeconds);
     const terms = await newTerms(account, rule, access.version, { payTo, amount, asset }, ttl);
     const digest = vaultPaymentDigest(terms);
-    const riskSigData = await coSign(digest, terms);
+    const riskSigData = await coSign(digest, terms, rule.limits?.purpose);
     if (!riskSigData) return null;
     const signers = [
       agentSignature(account, rule, digest),
@@ -419,33 +484,35 @@ export async function prepareAccountPayment(
 }
 
 /**
- * Tries to steal XLM with every key that the agent's machine can use, as if both the agent and the
- * AI guard had been fooled. An account without Veto402 really loses the money. With it, the refusal
+ * Tries to take XLM with every key that the agent's machine can use, as if both the agent and the
+ * AI guard had been fooled. With `agentKeyOnly` it leaves out the guard's signature, like someone who
+ * has copied the agent's key. An account without Veto402 really loses the money. With it, the refusal
  * is sent to the ledger and `errorCode` is the policy's own reason. `source` pays the network fee.
  */
 export async function submitAccountTheft(
   account: PayingAccount,
   thief: string,
   amount: string,
-  source: Keypair = account.agentKeypair
+  source: Keypair = account.agentKeypair,
+  { agentKeyOnly = false } = {}
 ): Promise<SubmittedTx & { errorCode?: number }> {
   const { version, guarded, unguarded } = await readAgentAccess(account);
   const rule = [...unguarded, ...guarded].find(({ contract }) => contract === XLM_SAC);
   if (!rule) throw new TestnetError('The agent may not use this account at all');
   await ensureFunded(source.publicKey());
-  const transfer = async (payTo: string, units: string) => {
+  const transfer = async (payTo: string, units: string, withGuard: boolean) => {
     const payment = { payTo, amount: units, asset: XLM_SAC };
     const terms = await newTerms(account, rule, version, payment, AUTH_TTL_LEDGERS);
     const digest = vaultPaymentDigest(terms);
     const signers = [agentSignature(account, rule, digest)];
-    if (guarded.includes(rule) && account.riskSigner) {
+    if (withGuard && guarded.includes(rule) && account.riskSigner) {
       const sigData = account.riskSigner.signSigData(digest, DOMAIN_CONTEXTS.RISK_OK);
       signers.push(guardSignature(account, sigData));
     }
     return signedCallOp(paymentCall(terms), signers);
   };
 
-  const theft = await transfer(thief, amount);
+  const theft = await transfer(thief, amount, !agentKeyOnly);
   try {
     const tx = await simulateTx(server(), source, theft, true);
     tx.sign(source);
@@ -454,7 +521,7 @@ export async function submitAccountTheft(
     if (!(err instanceof TestnetError) || !err.contractCode) throw err;
     const merchants = rule.limits?.merchants;
     const merchant = (Array.isArray(merchants) && merchants[0]) || DEMO_MERCHANT;
-    const allowed = await transfer(merchant, '1');
+    const allowed = await transfer(merchant, '1', true);
     return { ...(await submitRefused(source, theft, allowed)), errorCode: err.contractCode };
   }
 }
@@ -484,13 +551,37 @@ function asOwner(owner: Keypair | AccountOwner): AccountOwner {
   };
 }
 
+/** The owner's sentence as the AI guard can read it. Throws if it cannot. */
+export function cleanPurpose(text: string): string {
+  const purpose = text
+    .normalize('NFC')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (purpose.length > MAX_PURPOSE_CHARS) {
+    throw new Error(`Describe the purchases in at most ${MAX_PURPOSE_CHARS} characters`);
+  }
+  if (!PURPOSE_RE.test(purpose)) {
+    throw new Error('Describe in English what the agent may buy, for example "Weather data"');
+  }
+  const exception = EXCEPTIONS.map((words) => words.exec(purpose)?.[0]).find(Boolean);
+  if (exception) {
+    throw new Error(`Describe only what the agent may buy. The AI does not understand "${exception}"`);
+  }
+  return purpose;
+}
+
 /** Installation parameters of the Veto402 policy. */
 export function limitsScVal(limits: PaymentLimits): xdr.ScVal {
-  const { merchants } = limits;
+  const { merchants, purpose } = limits;
   return struct({
     allowlist: optional(merchants === 'any' ? null : xdr.ScVal.scvVec(merchants.map(addr))),
     daily_cap: i128(limits.dailyCap),
     per_tx_cap: i128(limits.perTxCap),
+    // An empty sentence is an error. Only leaving it out means that any purchase is fine.
+    purpose: optional(purpose === undefined ? null : xdr.ScVal.scvString(cleanPurpose(purpose))),
   });
 }
 

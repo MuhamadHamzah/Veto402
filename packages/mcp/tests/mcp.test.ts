@@ -7,10 +7,10 @@ import { tmpdir, type NetworkInterfaceInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { StrKey } from '@stellar/stellar-sdk';
+import { Keypair, StrKey, xdr } from '@stellar/stellar-sdk';
 import { DEMO_MERCHANT, STELLAR_IDENTIFIERS, XLM_SAC, encodeBase64Json } from '@veto402/sdk';
 import { describe, expect, it } from 'vitest';
-import { answerFrom, recorded } from '../../sdk/tests/fixtures/recorded-ledger.js';
+import { answerFrom, recorded, without } from '../../sdk/tests/fixtures/recorded-ledger.js';
 import { reachableAddresses } from '../src/guard-command.js';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
@@ -201,6 +201,25 @@ describe('veto402-mcp Stdio Server', () => {
   });
 });
 
+/** The agent's own account, which pays the network fees. */
+function agentAccount() {
+  const accountId = Keypair.fromPublicKey(recorded.agentPublicKey).xdrAccountId();
+  const account = new xdr.AccountEntry({
+    accountId,
+    balance: 100_000_000_000n,
+    seqNum: 1n,
+    numSubEntries: 0,
+    inflationDest: null,
+    flags: 0,
+    homeDomain: '',
+    thresholds: Buffer.from([1, 0, 0, 0]),
+    signers: [],
+    ext: xdr.AccountEntryExt.v0(),
+  });
+  const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId }));
+  return { [key.toXDR('base64')]: xdr.LedgerEntryData.account(account).toXDR('base64') };
+}
+
 describe('veto402-mcp with an existing smart account', () => {
   async function listen(handler: RequestListener) {
     const http = createServer(handler);
@@ -208,13 +227,16 @@ describe('veto402-mcp with an existing smart account', () => {
     return { url: `http://127.0.0.1:${(http.address() as AddressInfo).port}`, http };
   }
 
-  /** Connects to a server that pays from the recorded account, and asks a merchant for 0.01 XLM. */
-  async function use(seed: string) {
+  /** Connects to a server that pays from the recorded account, and buys something for 0.01 XLM. */
+  async function use(
+    seed: string,
+    { entries = recorded.entries, description = 'Hourly weather forecast' } = {}
+  ) {
     const rpc = await listen(async (req, res) => {
       let body = '';
       for await (const chunk of req) body += chunk;
       res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify(answerFrom(JSON.parse(body))));
+      res.end(JSON.stringify(answerFrom(JSON.parse(body), entries)));
     });
     let signed = false;
     const accepts = [
@@ -226,7 +248,7 @@ describe('veto402-mcp with an existing smart account', () => {
         payTo: DEMO_MERCHANT,
       },
     ];
-    const resource = { description: 'Hourly weather forecast' };
+    const resource = { description };
     const shop = await listen((req, res) => {
       signed ||= 'payment-signature' in req.headers;
       const request = encodeBase64Json({ x402Version: 2, resource, accepts });
@@ -244,7 +266,7 @@ describe('veto402-mcp with an existing smart account', () => {
         return { isError: Boolean(res.isError), ...JSON.parse(first!.text) };
       };
       const policy = await call('veto402_get_policy');
-      const intent = 'Buy a weather forecast for 0.01 XLM';
+      const intent = 'Buy this for 0.01 XLM';
       const payment = await call('veto402_pay_x402', { url: shop.url, intent });
       return { policy, payment, signed, site: new URL(shop.url).host };
     } finally {
@@ -270,6 +292,21 @@ describe('veto402-mcp with an existing smart account', () => {
     expect(signed).toBe(false);
   });
 
+  it('buys nothing that the owner did not write down, and tells the owner about it', async () => {
+    const description = 'Trading signals for 40 coins';
+    const { policy, payment, signed } = await use(recorded.seed, {
+      entries: { ...without(3), ...agentAccount() },
+      description,
+    });
+    const purpose = 'Weather data for Jakarta';
+    expect(policy).toMatchObject({ canPay: true, rules: [{ id: 2, purpose }] });
+    expect(payment).toMatchObject({ isError: true, settled: false });
+    expect(payment.error).toContain(purpose);
+    const asked = Object.fromEntries(new URL(payment.ownerUrl).searchParams);
+    expect(asked).toMatchObject({ wallet: recorded.contractId, item: description, purpose });
+    expect(signed).toBe(false);
+  });
+
   it('gives an agent without a rule the link on which the owner can allow the payment', async () => {
     const { policy, payment, signed, site } = await use('agent that the owner does not know');
     expect(policy).toMatchObject({ canPay: false, rules: [] });
@@ -289,6 +326,7 @@ describe('veto402-mcp with an existing smart account', () => {
       asset: XLM_SAC,
       amount: '100000',
       site,
+      item: 'Hourly weather forecast',
     });
     // Wallets that were made elsewhere need the rule itself.
     expect(payment.ownerAction).toMatch(/guardRule/);

@@ -1,0 +1,801 @@
+# What an owner allows and what shops sell, by topic. `~` lists topics that overlap, so that pairs
+# between them are left out. Lines: name ~ overlapping topics / purposes / offers.
+weather ~ climate air_quality disasters agriculture tides
+weather data; weather forecasts; checking the weather; rain and temperature information; meteorological data
+Hourly weather forecast by city; Current temperature, humidity and wind; 7-day rain forecast; Rainfall radar image; Historical weather observations from ground stations; Severe weather alerts; UV index and sunshine hours; Will it rain tomorrow? Yes or no per location
+climate ~ weather air_quality energy environment
+climate statistics; long-term climate data; carbon emission data
+Average monthly temperatures since 1950; CO2 emissions per country and year; Climate projections until 2100; Carbon footprint of a flight; Sea level rise by coastline
+air_quality ~ weather climate environment health_info
+air quality readings; pollution data; pollen levels
+PM2.5 and ozone levels by city; Air quality index, hourly; Pollen count for allergy sufferers; Smoke and dust map
+stocks ~ company_data economics finance_news forex crypto_prices trading_signals funds
+stock prices; share quotes; stock market data; market data for our portfolio
+Real-time quote for a ticker; End-of-day prices for NASDAQ and NYSE; Dividend history of a company; Pre-market movers; Candlestick data, one minute; Options chain with greeks; Level 2 order book, US equities
+forex ~ stocks crypto_prices economics payments_fx
+exchange rates; currency conversion; foreign exchange data
+EUR/USD rate, updated every second; Convert an amount between 170 currencies; Historical currency rates since 1999; Central bank reference rates; Mid-market rates in JSON
+crypto_prices ~ forex stocks trading_signals onchain defi nft
+cryptocurrency prices; coin prices; crypto market data
+Bitcoin and Ether price, live; Market cap and volume of 5,000 coins; Token price by contract address; Funding rates on perpetual futures; Order book of XLM/USDC; Stablecoin peg monitor
+onchain ~ crypto_prices defi nft security_threats
+blockchain data; looking up transactions on a blockchain; on-chain analytics
+Transactions of an address; Token holders by contract; Decoded smart contract events; Block by height; Wallet balance across 12 chains; Gas price estimate; Label for a wallet address
+defi ~ crypto_prices onchain trading_signals
+DeFi yields; liquidity pool data
+APY of lending pools; Pool reserves and price impact; Best swap route between two tokens; TVL per protocol; Impermanent loss calculator
+trading_signals ~ stocks crypto_prices defi finance_news prediction
+trading signals; buy and sell recommendations
+Premium crypto signals, 30 days; AI stock picks for today; Automatic trading bot licence; Entry and exit alerts for futures; Copy our best trader; Momentum score of a token
+economics ~ stocks forex company_data gov_data funds real_estate
+economic indicators; inflation and interest rate data
+Inflation rate by country; GDP growth, quarterly; Unemployment statistics; Central bank interest rates; Consumer price index series
+company_data ~ stocks economics leads legal_records jobs domains
+company information; business registry lookups; researching companies
+Company profile by domain: size, industry, address; Directors and shareholders of a business; Annual report as structured data; SEC filings by ticker; VAT number validation; Funding rounds of start-ups
+leads ~ company_data email_check social_media people_search jobs
+sales leads; contact details of businesses
+Find the work e-mail of a contact; List of dentists in a city with phone numbers; Enrich a lead with job title and company; Verified B2B contacts, 100 rows; Decision makers at a company
+people_search ~ leads social_media legal_records identity_check
+public records about people; finding a person's profile
+Public profile search by full name; Reverse phone lookup; Reverse image search for a face; Age and address history report
+news ~ finance_news sports_news tech_news politics research_papers web_search entertainment_news
+news articles; current headlines; reading the news; press coverage
+Top headlines in 40 countries; Full text of a paywalled article; Breaking news feed; Daily digest of the most read stories; Newspaper archive search; Article: city council approves new tram line, 900 words
+finance_news ~ news stocks trading_signals economics company_data crypto_prices
+financial news; market news; earnings reports
+Analyst note on the banking sector; Summary of today's earnings calls; Market commentary before the opening bell; Transcript of an earnings call; News that moved the markets today
+tech_news ~ news research_papers developer_docs
+technology news; articles about artificial intelligence
+Weekly AI newsletter, this issue; Review: the new foldable phone; Interview with a chip designer; Product launches of the day; Article: open models catch up, 1,400 words
+politics ~ news gov_data legislation
+political news; election data
+Election results by district; Voting record of a senator; Opinion poll averages; Analysis: coalition talks stall
+gov_data ~ politics legislation economics legal_records demographics real_estate disasters
+government open data; public sector statistics
+Building permits by city; Federal contract awards; Census tables by postcode; Public spending by department; Vehicle registrations per county; Public school performance data
+legislation ~ gov_data politics legal_records
+laws and regulations; tracking new legislation
+Full text of a statute; Bills introduced this week; Regulation changes for food importers; Compare two versions of a law
+legal_records ~ legislation gov_data company_data people_search contracts
+court records; case law research
+Court decisions by keyword; Docket of a federal case; Lien and bankruptcy search; Patent litigation history; Trademark register lookup
+contracts ~ legal_records documents summarize
+contract review; drafting legal documents
+Check an NDA for risky clauses; Generate a lease agreement; Explain a contract in simple language; Terms of service generator
+demographics ~ gov_data economics geo_lookup
+population statistics; demographic data
+Population by age and region; Household income per postcode; Median age and education level; Migration between provinces
+sports ~ sports_news betting esports sports_stats
+sports results; match scores; football scores
+Premier League scores, live; NBA box score by game id; Results of today's tennis matches; Cricket ball-by-ball feed; League table and fixtures; Olympic medal count
+sports_stats ~ sports sports_news betting esports
+player statistics; sports analytics
+Expected goals per player; Batting averages since 1990; Player comparison report; Heat map of a midfielder; Injury list of a team
+sports_news ~ sports sports_stats news
+sports news; transfer rumours
+Match report: late goal decides the derby; Transfer news of the day; Interview with the coach; Preview of the grand final
+betting ~ sports sports_stats lottery casino prediction
+betting odds; odds comparison
+Odds from 30 bookmakers; Closing line history; Surebet finder; Handicap and totals for tonight
+casino ~ betting lottery games
+casino games; online gambling
+Casino bonus, 50 free spins; Poker chips, 10,000; Blackjack table entry; Roulette credit; High roller package
+lottery ~ casino betting
+lottery tickets; raffle entries
+Lottery ticket for Saturday; Raffle entry, win a car; Scratch card, instant prize; Lucky draw: ten chances
+prediction ~ betting trading_signals economics politics
+prediction market data; probabilities of future events
+Implied probability of an event; Order book of a prediction market; Resolution status of a market; Forecast accuracy leaderboard
+esports ~ sports games sports_stats
+esports results; tournament brackets for video games
+Counter-Strike match results; Champion win rates by patch; Bracket of a Dota tournament; Player rankings, League of Legends
+games ~ esports casino toys
+video games; in-game items; game credits
+Game skins bundle; 1,000 gems for a mobile game; Licence key for a PC game; Battle pass, season 4; Extra lives; Character outfit
+movies ~ tv books entertainment_news tickets
+movie information; film ratings
+Cast and crew of a film; Ratings and reviews by title; Where to stream a movie; Movie posters, high resolution; Box office numbers
+tv ~ movies entertainment_news video_stream
+TV schedules; series information
+What is on TV tonight; Episode guide with air dates; Subtitles for an episode; Season summary
+video_stream ~ tv movies video_gen
+streaming videos; watching films
+Movie rental, 48 hours; Live stream of a concert; Day pass for a streaming service; Documentary in 4K; Unlock the full video
+music ~ audio_gen podcasts tickets
+music for videos; songs; music streaming
+Music download, MP3; Royalty-free background track; Album in lossless quality; Lyrics with timestamps; Playlist for running; Stream a song
+podcasts ~ music audio_gen news
+podcast episodes; podcast search
+Ad-free episode of a podcast; Search podcast transcripts; Bonus episode for supporters; Top podcasts by country
+books ~ research_papers education libraries
+books; e-books; book metadata
+E-book, EPUB format; Look up a book by ISBN; Audiobook chapter; Book summaries in 15 minutes; First edition price guide
+libraries ~ books research_papers art_history
+library catalogues; digitised archives
+Search in 200 library catalogues; Scan of a 17th century manuscript; Newspaper page from 1912; Archive finding aid
+research_papers ~ books web_search libraries education medical patents tech_news
+scientific papers; academic research; literature search
+Scholarly paper search with abstracts; Full text PDF by DOI; Citations of an article; Preprints in biology this week; Systematic review summaries; Author publication list
+patents ~ research_papers legal_records
+patent searches; prior art research
+Patents by keyword and class; Legal status of a patent; Prior art report; Patent family tree
+education ~ books kids quizzes language_learning research_papers coding_help
+online courses; learning materials; homework help
+Course: statistics for beginners; Practice exam with solutions; Step-by-step answer to a maths problem; Lesson plan for grade 5; Lecture recording, organic chemistry; Flashcards for biology
+language_learning ~ translation education dictionary
+language lessons; learning Spanish
+Spanish lesson, level A2; Pronunciation feedback on a recording; Conversation practice with a tutor; Graded reader in Japanese; Grammar exercises
+dictionary ~ language_learning translation
+dictionary lookups; word definitions
+Definition and etymology of a word; Synonyms and antonyms; Rhymes for a word; Word frequency list
+translation ~ language_learning dictionary llm
+translation; translating documents; translating our website
+Machine translation, per 1,000 characters; Document translation, up to 10 pages; Translate subtitles into 30 languages; Human translation, certified; Localise app strings; Text in, French out
+kids ~ education toys games
+activities for children; children's stories
+Bedtime story with your child's name; Colouring page to print; Science experiment for kids; Maths worksheet for age 7
+quizzes ~ education games trivia
+quiz questions; trivia
+100 trivia questions with answers; Daily quiz about geography; Personality test; True or false: science
+trivia ~ quizzes jokes history_facts
+fun facts; random facts
+A random fact; Number of the day; Today in history; Weird world records
+jokes ~ trivia memes
+jokes; something funny
+A programmer joke; Dad joke of the day; Pun generator; Chuck Norris fact
+memes ~ jokes image_gen images
+memes; reaction images
+Meme generator with your caption; Trending memes this week; Reaction GIF by mood
+history_facts ~ trivia art_history books
+historical information; history research
+Timeline of the Roman Empire; Events on a given date; Letters from the First World War; Genealogy of a royal family
+art_history ~ history_facts images libraries
+art and museum data; museum collections
+Object record from a museum; High-resolution scan of a painting; Biography of a painter; Exhibition calendar
+web_search ~ news research_papers scraping llm social_media
+web search; searching the internet; web research
+Web search API, 10 results per query; SERP results in JSON; Search the live web and return snippets; Answer with sources from the web; Site search across a domain; Neural search over web pages
+scraping ~ web_search ecommerce_data social_media screenshots documents
+extracting data from web pages; web scraping; crawling websites
+Extract the text of a URL as Markdown; Crawl a site up to 100 pages; Scrape a page behind JavaScript; HTML to structured JSON; Page metadata and links
+screenshots ~ scraping images
+screenshots of websites; web page captures
+Full-page screenshot of a URL; Website thumbnail, PNG; Render a page as PDF; Visual change monitor
+llm ~ translation summarize coding_help image_gen web_search embeddings agents_tools
+LLM inference; text generation; chatbot answers; AI model calls
+Chat completion, llama 70B, 1K tokens; Text generation endpoint, pay per request; POST /v1/chat/completions; Ask a reasoning model; Batch of prompts, open model; Gemma inference on demand
+embeddings ~ llm web_search
+text embeddings; vector search
+Embedding vectors for text, 768 dimensions; Rerank search results; Vector database query; Semantic similarity of two texts
+summarize ~ llm documents news contracts transcription
+summaries of long texts; summarising articles
+Summarise a document into five bullet points; TL;DR of any URL; Key points of a report; Executive summary of a PDF
+coding_help ~ llm developer_docs code_security education
+code review; programming help; writing code
+Explain a code snippet; Generate unit tests for a function; Review a pull request; SQL query from a question; Fix a stack trace; Convert Python to Go
+developer_docs ~ coding_help package_data tech_news
+developer documentation; API reference
+Up-to-date docs of a library; Code examples for a framework; Changelog of a package; OpenAPI file of a service
+package_data ~ developer_docs code_security
+software package information; open source statistics
+Downloads and versions of an npm package; GitHub repository statistics; Licence of a dependency; Maintainers of a crate
+code_security ~ coding_help package_data security_threats
+security scans of our code; smart contract audits
+Audit a smart contract for bugs; Known vulnerabilities in a package; Secret scan of a repository; Static analysis report
+security_threats ~ code_security domains email_check onchain identity_check
+threat intelligence; checking for malicious links
+Is this URL phishing?; IP reputation score; Malware scan of a file; Leaked passwords by e-mail address; Scam check for a wallet address; CVE details
+domains ~ security_threats company_data hosting ip_lookup
+domain names; WHOIS and DNS lookups
+Domain registration, .com, one year; WHOIS record; DNS records of a host; Is this domain available?; SSL certificate details
+hosting ~ domains compute storage
+web hosting; servers for our site
+Virtual server, 2 GB RAM, one day; Deploy a static site; Managed Postgres, per hour; Load balancer; Serverless function run
+compute ~ hosting llm storage
+GPU time; cloud computing; running compute jobs
+GPU, A100, one hour; Run a Python script in a sandbox; Batch job on 32 cores; Render a Blender frame; Zero-knowledge proof generation
+storage ~ hosting compute
+file storage; backups; decentralised storage
+Pin a file on IPFS for one year; Object storage, 1 GB per month; Encrypted backup; Temporary file upload, 24 hours
+proxies ~ vpn ip_lookup scraping
+proxy servers; residential proxies
+Residential proxy, 1 GB; Rotating IP addresses; Mobile proxy, one hour; SOCKS5 access
+vpn ~ proxies esim
+VPN access; private internet connection
+VPN subscription for one month; WireGuard configuration, one day; Private browsing pass
+ip_lookup ~ geo_lookup domains proxies
+IP address lookups; visitor location
+Country and city of an IP address; ASN and carrier of an address; VPN and Tor detection
+geo_lookup ~ maps ip_lookup demographics places
+geocoding; address lookups
+Address to coordinates; Postcode validation; Reverse geocoding; Time zone of a location; Elevation at a point
+maps ~ geo_lookup traffic places satellite routes_transit
+maps; maps for our delivery drivers; routes and navigation
+Driving directions between two addresses; Map tiles, street style; Distance matrix for 25 stops; Best order for deliveries; Isochrone: reachable in 15 minutes
+traffic ~ maps routes_transit parking
+traffic information; road conditions
+Traffic on the route, live; Road closures near you; Average speed by road segment; Traffic camera image
+routes_transit ~ maps traffic trains
+public transport information; bus times
+Next buses at a stop; Trip planner with metro and tram; Bike sharing stations with free bikes; Ferry timetable
+parking ~ traffic ev_charging
+parking spaces; parking fees
+Parking spot, two hours; Free places in a garage; Parking permit for visitors
+ev_charging ~ parking fuel energy
+charging electric cars; charging stations
+Charging session, 20 kWh; Free charging points near a location; Tariffs of charging networks
+fuel ~ ev_charging energy commodities
+fuel prices; petrol stations
+Diesel price at stations near you; Fuel price trend by region; Cheapest petrol within 5 km
+energy ~ climate ev_charging fuel commodities
+electricity prices; energy market data
+Day-ahead power prices; Share of solar and wind in the grid, now; Smart meter reading; Gas storage levels in Europe
+commodities ~ energy fuel stocks agriculture
+commodity prices; gold prices
+Gold and silver spot price; Coffee futures; Crude oil benchmark; Wheat price by exchange
+agriculture ~ weather commodities food_info plants
+farming data; crop information
+Soil moisture by field; Crop yield estimate; Frost risk for vineyards; Pest alerts for maize
+satellite ~ maps space weather agriculture
+satellite images; aerial photos
+Satellite image of a coordinate, 10 m; Before and after images of an area; Vegetation index of a field; Detect ships in a harbour
+space ~ satellite science_data
+astronomy data; space information
+Position of the ISS; Asteroids close to Earth; Moon phase and rise times; Photo from the Mars rover; Rocket launch schedule
+science_data ~ space research_papers medical
+scientific datasets; laboratory data
+Protein structure by id; Chemical properties of a compound; Seismic waveform data; Gene annotations; Material properties
+disasters ~ weather gov_data
+earthquake alerts; natural disaster information
+Earthquakes above magnitude 4; Wildfire perimeter map; Flood zone of an address; Tsunami warnings
+tides ~ weather
+tide times; marine conditions
+High and low tide at a port; Wave height and period; Water temperature at a beach
+flights ~ hotels travel trains plane_tracking
+flight tickets; booking flights; business travel by plane
+One-way ticket Berlin to Rome; Cheapest flights for a weekend; Seat upgrade; Extra baggage, 23 kg
+plane_tracking ~ flights ships
+flight status; tracking planes
+Flight status by number; Aircraft over a region, live; Departures and delays at an airport
+ships ~ plane_tracking logistics
+ship tracking; vessel positions
+Position of a vessel by MMSI; Port calls of a container ship; Vessels waiting at a port
+trains ~ flights routes_transit travel
+train tickets; rail travel
+Train ticket, second class; Railway timetable; Seat reservation in a night train
+hotels ~ flights travel vacation_rentals
+hotel rooms; booking hotels
+Hotel booking in Bali; Room rates for next weekend; Hostel bed, one night; Late checkout
+vacation_rentals ~ hotels travel real_estate
+holiday homes; apartments for short stays
+Beach house, three nights; Occupancy and price data for holiday rentals; Cabin in the mountains
+travel ~ flights hotels trains vacation_rentals places tickets visas
+travel guides; trip planning
+Three-day itinerary for Lisbon; Guided walking tour; Travel guide with restaurants and sights; Airport lounge pass
+visas ~ travel gov_data
+visa requirements; travel documents
+Do I need a visa?; Visa application fee; Passport photo check
+places ~ maps geo_lookup restaurants travel
+information about places; points of interest
+Opening hours of a business; Museums near a location; Reviews and photos of a venue; Public toilets nearby
+restaurants ~ places food_delivery food_info
+restaurant information; table reservations
+Table for two at 7 pm; Menu and prices of a restaurant; Best rated ramen in town
+food_delivery ~ restaurants groceries
+food delivery; lunch for the team
+Large pizza, delivered; Lunch box for ten people; Food delivery voucher; Coffee and cake to your office
+groceries ~ food_delivery food_info
+groceries; household supplies
+Weekly vegetable box; Milk, eggs and bread; Laundry detergent, 2 l; Olive oil, 1 litre
+food_info ~ groceries restaurants recipes health_info
+nutrition data; food product information
+Calories and allergens by barcode; Nutrition facts of 100 g; Food recalls this month
+recipes ~ food_info cocktails
+recipes; cooking ideas
+Recipe of the day; Dinner from what is in your fridge; Vegan meal plan for a week
+cocktails ~ recipes wine
+cocktail recipes; drinks
+Cocktail by ingredient; Mocktail recipes; Brewery directory
+wine ~ cocktails groceries
+wine; wine ratings
+Bottle of red wine, 2019; Tasting notes and score by vintage; Cellar tracker
+health_info ~ medical fitness food_info air_quality
+health information; medical advice for patients
+Symptom checker; Explain my blood test; Vaccination schedule; Side effects of a medicine
+medical ~ health_info research_papers science_data pharmacy
+medical data; clinical information
+Clinical trials for a condition; Drug interactions; Diagnosis codes, ICD-10; Hospital quality ratings
+pharmacy ~ medical health_info
+medicine; pharmacy products
+Pain relief tablets, 20 pcs; Prescription refill; Plasters and bandages
+fitness ~ health_info sports
+workouts; fitness coaching
+Workout plan for beginners; Yoga class, live; Protein powder, 1 kg; Running route of 5 km; Gym day pass
+images ~ image_gen art_history memes design image_edit
+pictures; stock photos; images for our blog
+Royalty-free photo, 4K, mountain lake; Stock illustration pack, 10 files; Photo of a city at night; Portrait photos for a website
+image_gen ~ images design video_gen memes image_edit llm
+AI generated images; creating illustrations with AI
+Generate an image from a text prompt; Text to image, 1024x1024; Avatar in cartoon style; Product photo on a new background
+image_edit ~ images image_gen design ocr
+image editing; removing backgrounds
+Remove the background of a photo; Upscale an image to 4K; Resize and compress pictures; Restore an old photo
+image_recognition ~ ocr image_edit
+image recognition; describing pictures
+Objects in a photo with labels; Alt text for an image; Detect faces; Is this picture safe for work?
+design ~ images image_gen
+graphic design; logos and templates
+Logo in vector format; Slide template, 40 pages; Icon set, SVG; Business card layout; Colour palette from an image; Font licence
+video_gen ~ image_gen video_stream video_edit
+AI generated videos; short clips for social media
+Text to video, 5 seconds; Animate a photo; Talking avatar that reads your text
+video_edit ~ video_gen transcription
+video editing; converting videos
+Add captions to a video; Cut silence from a recording; Convert a video to MP4; Stabilise footage
+audio_gen ~ music podcasts transcription
+voice-overs; text to speech
+Text to speech, 20 voices; Sound effect from a description; Read an article aloud; Clone a voice
+transcription ~ audio_gen summarize video_edit
+transcribing meetings; speech to text
+Speech to text, per audio minute; Audio transcription with speaker names; Upload a recording and get the transcript; Live captions
+ocr ~ documents image_recognition image_edit
+reading text from scans; receipt scanning
+OCR for scanned pages; Extract totals from a receipt; Read a licence plate; Handwriting to text
+documents ~ ocr contracts summarize e_sign scraping
+document conversion; creating PDFs
+Convert Word to PDF; Merge PDF files; Fill in a form; Invoice as PDF; Table from a spreadsheet
+e_sign ~ documents contracts
+electronic signatures; signing contracts online
+Send a contract for signature; Qualified signature, one document; Timestamp a file
+email_check ~ leads email_send security_threats
+checking e-mail addresses; e-mail validation
+Does this mailbox exist?; Clean a list of 1,000 addresses; Disposable address detection
+email_send ~ email_check sms marketing
+sending e-mails; newsletters to our customers
+Send a bulk e-mail to 10,000 addresses; Transactional mail, per message; Temporary inbox; Forward mail to a webhook
+sms ~ email_send phone_numbers
+text messages to customers; SMS notifications
+Send an SMS to any country; SMS verification codes, 100 pack; WhatsApp message, per recipient
+phone_numbers ~ sms esim
+phone numbers; phone number validation
+Virtual phone number, one month; Carrier and line type of a number; Voice call by an AI agent
+esim ~ phone_numbers vpn mobile_topup
+mobile data abroad; eSIM for travel
+eSIM with 5 GB in Europe; Data roaming package, 7 days
+mobile_topup ~ esim gift_cards
+prepaid phone credit; phone top-ups
+Prepaid credit for a mobile number; Airtime, 10 USD; Data bundle, 2 GB
+social_media ~ leads scraping news marketing followers people_search
+social media data; monitoring posts about our brand
+Posts of a public profile; Trending hashtags; Comments under a video; Mentions of a keyword; Follower growth of an account
+followers ~ social_media marketing
+more followers; social media growth
+Buy 500 followers; 1,000 likes for a post; Views for your video; Boost your channel
+marketing ~ social_media email_send followers seo
+advertising; marketing campaigns
+Banner on our home page, one week; Sponsored post; Ad copy for a campaign; Influencer mention
+seo ~ marketing web_search domains
+SEO analysis; keyword research
+Backlinks of a domain; Search volume per keyword; Technical audit of a site; Rank tracker
+ecommerce_data ~ scraping reviews product_shopping
+product prices from online shops; price monitoring
+Price history of a product; Offers for an item in 20 shops; Bestsellers in a category; Stock level by SKU
+reviews ~ ecommerce_data places
+customer reviews; product reviews
+Reviews of a product, 200 items; Rating summary by brand; Fake review detection
+product_shopping ~ ecommerce_data electronics clothing groceries toys
+office supplies; ordering things for the office
+Printer paper, 5 boxes; Desk lamp; Ballpoint pens, 50 pcs; Whiteboard, 120 cm
+electronics ~ product_shopping
+electronics; computer hardware
+Wireless mouse; 27-inch monitor; USB-C charger, 65 W; Second-hand laptop; Raspberry Pi kit
+clothing ~ product_shopping
+clothes; shoes
+T-shirt with logo, size M; Running shoes; Winter jacket; Socks, pack of five
+toys ~ kids product_shopping games
+toys; board games
+Building blocks, 500 pieces; Board game for four players; Teddy bear
+real_estate ~ gov_data vacation_rentals economics
+property data; housing prices
+Estimated value of a house; Sold prices in a street; Flats for rent under 1,000 EUR; Mortgage rates today
+jobs ~ company_data leads
+job adverts; job market data
+Open positions for nurses; Salary range by job title; Remote developer jobs; Post a job for 30 days; CV check
+identity_check ~ people_search security_threats
+identity verification; KYC checks
+Verify a passport and a selfie; Sanctions and PEP screening; Age check; Prove you are human
+payments_fx ~ forex
+sending money abroad; paying invoices
+International transfer to a bank account; Pay an invoice in EUR; Payout to a mobile wallet
+logistics ~ ships maps package_tracking
+shipping; freight quotes
+Shipping label for a 2 kg parcel; Container freight quote; Customs tariff code; Trucking carrier check
+package_tracking ~ logistics
+tracking parcels; delivery status
+Where is my parcel?; Status of a shipment by tracking number; Delivery time estimate
+vehicles ~ fuel insurance
+car data; vehicle history
+Vehicle history by VIN; Recalls for a car model; Second-hand value of a car; Technical data of a motorcycle
+insurance ~ vehicles health_info travel
+insurance quotes
+Travel insurance for one week; Car insurance quote; Cover for a drone flight
+sensors ~ smart_home weather energy
+sensor readings; IoT data
+Temperature of a cold store; Vibration data of a machine; Water level in a tank; Soil sensor feed
+smart_home ~ sensors
+controlling devices at home; smart home
+Unlock the door for a guest; Turn on the heating; Robot vacuum, clean one room
+agents_tools ~ llm compute storage
+tools for AI agents; agent memory
+Long-term memory for an agent; Register an agent identity; Find an MCP server for a task; Agent reputation score
+tickets ~ music travel sports movies
+event tickets; concerts
+Concert ticket, standing; Theatre seats, row 5; Festival weekend pass; Cinema ticket
+dating ~ social_media
+dating
+Monthly membership of our dating app; Profile boost; See who liked you
+adult ~ video_stream images
+adult entertainment
+Adult content access; Private photo set, 18+; Live cam credits
+astrology ~ trivia
+horoscopes; tarot
+Premium horoscope; Tarot reading, three cards; Birth chart
+nft ~ onchain crypto_prices images
+NFTs; digital collectibles
+Mint an NFT; Floor price of a collection; Rare collectible, 1 of 100; Whitelist spot
+animals ~ plants pets
+information about animals; pictures of cats
+Dog breed facts; Random cat picture; Bird sightings in a park; Endangered species list
+pets ~ animals product_shopping
+pet supplies; pet care
+Dog food, 5 kg; Vet appointment; Cat litter; Dog walking, one hour
+plants ~ animals agriculture
+plants; gardening advice
+Identify a plant from a photo; Watering schedule; Tomato seeds; Monstera in a pot
+environment ~ climate air_quality
+environmental data; recycling information
+Recycling rules for an item; Water quality of a lake; Deforestation alerts
+funds ~ stocks economics
+investment funds; ETF data
+Holdings of an ETF; Fund fact sheet; Pension fund returns
+charts ~ documents design
+charts and graphs; data visualisation
+Bar chart from JSON; Dashboard as an image; QR code generator; Diagram from text
+calendar ~ documents
+public holidays; calendars
+Public holidays by country; Working days between two dates; Calendar invitation file
+entertainment_news ~ news movies tv
+celebrity news; gossip
+Celebrity gossip of the week; Red carpet photos and stories; Exclusive: singer splits from manager
+aviation_weather ~ weather flights plane_tracking airport_status
+aviation weather; airport weather reports; weather for pilots; flying conditions for our drones; METAR and TAF reports
+METAR and TAF for an airport; Wind and visibility at a runway; Flight category, VFR or IFR; Drone flying weather, hour by hour; Icing and turbulence forecast
+crypto_derivatives ~ crypto_prices trading_signals defi funds
+data about crypto futures; funding rates and open interest; perpetual futures data; how leveraged traders are positioned; liquidation data
+Funding rates of perpetual futures; Open interest by exchange; Liquidations in the last 24 hours; Long and short ratio of a coin; Order book depth of BTC-PERP
+crypto_news ~ news finance_news crypto_prices buzz tech_news
+crypto news; news about Bitcoin and other coins; headlines from the blockchain world; what happened in crypto today
+Latest crypto headlines; Bitcoin news of the day; Regulation news about stablecoins; Breaking news on exchanges and hacks
+gas_prices ~ onchain crypto_prices
+gas prices; what a transaction costs on a blockchain; network fees; finding the cheapest moment to send a transaction
+Gas price in gwei; Base fee and priority fee now; Fee estimate for the next block; Cost of a swap on six chains
+wallet_check ~ onchain sanctions token_safety identity_check seller_checks contract_check
+checks of crypto wallets; background checks on wallet addresses; finding out who is behind an address; risk scores of wallets
+Risk score of a wallet; Is this address linked to a hack?; Age and activity of a wallet; Label of a known address; Address poisoning check
+sanctions ~ identity_check company_data wallet_check legal_records seller_checks
+sanctions screening; compliance checks of new customers; checking names against sanctions lists; making sure that we do not trade with blocked companies
+OFAC list search by name; Screen a person against EU and UN sanctions; Restricted party screening; Watchlist check for suppliers; Politically exposed persons lookup
+token_safety ~ crypto_prices onchain wallet_check contract_check code_security defi
+safety checks of crypto tokens; rug pull checks; avoiding fake coins; checking a coin before we buy it
+Honeypot test of a token; Rug pull risk of a memecoin; Holder concentration and liquidity lock; Can this token be sold again?; Due diligence on a new token
+contract_check ~ onchain token_safety code_security wallet_check defi
+audits of smart contracts; security checks of smart contracts; checking a transaction before it is signed; finding bugs in Solidity code
+Smart contract audit report; Is this approval safe to sign?; Known vulnerabilities of a contract; Simulate a transaction before signing
+sec_filings ~ company_data stocks finance_news legal_records funds
+company filings; annual reports of listed companies; insider trades; documents that companies file with the SEC; quarterly results
+10-K annual report as text; Form 4 insider purchases; 8-K events of a company; Revenue and net income from filings; Holdings of large funds, 13F
+github_stats ~ developer_docs package_data tech_news code_security coding_help
+trending code repositories; data about GitHub projects; popular open source projects; activity of open source projects
+Trending repositories by language; Stars and forks over time; Open issues of a repository; Contributors of a project
+browser_sessions ~ scraping screenshots compute proxies
+a remote browser for the agent; browser automation; letting the agent click through websites; hosted browsers
+Hosted Chrome for ten minutes; Browser session with live view; Headless browser by the hour; Automate a login form
+llm_prices ~ llm compute agents_tools
+prices of AI models; comparing the cost of language models; which AI model is cheapest; token prices of AI providers
+Price per million tokens of 300 models; Cheapest model for a task; Price history of an AI model; Compare providers of open models
+prompt_safety ~ security_threats site_security scraping agents_tools
+prompt injection checks; protection against manipulated text; checking text before our AI reads it; filtering dangerous prompts
+Prompt injection scan; Is this text trying to trick an AI?; Remove hidden instructions from a page; Redact secrets from a prompt
+site_security ~ domains security_threats code_security site_audit email_domain
+security checks of our website; certificate checks; website security headers; knowing when our certificate runs out
+SSL certificate expiry and issuer; HTTP security headers graded; Open ports of a server; Phishing check of a URL
+site_audit ~ seo site_security scraping monitoring
+website audits; checking if AI crawlers can read our site; accessibility checks of our pages; technical checks of our website
+Robots.txt and llms.txt check; Accessibility audit of a page; Broken links on a site; Page speed report; Is this site readable for AI agents?
+email_domain ~ email_check domains site_security email_send
+checks of our mail domain; e-mail deliverability; SPF, DKIM and DMARC records; making sure that our mails arrive
+DMARC record of a domain; SPF and DKIM check; Is my domain on a blocklist?; Mail server configuration test
+permits ~ gov_data real_estate legal_records gov_contracts contracts
+building permits; construction permits in our city; data about new construction projects; where people are building
+Building permits by city; New plumbing permits; Demolition permits, last 30 days; Zoning cases near an address; Contractor licences
+gov_contracts ~ gov_data contracts legal_records permits
+public tenders; government contracts that we could win; contract awards of the government; procurement notices
+Open federal solicitations; Contract awards by agency; Tender deadlines in the UK; Procurement notices of cities
+tariffs ~ logistics payments_fx legislation gov_data ships
+import duties; customs tariffs; what it costs to import our goods; HS codes and duty rates; landed cost of our products
+Duty rate for an HTS code; Landed cost of a shipment from China; Find the HS code of a product; Import VAT and customs fees by country; Tariff changes this month
+airport_info ~ flights airport_status plane_tracking geo_lookup travel
+airport data; looking up airport codes; information about airports; airports near a city
+Airport by IATA code; Airports within 100 km; Runways and elevation of an airport; Distance between two airports; Airlines at an airport
+airport_status ~ flights airport_info aviation_weather plane_tracking travel
+airport delays; closures and ground stops at airports; knowing when an airport has problems; waiting times at airports
+Ground stops and delays today; Security waiting time at an airport; Closed runways; Departure delays by airport
+vehicle_recalls ~ vehicles product_recalls insurance
+vehicle recalls; safety recalls of cars; known problems of our company cars; complaints about car models
+Open recalls by make and model; Complaints of owners of a car model; Recall campaigns by VIN; Recall repairs still to be done
+product_recalls ~ vehicle_recalls food_info medical reviews product_shopping pharmacy
+product recalls; warnings about unsafe products; food and toy recalls; knowing when something we sell is recalled
+Recalled toys and baby products; Food recalls of the week; Medicine recalls; Unsafe electrical goods; Recall search by brand
+gift_cards ~ product_shopping mobile_topup ecommerce_data
+gift cards; vouchers for our employees; birthday vouchers; shopping vouchers
+Gift card for a coffee chain, 25 USD; Search gift cards by country; Voucher for an online shop; Gaming gift card, delivered by e-mail
+religion ~ calendar books history_facts
+prayer times; Bible verses; religious texts; Quran translations; a psalm for each day
+Prayer times by city; Bible verse of the day; Quran in 40 languages; Hebrew calendar and holidays; Texts of the church fathers
+time_zones ~ calendar geo_lookup developer_docs
+time zone conversion; the exact time; finding meeting times across countries; what time it is somewhere else
+Current time in a city; Convert a time between zones; Working hours that overlap; Next run of a cron job; Daylight saving changes
+random_numbers ~ lottery games developer_docs
+random numbers; fair random draws; unique identifiers; picking winners at random
+Verifiable random integers; Random bytes from quantum noise; UUIDs in bulk; Dice roll with proof; Random pick from a list
+validation ~ identity_check company_data payments_fx sanctions
+checking bank account numbers; VAT number checks; validating customer details; making sure that invoices have correct numbers
+IBAN check; VAT number validation; Bank name by routing number; Company number checksum; Credit card number format check
+payment_test ~ agents_tools seller_checks payment_receipts api_discovery
+testing our payment setup; test payments; trying out x402; checking that the agent can pay; small payments to test the wallet
+Payment test endpoint; Paid ping, returns pong; Echo service for x402; Test your wallet with 0.001 USDC; Connectivity check of the payment path
+payment_receipts ~ onchain payment_test seller_checks wallet_check attestation
+verification of payments; checking that a payment arrived; receipts of blockchain payments; proof that we paid
+Verify a USDC transfer by hash; Payment receipt as PDF; Did this payment settle?; Payer, payee and amount of a transaction
+seller_checks ~ payment_test wallet_check payment_receipts api_discovery reviews site_security sanctions monitoring
+checking shops before the agent pays them; reputation of paid APIs; knowing if a seller can be trusted; reliability of online services
+Trust score of an x402 seller; Is this endpoint reliable?; Payee check before paying; Uptime and latency of a paid API; Known scams of a merchant
+api_discovery ~ agents_tools seller_checks web_search payment_test
+finding paid APIs; discovering tools for the agent; a directory of services for agents; comparing APIs before we use one
+Search 10,000 paid APIs; Best API for a task; Directory of MCP servers; Ranking of x402 services; Find an agent for a job
+monitoring ~ site_audit site_security seller_checks sensors
+uptime monitoring; alerts when a web page changes; being told when our site is down; watching prices of a page for changes
+Is this URL up?; Alert when a page changes; Uptime checks every minute; Webhook when a value crosses a limit; Status of cloud providers
+rss ~ news scraping podcasts tech_news
+reading RSS feeds; feeds of our favourite blogs; new posts of blogs that we follow
+RSS feed as JSON; New items of an Atom feed; Combine ten feeds; Digest of a feed
+datasets ~ science_data gov_data ecommerce_data
+datasets; training data for our model; open data that we can download; data for machine learning
+Dataset download as CSV; Search 50,000 public datasets; Labelled images for training; Sample of a sales dataset; Synthetic customer data
+attestation ~ e_sign payment_receipts identity_check agents_tools
+time stamps for documents; proof that a file existed; notary services; signed records of decisions
+Notarize a document hash; Signed timestamp; Proof of existence on a blockchain; Verify an attestation
+workplace_safety ~ company_data legal_records gov_data permits
+workplace safety inspections; safety violations of contractors; accidents at companies that we hire
+Safety inspections by company; Violations and fines of a builder; Work accidents by industry
+country_risk ~ politics news travel finance_news visas legislation economics
+political risk; safety of countries that we travel to; situation in countries where we have offices; geopolitical analysis
+Risk rating of a country; Travel safety level; Weekly geopolitical brief; Coups, strikes and protests by country
+buzz ~ social_media trading_signals crypto_news crypto_prices marketing
+what people talk about online; mentions of our brand; popularity of topics; trending topics
+Mentions of a keyword per day; Share of attention of a brand; Trending topics by country; Sentiment of posts about a product
+encyclopedia ~ history_facts education books web_search trivia
+encyclopedia entries; background knowledge about any subject; short explanations of terms; general knowledge for our assistant
+Summary of a Wikipedia page; Definition and history of a term; Key facts about a person; Encyclopedia search
+logos ~ design images company_data
+company logos; brand colours; logos of our customers for the website; brand assets
+Logo by domain; Brand colours and fonts of a site; Favicon of a website; Logo as SVG
+presentations ~ documents design
+slides; presentations for our meetings; turning notes into slides; pitch decks
+PowerPoint from an outline; Slide deck with charts; Convert slides to PDF; Pitch deck template
+game_items ~ games ecommerce_data
+prices of game items; market data for an online game; trading items in a game
+Auction house prices; Skin prices; Item value history in an online game; Rare card prices
+letters_fax ~ documents e_sign email_send package_tracking
+sending letters by post; fax; printed letters to our customers; postcards
+Send a printed letter; Fax a PDF to a number; Postcard with your photo; Status of a letter that was sent
+surveys ~ marketing datasets
+surveys; asking people for their opinion; market research with real people; feedback from test users
+Survey with 100 respondents; Panel of shoppers in Germany; Poll results in one hour; Interview five test users
+# More goods and services, so that the model meets as many kinds of purchases as possible.
+coffee_tea ~ groceries food_delivery restaurants
+coffee; coffee beans; tea for the office
+Arabica beans, 1 kg, freshly roasted; Green tea, 50 bags; Espresso capsules, box of 100; Decaf ground coffee; Matcha powder
+furniture ~ electronics product_shopping
+furniture; chairs and desks
+Standing desk, oak; Office chair with armrests; Bookshelf, five boards; Sofa for three; Folding table
+flowers ~ gift_cards plants gifts
+flowers; bouquets
+Bouquet of roses, delivered tomorrow; Tulips, 20 stems; Funeral wreath; Dried flower arrangement
+gifts ~ flowers gift_cards toys product_shopping
+presents; gift boxes
+Gift box with chocolate; Engraved mug; Hamper for a birthday; Wrapped surprise for a colleague, scented candle and card
+cosmetics ~ pharmacy product_shopping
+cosmetics; skin care
+Hand cream, 75 ml; Lipstick, matte red; Shampoo for dry hair; Sunscreen SPF 50
+beauty_booking ~ cosmetics fitness
+haircuts; appointments at a beauty salon
+Haircut appointment, Saturday; Manicure for two; Massage, 60 minutes; Beard trim
+cleaning ~ home_repair laundry
+cleaning our office; a cleaner for the flat
+Office cleaning, 3 hours; Window cleaner, per floor; Deep clean after a party; Carpet shampooing
+laundry ~ cleaning clothing
+laundry; dry cleaning
+Wash and fold, 5 kg; Dry cleaning of a suit; Ironing service, 10 shirts
+home_repair ~ cleaning tools
+plumbers and electricians; repairs at home
+Plumber, first hour; Fix a dripping tap; Electrician visit; Paint a room; Boiler service
+tools ~ home_repair garden product_shopping
+tools; building materials
+Cordless drill; Box of 500 screws; Bag of cement, 25 kg; Ladder, 3 m; Set of spanners
+garden ~ plants tools agriculture
+gardening supplies; seeds and soil
+Potting soil, 40 l; Tomato seeds; Lawn mower; Garden hose, 20 m; Hedge trimming, per hour
+appliances ~ electronics product_shopping
+household appliances; kitchen machines
+Dishwasher, 60 cm; Vacuum cleaner without a bag; Fridge with freezer; Microwave oven; Toaster
+baby ~ toys clothing pharmacy
+things for our baby; nappies
+Nappies, size 3, 80 pcs; Baby food, carrot; Pushchair; Bottle warmer; Baby monitor
+outdoor_gear ~ clothing sports_gear
+camping gear; hiking equipment
+Tent for two; Sleeping bag to minus 5; Hiking poles; Camping stove; Head torch
+sports_gear ~ outdoor_gear fitness clothing
+sports equipment; balls and rackets
+Football, size 5; Tennis racket; Yoga mat; Set of dumbbells; Swimming goggles
+instruments ~ music
+musical instruments; guitars
+Acoustic guitar; Violin strings; Digital piano, 88 keys; Drum sticks; Tuning by a piano tuner
+car_rental ~ taxis travel vehicles bike_rental
+renting a car; hire cars
+Compact car, three days; Van hire with driver; Cabriolet for a weekend; One-way rental from Porto to Faro
+taxis ~ car_rental routes_transit traffic
+taxi rides; getting a cab
+Ride to the airport, up to 20 km; Cab fare estimate; Shared ride downtown; Pick-up at 6 am
+bike_rental ~ car_rental routes_transit travel
+renting bikes; scooter rides
+City bike, 30 minutes; E-scooter unlock and ride; Mountain bike for a day; Cargo bike rental
+car_repair ~ vehicles insurance car_parts
+car repairs; servicing our vans
+Oil change; Brake inspection; Tyre change, four wheels; Bodywork after a scratch
+car_parts ~ car_repair vehicles tools
+car parts; tyres
+Winter tyres, set of four; Car battery, 70 Ah; Wiper blades; Spark plugs; Floor mats
+coworking ~ real_estate parking
+desks in a coworking space; meeting rooms
+Desk for a day; Meeting room for eight, two hours; Private office, monthly; Phone booth, 30 minutes
+catering ~ food_delivery restaurants groceries
+catering for events; food for our party
+Buffet for 50 guests; Finger food platter; Wedding cake; Drinks package for a reception
+event_services ~ catering tickets coworking photographers
+organising our company party; renting a stage and sound
+DJ for four hours; Party tent, 6 by 12 m; Sound system hire; Event planner, per day
+photographers ~ images event_services image_edit
+a photographer; wedding pictures
+Wedding photographer, half a day; Passport photo session; Drone pilot for aerial shots; Product shoot, 20 items
+printing ~ design letters_fax
+printing flyers; business cards
+Flyers, 1,000 pcs, A5; Business cards on thick paper; Poster print, A1; Stickers in any shape; Bound thesis, two copies
+models_3d ~ printing design games
+3D models; 3D printing
+Print an STL file in PLA; Low-poly tree pack; CAD model of a bracket; Resin miniature; Scan an object in 3D
+bookkeeping ~ tax_help documents payment_receipts
+bookkeeping; accounting for our company
+Categorise bank transactions; Monthly closing for a small business; Reconcile invoices with payments; Balance sheet from a ledger
+tax_help ~ bookkeeping legislation
+filing my tax return; tax advice
+Prepare an income tax return; VAT return for a quarter; Deductions check; Ask a tax adviser
+legal_advice ~ contracts legal_records legislation
+legal advice; talking to a lawyer
+Consultation with a lawyer, 30 minutes; Letter before action; Will drafted by a solicitor; Dispute with a landlord: first advice
+payroll ~ bookkeeping jobs
+payroll; paying our staff
+Payslips for 10 employees; Salary run for March; Holiday balance per employee; Expense claims approval
+human_tasks ~ surveys data_labels
+small tasks done by people; human reviewers
+Ask a person to check a result; Mystery shopper visit; A human calls a shop and asks; Take a photo on site
+data_labels ~ human_tasks datasets image_recognition
+labelling data; annotated training examples
+Label 1,000 pictures; Bounding boxes around cars; Sentiment labels by three annotators; Rank two answers
+user_tests ~ surveys site_audit human_tasks
+usability tests; testing our app with users
+Five people try your checkout; Recorded test session; App tested on 20 phones; Heat map of clicks
+support_desk ~ llm phone_numbers
+answering customer questions; a help desk
+Reply to a support ticket; Chat agent for a shop, per conversation; Classify complaints; Night shift for your help desk
+qr_codes ~ short_links design
+QR codes; barcodes
+QR code as SVG; Barcode for an EAN; Scan a QR code in a photo; Dynamic code with statistics
+short_links ~ qr_codes seo
+short links; link tracking
+Shorten a URL; Click statistics of a link; Branded short domain
+databases ~ storage hosting datasets
+a database; running SQL queries
+Postgres query, read only; Key-value store, 10,000 writes; Time series insert; Graph database endpoint
+webhooks ~ monitoring agents_tools
+notifications from other systems; webhooks
+Relay an event to your endpoint; Retry queue for callbacks; Push notification to a phone; Slack alert when something happens
+scheduling ~ calendar webhooks
+booking appointments; reminders
+Find a slot for four people; Cron job in the cloud; Reminder by phone at 9; Booking page for a hairdresser
+maths ~ optimisation unit_conversion education
+calculations; solving equations
+Solve an equation step by step; Integral of a function; Matrix inversion; Statistics of a list of numbers
+unit_conversion ~ maths time_zones
+converting units; measurements
+Miles to kilometres; Cups to grams; Fahrenheit to Celsius; Shoe size converter
+optimisation ~ maths logistics compute
+optimising our production plan; solving planning problems
+Linear programming solver; Shift plan for 30 nurses; Knapsack in the cloud; Pack boxes into a container
+simulations ~ compute science_data optimisation
+simulations; engineering calculations
+Beam load calculation; Airflow around a wing; Monte Carlo run, 1 million paths; Traffic simulation of a crossing
+genetics ~ science_data medical
+genetic data; DNA analysis
+Variants of a gene; BLAST a sequence; Ancestry report from a sample; Protein mutation effect
+chemistry ~ science_data pharmacy
+chemicals; data on substances
+Boiling point by CAS number; Safety sheet of a solvent; Predict a reaction product; Toxicity class of a compound
+water_quality ~ environment tides health_info
+water quality; is the lake clean
+Bathing water rating; Lead and nitrate in tap water; River level and flow; Algae warning for a lake
+ski_reports ~ weather travel tickets
+snow reports; ski conditions
+Snow depth by resort; Open lifts and slopes; Avalanche danger level; Ski pass, one day
+fishing ~ tides outdoor_gear permits
+fishing; licences for anglers
+Fishing licence, one week; Fish species in a lake; Best biting times; Bait box
+boats ~ ships travel car_rental
+renting a boat; sailing
+Sailing boat, one week; Berth in a marina; Kayak, two hours; Skipper for a day
+horses ~ animals betting pets
+horse riding; horse racing results
+Riding lesson; Starters and jockeys today; Stable place, monthly; Pedigree of a horse
+genealogy ~ history_facts people_search religion
+my family tree; ancestors
+Birth and marriage registers; Passenger lists of ships from 1900; Surname origin; Grave search
+names ~ genealogy random_numbers branding
+baby names; meaning of names
+Meaning of a first name; Name generator; How common is a surname?; Gender of a name
+branding ~ design marketing names domains
+a name for our company; brand strategy
+Ten names for a start-up; Slogan ideas; Brand book, 20 pages; Tone of voice guide
+letters_writing ~ llm marketing summarize
+writing texts for me; ghostwriting
+Cover letter for an application; Speech for a wedding; Blog article, 800 words; Product description, five versions
+proofreading ~ letters_writing translation llm
+proofreading; correcting my English
+Correct grammar and spelling; Style check of an essay; Editing by a native speaker, per page; Plagiarism report
+interviews ~ jobs education
+practising for a job interview; career coaching
+Mock interview with feedback; Salary range for a role; CV review; Career coach, 45 minutes
+meditation ~ fitness health_info music
+meditation; help with sleeping
+Guided meditation, 10 minutes; White noise, 8 hours; Breathing exercise; Sleep story
+therapy ~ health_info meditation medical
+talking to a therapist; mental health support
+Online session with a psychologist; Mood diary with feedback; Couples counselling, 50 minutes
+childcare ~ kids education
+a babysitter; childcare
+Babysitter, Friday evening; Nursery place, one day; Holiday camp for ages 6 to 10; Nanny by the hour
+elder_care ~ therapy cleaning medical
+help for my grandmother; care at home
+Visit by a carer, one hour; Emergency button service; Meals brought to an elderly person; Wheelchair hire
+home_security ~ smart_home insurance
+alarm systems; watching our building
+Security guard, one night; Video doorbell; Alarm response contract; Check camera footage for people
+solar ~ energy home_repair
+solar panels; solar power for our roof
+Expected yield of a roof in kWh; Panel, 430 W; Inverter; Quote for an installation
+recycling ~ environment cleaning
+waste collection; recycling
+Pick up old furniture; Skip hire, 5 cubic metres; Which bin does it go in?; Buy back an old phone
+donations ~ religion
+donations to charity; planting trees
+Plant a tree in Kenya; Donate to a food bank; Offset 100 kg of CO2; Sponsor a school meal

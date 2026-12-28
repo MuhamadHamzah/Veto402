@@ -60,7 +60,7 @@ function getX402Client(): VetoX402Client {
 
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.1.9',
+  version: '0.1.10',
 });
 
 server.registerTool(
@@ -174,7 +174,7 @@ server.registerTool(
   {
     title: 'Execute Guarded x402 / MPP Payment',
     description:
-      'Pay an x402 or MPP endpoint on Stellar Testnet from this server\'s Veto402 vault or smart account. VetoGuard checks the payment locally first, and the contract enforces its limits. It only pays merchants that its owner has approved: if the answer has an ownerAction, tell the user about it, with the ownerUrl if there is one, instead of trying again. The first payment also funds and deploys a new vault, which can take 20 seconds.',
+      'Pay an x402 or MPP endpoint on Stellar Testnet from this server\'s Veto402 vault or smart account. VetoGuard checks the payment locally first, and the contract enforces its limits. It only pays merchants that its owner has approved, and if the owner has written down what the money is for, it only buys that: if the answer has an ownerAction, tell the user about it, with the ownerUrl if there is one, instead of trying again. The first payment also funds and deploys a new vault, which can take 20 seconds.',
     inputSchema: {
       url: z.string().url(),
       vaultAddress: z.string().optional(),

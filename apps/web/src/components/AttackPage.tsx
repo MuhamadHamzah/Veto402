@@ -12,7 +12,7 @@ const RULES = [
   { rule: 'OpenZeppelin threshold', limits: 'Needs a second signature', accepted: false },
   {
     rule: 'Veto402',
-    limits: 'AI guard, approved shops, amount per payment and per day',
+    limits: 'What it may buy, approved shops, amount per payment and per day',
     accepted: true,
   },
 ];
@@ -24,6 +24,7 @@ const rule = guardRule({
   agentPublicKey,
   guardPublicKey,
   limits: {
+    purpose: 'Weather data for Jakarta',
     merchants: [shop],
     perTxCap: '10000000', // 1 XLM
     dailyCap: '50000000', // 5 XLM
@@ -100,7 +101,7 @@ export function AttackPage() {
               </tbody>
             </table>
             <p className="border-t border-line px-4 py-3 text-xs text-muted">
-              Asked on Testnet on 27 December 2026, with OpenZeppelin&apos;s v0.8.0 contracts.{' '}
+              Asked on Testnet on 28 December 2026, with OpenZeppelin&apos;s v0.8.0 contracts.{' '}
               <a
                 href={`${REPO}/blob/main/scripts/check-facilitator.mjs`}
                 target="_blank"

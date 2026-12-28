@@ -7,6 +7,9 @@ import type { PaymentAttempt } from '@/lib/types';
 
 const SESSION_STORAGE = 'veto402:agent-session';
 
+/** What the visitor can make the agent do. `stray`: buy something else from the same shop. */
+export type DemoStep = 'buy' | 'stray' | 'steal';
+
 function ask<T>(step: string, wallet?: string): Promise<T> {
   const session = localStorage.getItem(SESSION_STORAGE) ?? newSession();
   localStorage.setItem(SESSION_STORAGE, session);
@@ -33,7 +36,7 @@ export function useDemoAgent(wallet: string | undefined) {
   }, [wallet, prepare]);
 
   /** Waits for `prepare` first, because both use the agent's account. */
-  const pay = (step: 'buy' | 'steal') =>
+  const pay = (step: DemoStep) =>
     ready.current.then(() => ask<PaymentAttempt>(step, wallet));
 
   return { keys, prepare, pay };

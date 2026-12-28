@@ -4,6 +4,10 @@ export interface PaymentRequest {
   asset: string;
   amount: string;
   site: string;
+  /** What the shop says it sells. */
+  item?: string;
+  /** What the owner allowed when the AI guard found that this item does not fit. */
+  purpose?: string;
 }
 
 export function readPaymentRequest(params: URLSearchParams): PaymentRequest | null {
@@ -11,7 +15,8 @@ export function readPaymentRequest(params: URLSearchParams): PaymentRequest | nu
   const asset = params.get('asset');
   const amount = params.get('amount');
   if (!merchant || !asset || !amount || !/^\d{1,18}$/.test(amount)) return null;
-  return { merchant, asset, amount, site: params.get('site') ?? '' };
+  const text = (name: string) => params.get(name)?.slice(0, 200) || undefined;
+  return { merchant, asset, amount, site: params.get('site') ?? '', item: text('item'), purpose: text('purpose') };
 }
 
 /** Limits in one asset, and what still counts against the daily one. */

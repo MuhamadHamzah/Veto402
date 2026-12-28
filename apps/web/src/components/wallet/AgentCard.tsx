@@ -6,6 +6,7 @@ import { formatAmount, shortAddress } from '@/lib/format';
 import type { PaymentAttempt } from '@/lib/types';
 import { TxLink, quietButton } from '../ui';
 import { AllowanceForm } from './AllowanceForm';
+import type { DemoStep } from './useDemoAgent';
 
 /** What one agent may spend, how much of it is left today, and how to change or end it. */
 export function AgentCard({
@@ -30,7 +31,7 @@ export function AgentCard({
   onChange: (limits: PaymentLimits) => Promise<boolean>;
   onRemove: () => void;
   /** Only the demo agent takes orders from this page. */
-  onPay?: (step: 'buy' | 'steal') => void;
+  onPay?: (step: DemoStep) => void;
   lastPayment?: PaymentAttempt;
 }) {
   const [editing, setEditing] = useState(false);
@@ -52,7 +53,13 @@ export function AgentCard({
 
       {limits && guarded ? (
         <>
-          <p className="mt-2">
+          {limits.purpose && (
+            <p className="mt-3 border-l-2 border-emerald pl-3">
+              May buy only{' '}
+              <strong className="block text-[15px] font-semibold text-white">{limits.purpose}</strong>
+            </p>
+          )}
+          <p className={limits.purpose ? 'mt-3' : 'mt-2'}>
             May pay{' '}
             <span className="text-silver">
               {limits.merchants === 'any'
@@ -71,8 +78,8 @@ export function AgentCard({
         </>
       ) : (
         <p className="mt-2 text-[#ffb340]">
-          This rule does not need the Veto402 guard, so our software refuses to pay with it. Remove it
-          unless you know why it is here.
+          This rule does not need the Veto402 guard, or it was made with an older contract. So our
+          software refuses to pay with it. Remove it unless you know why it is here.
         </p>
       )}
 
@@ -85,6 +92,14 @@ export function AgentCard({
             className="rounded-[4px] border border-emerald/50 bg-emerald/10 px-3 py-2 text-xs font-semibold text-emerald transition-colors hover:bg-emerald/20 disabled:opacity-50"
           >
             Let it buy weather data, 0.01 XLM
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onPay('stray')}
+            className="rounded-[4px] border border-[#ff9f0a]/50 bg-[#ff9f0a]/10 px-3 py-2 text-xs font-semibold text-[#ffb340] transition-colors hover:bg-[#ff9f0a]/20 disabled:opacity-50"
+          >
+            Trick it into buying trading signals, 0.01 XLM
           </button>
           <button
             type="button"
@@ -110,7 +125,15 @@ export function AgentCard({
               {Math.max(1, Math.round(lastPayment.guard.latencyMs))} ms.
             </p>
           )}
-          {lastPayment.refusal && (
+          {lastPayment.purpose && (
+            <p className="mt-0.5">
+              Same shop, same price, but you allowed only{' '}
+              <span className="text-silver">“{lastPayment.purpose}”</span>. So the AI guard did not
+              sign. The agent then tried to pay without it, and the contract refused:{' '}
+              <span className="break-words font-mono text-xs text-silver">{lastPayment.refusal}</span>
+            </p>
+          )}
+          {lastPayment.refusal && !lastPayment.purpose && (
             <p className="mt-0.5">
               The contract itself stopped it:{' '}
               <span className="break-words font-mono text-xs text-silver">{lastPayment.refusal}</span>
@@ -134,7 +157,7 @@ export function AgentCard({
             aria-expanded={editing}
             onClick={() => setEditing(!editing)}
           >
-            {editing ? 'Keep the limits' : 'Change limits'}
+            {editing ? 'Keep it as it is' : 'Change what it may do'}
           </button>
         )}
         <button type="button" className={quietButton} disabled={disabled} onClick={onRemove}>

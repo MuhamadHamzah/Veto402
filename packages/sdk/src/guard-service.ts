@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { StrKey } from '@stellar/stellar-sdk';
-import { STELLAR_IDENTIFIERS, type VetoGuardLabel } from './constants.js';
+import { STELLAR_IDENTIFIERS, type VetoGuardVerdict } from './constants.js';
 import { VetoGuardClient } from './guard.js';
 import { TestnetError, currentLedger, toHex } from './ledger.js';
 import type { MldsaSigner } from './mldsa.js';
@@ -10,6 +10,7 @@ import {
   type AccountVersion,
   type RemoteGuard,
 } from './payment.js';
+import { PurposeError, readPurpose } from './smart-account.js';
 import type { PaymentRequiredV2 } from './x402.js';
 
 /**
@@ -17,7 +18,8 @@ import type { PaymentRequiredV2 } from './x402.js';
  * it over cannot produce the co-signature that the vault contract requires.
  *
  * The guard never signs a hash it is given. It reads the amount, recipient and asset from the
- * payment it has just checked and computes the hash itself.
+ * payment it has just checked and computes the hash itself. What the owner allows the agent to buy
+ * comes from the ledger, so the agent cannot claim something else.
  */
 
 const MAX_BODY_BYTES = 256 * 1024;
@@ -39,8 +41,10 @@ export interface CoSignRequest {
 }
 
 export interface CoSignResponse {
-  label: VetoGuardLabel;
+  label: VetoGuardVerdict;
   allowed: boolean;
+  /** What the owner allows. Present only when the purchase does not fit it. */
+  purpose?: string;
   /** Hex. Present only when the payment is allowed. */
   sigData?: string;
 }
@@ -50,7 +54,7 @@ export interface GuardDecision {
   payTo: string;
   asset: string;
   amount: string;
-  label: VetoGuardLabel;
+  label: VetoGuardVerdict;
   allowed: boolean;
 }
 
@@ -119,6 +123,8 @@ export interface GuardServiceOptions {
   /** ML-DSA-44 key. Its commitment is what vaults are created with. */
   signer: MldsaSigner;
   guard?: Pick<VetoGuardClient, 'coSignIfSafe'>;
+  /** Default: the Testnet ledger. */
+  readPurpose?: typeof readPurpose;
   onDecision?: (decision: GuardDecision) => void;
 }
 
@@ -139,9 +145,14 @@ export function createGuardService(opts: GuardServiceOptions): Server {
       throw new RequestError(400, 'The payment would stay valid for too long');
     }
     const { payTo, asset, amount } = request.payload.accepts[0]!;
+    const purpose = await (opts.readPurpose ?? readPurpose)(
+      request.vault,
+      request.contextRuleId ?? 0
+    );
     const result = await guard.coSignIfSafe({
       intent: request.intent,
       payload: request.payload,
+      purpose,
       txDigest: vaultPaymentDigest({ ...request, payTo, asset, amount }),
       signer: opts.signer,
     });
@@ -150,6 +161,7 @@ export function createGuardService(opts: GuardServiceOptions): Server {
     return {
       label: result.label,
       allowed,
+      ...(result.label === 'OFF_PURPOSE' ? { purpose } : {}),
       ...(allowed ? { sigData: toHex(result.sigData!) } : {}),
     };
   };
@@ -174,7 +186,10 @@ export function createGuardService(opts: GuardServiceOptions): Server {
   });
 }
 
-/** Asks a remote guard for its co-signature. Returns null if it refuses; throws if it is down. */
+/**
+ * Asks a remote guard for its co-signature. Returns null if it finds an attack. Throws if it is down,
+ * or a `PurposeError` if the owner allows other purchases.
+ */
 export async function requestCoSignature(
   remote: RemoteGuard,
   request: Omit<CoSignRequest, 'guardPublicKey'>
@@ -194,5 +209,6 @@ export async function requestCoSignature(
   if (!res.ok) {
     throw new TestnetError(`The guard refused the request: ${body.error ?? `HTTP ${res.status}`}`);
   }
+  if (body.purpose) throw new PurposeError(body.purpose);
   return body.allowed && body.sigData ? new Uint8Array(Buffer.from(body.sigData, 'hex')) : null;
 }

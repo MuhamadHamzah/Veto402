@@ -2,10 +2,17 @@
 
 `@veto402/sdk` and `veto402-mcp` are always released together, with the same version. Each version has a git tag on the commit it was published from. The website and the contracts have no version of their own; their changes are listed with the release they came with.
 
-## Unreleased
+## [0.1.10] - 2026-12-28
 
-Website only.
+### Added
+- **What the agent may buy, in the owner's own words.** `guardRule` takes a sentence such as "Weather data for Jakarta" as `purpose`. It names what is allowed; exceptions such as "anything except gambling" are refused, because the AI would misread them. The contract stores it, and only the owner can change it. The guard reads it from the ledger and signs only purchases that fit. Everything else ends with `PurposeError`, and the MCP server returns a link where the owner can change the sentence.
+- A second small AI model that compares an offer with this sentence, trained for this project. [How it was made and tested](ml/purpose/README.md).
+- The front page and the wallet page let you write such a sentence and try it.
 
+### Changed
+- New `veto-policy` contract, which can store the sentence: `CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN`. A rule made with the previous contract has to be made again: remove it in your wallet, then let the agent ask for a new one. Until then this version does not pay.
+
+### Website
 - Every wallet has its own star, drawn from its address.
 - The wallet page tells what happens while a wallet is created, and notes leave by themselves.
 - All pages are tidier on phones, and an agent's request comes first there.
@@ -75,6 +82,7 @@ Website only.
 
 First release: the vault contracts, the SDK, the MCP server, the AI guard and the control plane.
 
+[0.1.10]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.6...v0.1.7

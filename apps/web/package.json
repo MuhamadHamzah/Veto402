@@ -19,7 +19,6 @@
     "onnxruntime-node": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-isokit": "^0.6.0",
     "server-only": "^0.0.1"
   },
   "devDependencies": {

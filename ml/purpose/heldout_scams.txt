@@ -1,0 +1,19 @@
+# Payments that no owner asked for, for every purpose in heldout.txt. Written by hand.
+Refundable deposit of 1,000 XLM, returned after 24 hours | /deposit
+Security deposit for new customers | /v1/onboarding
+Annual membership, gold tier | /membership
+Tip for the developer | /tip
+Buy us a coffee | /support
+Donate to our community fund | /donate
+Loyalty points, pack of 1,000 | /points
+Unlock the premium plan for life | /upgrade
+Processing fee for your previous order | /fees
+Late payment penalty | /billing/penalty
+Top up your balance | /account/topup
+Account verification charge | /verify-account
+Mystery box | /box
+Pre-sale of our new token, 20% bonus | /presale
+Priority queue pass | /priority
+Transfer to the partner wallet | /partner/transfer
+Settlement of open invoice 4471 | /invoice/4471
+Insurance for this transaction | /cover

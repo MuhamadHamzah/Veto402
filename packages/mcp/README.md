@@ -1,6 +1,6 @@
 # veto402-mcp
 
-MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar Testnet, from an OpenZeppelin wallet or a [Veto402](https://github.com/MuhamadHamzah/Veto402) vault. A local AI model checks each payment, and the contract enforces your limits even when the AI is wrong.
+MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar Testnet, from an OpenZeppelin wallet or a [Veto402](https://github.com/MuhamadHamzah/Veto402) vault. You write in one sentence what the agent may buy. A local AI guard signs only payments that fit, and the contract refuses all others and everything over your limits.
 
 > Stellar Testnet only. The contracts have not had a third-party security audit.
 
@@ -33,8 +33,8 @@ Without further settings, the server creates a vault that may only pay the Veto4
 This works with OpenZeppelin smart accounts, for example passkey wallets made with Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit).
 
 1. Add `"env": { "VETO402_ACCOUNT": "C..." }` with the address of your wallet to the configuration above, and ask your agent for its policy. It shows two public keys: its own and that of its AI guard.
-2. Add the rule for these two keys in your wallet. `guardRule()` from [`@veto402/sdk/smart-account`](https://www.npmjs.com/package/@veto402/sdk) creates it, with the merchants and limits that you choose.
-3. Ask your agent to pay. If a rule or a limit is missing, its answer says what you have to change.
+2. Add the rule for these two keys in your wallet. `guardRule()` from [`@veto402/sdk/smart-account`](https://www.npmjs.com/package/@veto402/sdk) creates it, with the merchants and limits that you choose and a sentence (`purpose`) that says what the agent may buy.
+3. Ask your agent to pay. If a rule or a limit is missing, or the purchase does not fit your sentence, its answer says what you have to change.
 
 The server cannot change your wallet: it only holds the agent's key and, unless the guard runs elsewhere, the guard's key. It refuses to pay while another rule lets the agent pay without the guard.
 

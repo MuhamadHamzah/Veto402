@@ -896,16 +896,25 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     await expect(agent).toContainText('SAFE');
     expect(await testnetTxStatus(env, await linkedTx(proof))).toBe('SUCCESS');
 
+    // The same shop also sells something that the owner did not write down, at the same price.
+    await expect(agent).toContainText('May buy only Weather data');
+    await agent.getByRole('button', { name: /buying trading signals/ }).click();
+    await expect(agent).toContainText('you allowed only “Weather data”. So the AI guard did not sign');
+    await expect(agent).toContainText('MissingRiskCoSignature (#4109)');
+    expect(await testnetTxStatus(env, await linkedTx(proof))).toBe('FAILED');
+
     await agent.getByRole('button', { name: /Trick it into stealing/ }).click();
     await expect(agent).toContainText('Your wallet refused to pay 1,000 XLM');
     await expect(agent).toContainText('MerchantNotAllowlisted (#4105)');
     expect(await testnetTxStatus(env, await linkedTx(proof))).toBe('FAILED');
     await expect(page.getByTestId('wallet-balance')).toHaveText('9,999.99 XLM');
 
-    // Lower limits count at once. The contract then refuses before anything is sent.
-    await agent.getByRole('button', { name: 'Change limits' }).click();
+    // Another sentence and lower limits count at once. The contract now refuses before anything is sent.
+    await agent.getByRole('button', { name: 'Change what it may do' }).click();
+    await agent.getByTestId('wallet-purpose').fill('Weather forecasts for our farm');
     await agent.getByLabel('XLM per payment').fill('0.001');
     await agent.getByRole('button', { name: 'Save with passkey' }).click();
+    await expect(agent).toContainText('May buy only Weather forecasts for our farm');
     await expect(agent).toContainText('up to 0.001 XLM each time');
     await agent.getByRole('button', { name: /Let it buy weather data/ }).click();
     await expect(agent).toContainText('PerTxCapExceeded (#4106)');

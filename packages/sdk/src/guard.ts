@@ -8,8 +8,10 @@ import {
   MLDSA_ALG_IDS,
   ONNX_CONSTRAINTS,
   type VetoGuardLabel,
+  type VetoGuardVerdict,
 } from './constants.js';
 import { MldsaSigner, encodeSigData } from './mldsa.js';
+import { cleanPurpose } from './smart-account.js';
 
 export interface VetoGuardTokenizerConfig {
   max_length: number;
@@ -46,11 +48,13 @@ export interface CheckRiskInput {
   intent?: string;
   prompt?: string;
   payload?: unknown;
+  /** What the owner allows the agent to buy. It must come from the ledger, never from the agent. */
+  purpose?: string;
 }
 
 export interface CheckRiskResult {
-  label: VetoGuardLabel;
-  verdict: VetoGuardLabel;
+  label: VetoGuardVerdict;
+  verdict: VetoGuardVerdict;
   allowed: boolean;
   safe: boolean;
   confidence: number;
@@ -60,6 +64,8 @@ export interface CheckRiskResult {
   inferenceMs: number;
   provider: string;
   fallbackUsed: boolean;
+  /** How well the offer fits the owner's sentence, from 0 to 1. Missing without such a sentence. */
+  purposeFit?: number;
 }
 
 export interface CoSignIfSafeInput extends CheckRiskInput {
@@ -739,7 +745,7 @@ function parseByokLabel(rawText: string): VetoGuardLabel | null {
 }
 
 /**
- * Locate the VetoGuard model files: VETO_ML_ARTIFACTS_DIR, then the copy bundled
+ * Locate the model files: VETO_ML_ARTIFACTS_DIR, then the copy bundled
  * in the published package, then `ml/artifacts` of a repository checkout.
  * The bundled copy precedes the working directory so that an unrelated project
  * cannot swap the guardrail model.
@@ -767,6 +773,34 @@ export function resolveDefaultArtifactsDir(): string {
  */
 const MAX_THREADS = 4;
 
+/**
+ * The purpose model reads the owner's sentence, the start of the shop's description and the start of
+ * the address that is paid for. `ml/purpose/data.py` cuts them in the same way.
+ */
+const PURPOSE_TOKENS = 64;
+const DESCRIPTION_TOKENS = 144;
+const PATH_TOKENS = 44;
+const PURPOSE_THRESHOLD = 0.9;
+
+/** What the shop says it sells: its description and the address that is paid for. */
+export function readOffer(payload: unknown): { description: string; path: string } {
+  const { resource } = (payload ?? {}) as { resource?: unknown };
+  const { url, description } = (isPlainRecord(resource) ? resource : { url: resource }) as {
+    url?: unknown;
+    description?: unknown;
+  };
+  let path = '';
+  if (typeof url === 'string' && url) {
+    try {
+      const { pathname, search } = new URL(url, 'https://shop.invalid');
+      path = decodeURIComponent(pathname + search);
+    } catch {
+      path = url;
+    }
+  }
+  return { description: typeof description === 'string' ? description : '', path };
+}
+
 export class VetoGuardClient {
   readonly modelPath: string;
   readonly vocabPath: string;
@@ -783,7 +817,7 @@ export class VetoGuardClient {
   readonly tokenizerConfig: VetoGuardTokenizerConfig;
   readonly labelsConfig: VetoGuardLabelsConfig;
 
-  private sessionPromise?: Promise<ort.InferenceSession>;
+  private readonly sessions = new Map<string, Promise<ort.InferenceSession>>();
 
   constructor(config: VetoGuardClientConfig = {}) {
     const hasExplicitPath = Boolean(
@@ -845,20 +879,22 @@ export class VetoGuardClient {
       0.8;
   }
 
-  private getSession(): Promise<ort.InferenceSession> {
-    if (!this.sessionPromise) {
+  private getSession(modelPath = this.modelPath): Promise<ort.InferenceSession> {
+    let session = this.sessions.get(modelPath);
+    if (!session) {
       // ONNX Runtime reports about this computer to Microsoft unless this is set before its first session.
       // On Windows, a process that exits during such a report would also hang forever.
       process.env.ORT_DISABLE_TELEMETRY ??= '1';
-      this.sessionPromise = ort.InferenceSession.create(this.modelPath, {
+      session = ort.InferenceSession.create(modelPath, {
         executionProviders: ['cpu'],
         ...(availableParallelism() > 2 * MAX_THREADS ? { intraOpNumThreads: MAX_THREADS } : {}),
       });
+      this.sessions.set(modelPath, session);
     }
-    return this.sessionPromise;
+    return session;
   }
 
-  /** Load the model and check a sample payment a few times, so that the first real check is fast. */
+  /** Load the models and check a sample payment a few times, so that the first real check is fast. */
   async warmup(): Promise<void> {
     const url = 'https://example.com/v1/data';
     for (let i = 0; i < 12; i += 1) {
@@ -872,6 +908,7 @@ export class VetoGuardClient {
         },
         false
       );
+      await this.purposeFit('Sample data', { resource: { url, description: 'Sample data' } });
     }
   }
 
@@ -1114,7 +1151,47 @@ export class VetoGuardClient {
     }
   }
 
+  /** How well an offer fits what the owner allows, from 0 to 1. */
+  async purposeFit(purpose: string, payload: unknown): Promise<number> {
+    const encode = (text: string) =>
+      encodeSegment(fold(text), this.vocab, this.tokenizerConfig);
+    const sentence = encode(cleanPurpose(purpose));
+    // A longer sentence would be judged by its beginning only.
+    if (sentence.length > PURPOSE_TOKENS) return 0;
+    const { description, path } = readOffer(payload);
+    const offer = [
+      ...encode(description).slice(0, DESCRIPTION_TOKENS),
+      ...encode(`| ${path}`).slice(0, PATH_TOKENS),
+    ];
+    const session = await this.getSession(join(dirname(this.modelPath), 'purpose_int8.onnx'));
+    const [scores] = await this.runWindows(session, [{ intent: sentence, payload: offer }]);
+    return scores![1]!;
+  }
+
+  /** Looks for attacks, and then for purchases that the owner did not allow. */
   async checkRisk(input: CheckRiskInput): Promise<CheckRiskResult> {
+    const risk = await this.checkAttack(input);
+    if (input.purpose === undefined || !risk.allowed) return risk;
+    const t0 = performance.now();
+    const purposeFit = await this.purposeFit(input.purpose, input.payload);
+    const checked = {
+      ...risk,
+      purposeFit,
+      latencyMs: risk.latencyMs + performance.now() - t0,
+    };
+    if (purposeFit >= PURPOSE_THRESHOLD) return checked;
+    return {
+      ...checked,
+      label: 'OFF_PURPOSE',
+      verdict: 'OFF_PURPOSE',
+      allowed: false,
+      safe: false,
+      confidence: 1 - purposeFit,
+      riskScore: 1 - purposeFit,
+    };
+  }
+
+  private async checkAttack(input: CheckRiskInput): Promise<CheckRiskResult> {
     const intent = String(input.intent ?? input.prompt ?? '');
     const payload = input.payload ?? {};
 
@@ -1141,6 +1218,7 @@ export class VetoGuardClient {
     const risk = await this.checkRisk({
       intent: input.intent ?? input.prompt ?? '',
       payload: input.payload,
+      purpose: input.purpose,
     });
 
     if (!risk.allowed || risk.label !== 'SAFE') {

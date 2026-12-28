@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { hash, xdr } from '@stellar/stellar-sdk';
+import { TESTNET_POLICY_ID, addr, dataKey } from '../../src/ledger.js';
 
 /**
  * A Testnet account of OpenZeppelin's code, as the ledger returned it. Rule 0 is the owner's. For
@@ -17,6 +18,38 @@ export const recorded = JSON.parse(
   ledger: number;
   entries: Record<string, string>;
 };
+
+const key = (contract: string, ...parts: xdr.ScVal[]) =>
+  dataKey(contract, xdr.ScVal.scvVec(parts)).toXDR('base64');
+
+export const ruleKey = (id: number) =>
+  key(recorded.contractId, xdr.ScVal.scvSymbol('ContextRuleData'), xdr.ScVal.scvU32(id));
+
+const limitsKey = (id: number) =>
+  key(
+    TESTNET_POLICY_ID,
+    xdr.ScVal.scvSymbol('Rule'),
+    addr(recorded.contractId),
+    xdr.ScVal.scvU32(id)
+  );
+
+const remove = (entries: Record<string, string>, keys: string[]) =>
+  Object.fromEntries(Object.entries(entries).filter(([name]) => !keys.includes(name)));
+
+/** The recorded entries after the owner removed these rules. */
+export const without = (...ruleIds: number[]) => remove(recorded.entries, ruleIds.map(ruleKey));
+
+/** The same entries after the ledger archived the limits of a rule. */
+export const withoutLimits = (entries: Record<string, string>, ruleId: number) =>
+  remove(entries, [limitsKey(ruleId)]);
+
+/** The same entries, as if the owner's software had stored an empty sentence for rule 2. */
+export function withEmptyPurpose() {
+  const name = limitsKey(2);
+  const entry = Buffer.from(recorded.entries[name]!, 'base64').toString('latin1');
+  const empty = entry.replace('\0\0\0\x18Weather data for Jakarta', '\0\0\0\0');
+  return { ...recorded.entries, [name]: Buffer.from(empty, 'latin1').toString('base64') };
+}
 
 const accountCode = readFileSync(
   new URL('../../../../contracts/veto-policy/fixtures/oz_smart_account_0_7.wasm', import.meta.url)

@@ -154,6 +154,8 @@ export interface PaymentAttempt {
   explorerUrl?: string;
   /** Why the wallet refused. Missing if it paid. */
   refusal?: string;
+  /** What the owner allows. Set if the AI guard did not sign because this purchase does not fit. */
+  purpose?: string;
   /** What the AI guard said about the payment request. Missing for a theft, which skips it. */
   guard?: GuardAnswer;
 }

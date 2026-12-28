@@ -5,6 +5,7 @@ import {
   demoAgentSeed,
   prepareDemoAgent,
   stealWithDemoAgent,
+  strayWithDemoAgent,
 } from '@/lib/server/agent';
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
 import { liveTestnetEnabled } from '@/lib/server/testnet';
@@ -19,6 +20,7 @@ export const maxDuration = 60;
 const STEPS = new Map<unknown, (session: string, wallet: string, origin: string) => unknown>([
   ['prepare', prepareDemoAgent],
   ['buy', buyWithDemoAgent],
+  ['stray', strayWithDemoAgent],
   ['steal', stealWithDemoAgent],
 ]);
 

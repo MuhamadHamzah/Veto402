@@ -79,6 +79,8 @@ export const ONNX_CONSTRAINTS = {
 } as const;
 
 export type VetoGuardLabel = (typeof ONNX_CONSTRAINTS.LABELS)[number];
+/** `OFF_PURPOSE`: nothing is wrong with the payment, but the owner did not allow this purchase. */
+export type VetoGuardVerdict = VetoGuardLabel | 'OFF_PURPOSE';
 
 export const EXPECTED_CORS_HEADERS = {
   exposeHeaders: [

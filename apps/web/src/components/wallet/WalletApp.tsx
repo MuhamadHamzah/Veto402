@@ -16,12 +16,13 @@ import { AgentCard } from './AgentCard';
 import { ApprovalRequest, isIntact, readAgentRequest, type AgentRequest } from './ApprovalRequest';
 import { WalletCard } from './WalletCard';
 import { WalletStart } from './WalletStart';
-import { useDemoAgent } from './useDemoAgent';
+import { useDemoAgent, type DemoStep } from './useDemoAgent';
 import { useWallet, type WalletEvent } from './useWallet';
 
 const PASSKEY_LABEL = 'Confirm with your passkey. After that it takes about 10 seconds.';
 const PAY_LABEL = {
   buy: 'The agent pays the shop. This takes 10 to 30 seconds.',
+  stray: 'The agent wants something else from the same shop. This takes 10 to 30 seconds.',
   steal: 'Sending the theft to Stellar Testnet. This takes 10 to 20 seconds.',
 };
 
@@ -145,7 +146,7 @@ export function WalletApp() {
       sdk.sendTestUsdc(owner.payer, contractId, '5')
     );
 
-  const payWithDemo = (rule: AccountRule, step: 'buy' | 'steal') =>
+  const payWithDemo = (rule: AccountRule, step: DemoStep) =>
     attempt({ text: PAY_LABEL[step] }, async () => {
       const payment = await demo.pay(step);
       await refresh().catch(() => undefined); // The agent has paid, even if it cannot be shown.
@@ -154,7 +155,9 @@ export function WalletApp() {
       setPayments((all) => ({ ...all, [paymentId(rule)]: payment }));
       record({
         text: payment.refusal
-          ? `Your wallet refused to pay ${amount} to ${shop}.`
+          ? payment.purpose
+            ? `Your wallet refused to buy ${step === 'stray' ? 'trading signals' : 'weather data'} for ${amount}.`
+            : `Your wallet refused to pay ${amount} to ${shop}.`
           : `${rule.name} paid ${amount} to ${shop}.`,
         url: payment.explorerUrl,
         refused: Boolean(payment.refusal),
@@ -167,7 +170,11 @@ export function WalletApp() {
   const access = request && !isBroken ? accessOf(request) : undefined;
   const requestedRule = access && findRule(access, requestedAsset);
   const alreadyAllowed =
-    payment && requestedRule && sdk.ruleAllows(requestedRule, { ...payment, payTo: payment.merchant });
+    payment &&
+    requestedRule &&
+    sdk.ruleAllows(requestedRule, { ...payment, payTo: payment.merchant }) &&
+    // The AI guard has said no to this item. Another sentence can change that.
+    (!payment.purpose || payment.purpose !== requestedRule.limits?.purpose);
   const agentName = agents.find((rule) => sdk.ruleAgent(rule) === request?.agentPublicKey)?.name;
   const unguarded = access?.unguarded[0];
   const isAsked =
@@ -261,7 +268,12 @@ export function WalletApp() {
             wallet={contractId}
             demo={
               demo.keys && !demoRule
-                ? { merchants: [sdk.DEMO_MERCHANT], perTxCap: '10000000', dailyCap: '50000000' }
+                ? {
+                    merchants: [sdk.DEMO_MERCHANT],
+                    perTxCap: '10000000',
+                    dailyCap: '50000000',
+                    purpose: 'Weather data',
+                  }
                 : undefined
             }
             shopNames={shopNames}

@@ -27,6 +27,8 @@ if str(ML_DIR) not in sys.path:
 from encoder import load_checkpoint
 from generate_dataset import generate_dataset
 from guard_runtime import build_windows, check
+from purpose.data import encode, heldout_pairs, make_pairs, make_public_pairs, read_broad, read_listings, read_public_apis, read_topics
+from purpose.evaluate import THRESHOLD, onnx_scores
 from redteam.evaluate import evaluate
 from tokenizer_utils import LABELS, VetoGuardTokenizer
 
@@ -76,6 +78,7 @@ def _predict_single(
 def test_artifacts_exist_and_schema_valid() -> None:
     expected_files = [
         "vetoguard_int8.onnx",
+        "purpose_int8.onnx",
         "vocab.json",
         "tokenizer_config.json",
         "labels.json",
@@ -126,8 +129,9 @@ def test_artifacts_exist_and_schema_valid() -> None:
     assert "MatMulInteger" in op_types or "DynamicQuantizeLinear" in op_types
 
 
-def test_model_size_under_25mb() -> None:
-    onnx_path = ARTIFACTS_DIR / "vetoguard_int8.onnx"
+@pytest.mark.parametrize("name", ["vetoguard_int8.onnx", "purpose_int8.onnx"])
+def test_model_size_under_25mb(name: str) -> None:
+    onnx_path = ARTIFACTS_DIR / name
     size_bytes = os.path.getsize(onnx_path)
     size_mb = size_bytes / (1024 * 1024)
     assert size_bytes < 25 * 1024 * 1024, f"Model size {size_mb:.2f} MB exceeds 25 MB gate"
@@ -347,6 +351,37 @@ def test_window_vectors() -> None:
     for v in vectors:
         windows, _ = build_windows(tok, v["intent"], v["x402"])
         assert [{"intent": a, "payload": b} for a, b in windows] == v["windows"]
+
+
+def test_purpose_vectors() -> None:
+    tok, _ = _runtime()
+    vectors = json.loads((ML_DIR / "tests" / "purpose_vectors.json").read_text(encoding="utf-8"))
+    offers = [(v["purpose"], f"{v['description']} | {v['path']}") for v in vectors]
+    for v, pair in zip(vectors, offers):
+        assert encode(tok, *pair) == (v["sentence"], v["offer"])
+    for v, fit in zip(vectors, onnx_scores(ARTIFACTS_DIR / "purpose_int8.onnx", tok, offers)):
+        # INT8 kernels differ slightly between CPUs.
+        assert abs(fit - v["fit"]) < 0.15, v["purpose"]
+
+
+def test_sdk_uses_the_threshold_that_was_measured() -> None:
+    source = (ML_DIR.parent / "packages" / "sdk" / "src" / "guard.ts").read_text(encoding="utf-8")
+    assert f"PURPOSE_THRESHOLD = {THRESHOLD};" in source
+
+
+def test_purpose_training_never_sees_the_heldout_texts() -> None:
+    heldout = heldout_pairs()
+    topics = read_topics()
+    written = [s for t in topics.values() for s in t.purposes + t.says] + [s for _, says in read_broad() for s in says]
+    assert not {p.lower() for p, *_ in heldout} & {s.lower() for s in written}
+    trained = make_pairs(topics, read_public_apis(), 20_000, 1) + make_public_pairs(5_000, 1)
+    assert not {o.rpartition(" | ")[0].lower() for _, o, *_ in heldout} & {o.rpartition(" | ")[0].lower() for _, o, _ in trained}
+    # Real shops in the training data do not describe themselves in nearly the same words either.
+    words = lambda text: set(re.findall(r"[a-z0-9]{3,}", text.lower()))
+    listed = [words(text) for text, _, _ in read_listings()]
+    for offer in {o for _, o, _, kind in heldout if kind == "fits"}:
+        own = words(offer.rpartition(" | ")[0])
+        assert all(len(own & w) <= 0.7 * min(len(own), len(w)) for w in listed if min(len(own), len(w)) > 5), offer
 
 
 def test_canonical_scenarios_and_edge_cases() -> None:

@@ -28,6 +28,9 @@ describe('A payment that an agent asks for', () => {
     const link = 'merchant=G1&asset=C1&amount=100&site=shop.example';
     const read = (query: string) => readPaymentRequest(new URLSearchParams(query));
     expect(read(link)).toEqual({ merchant: 'G1', asset: 'C1', amount: '100', site: 'shop.example' });
+    const more = { item: 'Trading signals', purpose: 'Weather data' };
+    expect(read(`${link}&${new URLSearchParams(more)}`)).toMatchObject(more);
+    expect(read(`${link}&item=${'x'.repeat(999)}`)!.item).toHaveLength(200);
     expect(read(link.replace('&asset=C1', ''))).toBeNull();
     expect(read(link.replace('100', '-1'))).toBeNull();
   });

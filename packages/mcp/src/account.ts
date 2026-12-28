@@ -1,6 +1,7 @@
 /** The account that this server pays from: a vault of its own, or a smart account that exists. */
 import {
   STELLAR_IDENTIFIERS,
+  PurposeError,
   RuleError,
   TESTNET_POLICY_ID,
   TestnetError,
@@ -105,12 +106,15 @@ export function ownerAction(err: unknown, site: string): Record<string, unknown>
   const limits = [MerchantNotAllowlisted, AssetNotAllowed, PerTxCapExceeded, DailyCapExceeded];
   const { kind, account } = getPayer();
   const missingRule = err instanceof RuleError;
-  if (!missingRule && !limits.some((code) => code === err.contractCode)) return {};
+  const purpose = err instanceof PurposeError ? err.purpose : undefined;
+  if (!missingRule && !purpose && !limits.some((code) => code === err.contractCode)) return {};
   const payment = {
     merchant: err.payment.payTo,
     asset: err.payment.asset,
     amount: err.payment.amount,
     site: new URL(site).host,
+    ...(err.payment.item && { item: err.payment.item.slice(0, 200) }),
+    ...(purpose && { purpose }),
   };
   if (kind === 'smart account') {
     const elsewhere = missingRule
@@ -142,7 +146,7 @@ export async function describeSmartAccount(
 ): Promise<Record<string, unknown>> {
   const { version, guarded, unguarded } = await readAgentAccess(account);
   const problem = unguarded[0]
-    ? `Rule ${unguarded[0].id} lets this agent pay without the AI guard. This server does not pay until the owner has removed it.`
+    ? `Rule ${unguarded[0].id} lets this agent pay without the AI guard, or uses an older Veto402 contract. This server does not pay until the owner has removed it.`
     : guarded.length === 0
       ? `The owner has not let this agent pay yet. ${IN_THEIR_WALLET} guardRule() in @veto402/sdk/smart-account creates the rule from the two public keys below.`
       : undefined;

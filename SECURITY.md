@@ -10,6 +10,7 @@ These would matter most:
 
 - an agent that pays a merchant the owner did not approve, or more than the limits
 - a payment without the AI guard's signature where the owner requires it
+- a guard that compares a purchase with anything but the owner's sentence on the ledger
 - a change to a wallet or vault that its owner did not sign
 - a secret key that reaches the agent, the website or a log
 

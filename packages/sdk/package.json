@@ -1,7 +1,7 @@
 {
   "name": "@veto402/sdk",
-  "version": "0.1.9",
-  "description": "Veto402 TypeScript SDK for Stellar Protocol 28/30 ML-DSA, CAP-84/85 policy helpers, VetoGuard-ONNX, and x402/MPP",
+  "version": "0.1.10",
+  "description": "Payment firewall for AI agents on Stellar. The owner writes what an agent may buy, a local AI guard signs only the x402 payments that fit, and a Soroban contract refuses the rest.",
   "license": "MIT",
   "repository": {
     "type": "git",

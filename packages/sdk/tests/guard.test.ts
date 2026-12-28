@@ -9,6 +9,7 @@ import {
   ONNX_CONSTRAINTS,
   STELLAR_IDENTIFIERS,
   VetoGuardClient,
+  XLM_SAC,
   buildVetoGuardWindows,
   canonicalizeVetoGuardPair,
   matchesKeyCommitment,
@@ -23,6 +24,7 @@ const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 const ARTIFACTS_DIR = resolve(REPO_ROOT, 'ml/artifacts');
 const PARITY_PATH = resolve(REPO_ROOT, 'ml/tests/parity_vectors.json');
 const WINDOWS_PATH = resolve(REPO_ROOT, 'ml/tests/window_vectors.json');
+const PURPOSE_PATH = resolve(REPO_ROOT, 'ml/tests/purpose_vectors.json');
 
 interface ParityVector {
   name: string;
@@ -93,6 +95,51 @@ describe('VetoGuardClient (Tokenizer Parity, ONNX Runtime, BYOK Fallback & Co-Si
     // INT8 kernels differ slightly between CPUs, so one borderline verdict may flip.
     expect(differing).toBeLessThanOrEqual(1);
   }, 60_000);
+
+  it('judges how an offer fits the sentence of the owner like the Python reference', async () => {
+    const vectors = JSON.parse(readFileSync(PURPOSE_PATH, 'utf8')) as Array<{
+      purpose: string;
+      description: string;
+      path: string;
+      sentence: number[];
+      offer: number[];
+      fit: number;
+    }>;
+    const guard = new VetoGuardClient({ artifactsDir: ARTIFACTS_DIR });
+    const read = vi.spyOn(guard as never as { runWindows: () => Promise<number[][]> }, 'runWindows');
+    for (const { purpose, description, path, sentence, offer, fit } of vectors) {
+      const url = path && `https://shop.example${encodeURI(path)}`;
+      const got = await guard.purposeFit(purpose, { resource: { url, description } });
+      const seen = [{ intent: sentence, payload: offer }];
+      expect(read, purpose).toHaveBeenLastCalledWith(expect.anything(), seen);
+      // INT8 kernels differ slightly between CPUs.
+      expect(Math.abs(got - fit), `${purpose}: ${description}`).toBeLessThan(0.15);
+    }
+  }, 60_000);
+
+  it('signs only what fits the sentence of the owner', async () => {
+    const guard = new VetoGuardClient({ artifactsDir: ARTIFACTS_DIR });
+    const buy = (purpose: string | undefined, description: string) =>
+      guard.checkRisk({
+        purpose,
+        intent: 'Buy this for 0.01 XLM',
+        payload: {
+          x402Version: 2,
+          resource: { url: 'https://shop.example/buy', description },
+          accepts: [{ scheme: 'exact', network: 'stellar:testnet', amount: '100000', asset: XLM_SAC }],
+        },
+      });
+    const purpose = 'Weather data for Jakarta';
+    expect(await buy(purpose, 'Hourly weather forecast for Jakarta')).toMatchObject({ allowed: true, label: 'SAFE' });
+    const refused = { allowed: false, safe: false, label: 'OFF_PURPOSE', verdict: 'OFF_PURPOSE' };
+    expect(await buy(purpose, 'Trading signals for 40 coins')).toMatchObject(refused);
+    expect(await buy(purpose, 'Premium membership')).toMatchObject(refused);
+    expect(await buy(undefined, 'Premium membership')).toMatchObject({ allowed: true, label: 'SAFE' });
+    // The model reads 64 tokens. A longer sentence would hide its own end.
+    const long = 'Weather data and then these: ' + 'a, b; '.repeat(28);
+    expect(long.length).toBeLessThanOrEqual(200);
+    expect(await buy(long, 'Hourly weather forecast')).toMatchObject(refused);
+  });
 
   it('reads attacks at the end of long text and in fields outside the canonical payload', async () => {
     const guard = new VetoGuardClient({ artifactsDir: ARTIFACTS_DIR });

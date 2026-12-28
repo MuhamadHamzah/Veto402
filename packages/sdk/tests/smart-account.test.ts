@@ -13,17 +13,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEMO_MERCHANT,
   OPENZEPPELIN_TESTNET,
+  PurposeError,
   STELLAR_IDENTIFIERS,
   TESTNET_POLICY_ID,
   TESTNET_VERIFIER_ID,
+  VetoGuardClient,
   VetoX402Client,
   XLM_SAC,
   agentKeys,
   checkAgentAccess,
+  cleanPurpose,
   encodeBase64Json,
   guardRule,
+  limitsScVal,
   openAgentAccount,
   prepareAccountPayment,
+  readPurpose,
   readSmartAccount,
   ruleAgent,
   ruleAllows,
@@ -35,7 +40,13 @@ import {
   type AccountRule,
 } from '../src/index.js';
 import { addr, dataKey, instanceKey, spentInWindow, toHex } from '../src/ledger.js';
-import { answerFrom, recorded } from './fixtures/recorded-ledger.js';
+import {
+  answerFrom,
+  recorded,
+  withEmptyPurpose,
+  without,
+  withoutLimits,
+} from './fixtures/recorded-ledger.js';
 
 const agentHex = toHex(Keypair.fromPublicKey(recorded.agentPublicKey).rawPublicKey());
 const ED25519 = OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID;
@@ -53,12 +64,6 @@ vi.mock('../src/ledger.js', async (original) => ({
   ...network,
 }));
 
-const ruleKey = (id: number) =>
-  dataKey(
-    recorded.contractId,
-    xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('ContextRuleData'), xdr.ScVal.scvU32(id)])
-  ).toXDR('base64');
-
 function serveLedger(entries: Record<string, string>, code?: Uint8Array) {
   vi.stubEnv('VETO_TESTNET_RPC', 'https://recorded.example');
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) =>
@@ -66,13 +71,14 @@ function serveLedger(entries: Record<string, string>, code?: Uint8Array) {
   );
 }
 
-const without = (...ruleIds: number[]) => {
-  const removed = ruleIds.map(ruleKey);
-  return Object.fromEntries(
-    Object.entries(recorded.entries).filter(([key]) => !removed.includes(key))
-  );
-};
 const withoutRule3 = () => without(3);
+
+/** Only the code and counters of the recorded account, one of them under another name. */
+function renamed(from: string, to: string) {
+  const key = instanceKey(recorded.contractId).toXDR('base64');
+  const bytes = Buffer.from(recorded.entries[key]!, 'base64').toString('latin1');
+  return { [key]: Buffer.from(bytes.replace(from, to), 'latin1').toString('base64') };
+}
 
 /** Simulation results with these resource fees, one after the other. */
 function simulate(...fees: number[]) {
@@ -136,6 +142,7 @@ describe('Reading an OpenZeppelin smart account', () => {
           merchants: [DEMO_MERCHANT],
           perTxCap: '10000000',
           dailyCap: '50000000',
+          purpose: 'Weather data for Jakarta',
           spentInWindow: '0',
         },
       },
@@ -159,10 +166,7 @@ describe('Reading an OpenZeppelin smart account', () => {
   it('returns null without a contract, and refuses other contracts', async () => {
     serveLedger({});
     expect(await readSmartAccount(recorded.contractId)).toBeNull();
-    const instance = instanceKey(recorded.contractId).toXDR('base64');
-    const other = Buffer.from(recorded.entries[instance]!, 'base64').toString('latin1');
-    const renamed = Buffer.from(other.replace('NextId', 'Number'), 'latin1').toString('base64');
-    serveLedger({ [instance]: renamed });
+    serveLedger(renamed('NextId', 'Number'));
     await expect(readSmartAccount(recorded.contractId)).rejects.toThrow(/not an OpenZeppelin/);
   });
 });
@@ -233,6 +237,86 @@ describe('Rules for an agent', () => {
     const named = (name: string) => guardRule({ agentPublicKey, guardPublicKey, limits, name }).name;
     expect(named('é'.repeat(10))).toHaveLength(10);
     expect(() => named('é'.repeat(11))).toThrow(/too long/);
+  });
+});
+
+describe('What the agent may buy', () => {
+  it('is read from the ledger, for the rule that pays', async () => {
+    expect(await readPurpose(recorded.contractId, 2)).toBe('Weather data for Jakarta');
+  });
+
+  it('is not limited by a rule without a policy, or by a vault, which has no rules', async () => {
+    expect(await readPurpose(recorded.contractId, 0)).toBeUndefined();
+    serveLedger(renamed('Count', 'State'));
+    expect(await readPurpose(recorded.contractId, 0)).toBeUndefined();
+  });
+
+  it('allows nothing when it is empty on the ledger', async () => {
+    serveLedger(withEmptyPurpose());
+    const purpose = await readPurpose(recorded.contractId, 2);
+    expect(purpose).toBe('');
+    expect((await readSmartAccount(recorded.contractId))!.rules[1]!.limits!.purpose).toBe('');
+    const offer = { resource: { description: 'Weather data' } };
+    await expect(new VetoGuardClient().purposeFit(purpose!, offer)).rejects.toThrow(/^Describe/);
+  });
+
+  it('stays unknown when the ledger has archived it, or when another contract limits the rule', async () => {
+    await expect(readPurpose(recorded.contractId, 3)).rejects.toThrow(/cannot be read/);
+    serveLedger(withoutLimits(recorded.entries, 2));
+    await expect(readPurpose(recorded.contractId, 2)).rejects.toThrow(/cannot be read/);
+    serveLedger(without(2));
+    await expect(readPurpose(recorded.contractId, 9)).rejects.toThrow(/cannot be read/);
+  });
+
+  it('is stored as the owner wrote it, or left out', () => {
+    const limits = { merchants: 'any' as const, perTxCap: '1', dailyCap: '2' };
+    const stored = (purpose?: string) =>
+      Buffer.from(limitsScVal({ ...limits, purpose }).toXDR('hex'), 'hex').toString('latin1');
+    expect(stored('  Weather\n data “for” Jakarta’s port ')).toContain(
+      'Weather data "for" Jakarta\'s port'
+    );
+    expect(stored()).not.toContain('Weather');
+  });
+
+  it.each([
+    ['empty', ''],
+    ['too long', 'weather '.repeat(26)],
+    ['not in the Latin alphabet', 'Данные о погоде'],
+    ['without a word', '402 !?'],
+  ])('is refused when it is %s, because the AI could not read it', (_, purpose) => {
+    const limits = { merchants: 'any' as const, perTxCap: '1', dailyCap: '2', purpose };
+    expect(() => limitsScVal(limits)).toThrow(/^Describe/);
+  });
+
+  // The AI would read each of these as permission to gamble.
+  it.each([
+    'Anything except gambling',
+    'Everything but gambling',
+    'Anything other than bets',
+    'Weather data, but not bets',
+    'Weather data without bets',
+    'Never buy bets',
+    'Don’t gamble',
+    'dont buy bets',
+    'No gambling',
+    'No more bets',
+    'Avoid gambling',
+    'Bets are forbidden',
+    'Stop buying bets',
+    'All purchases excluding bets',
+  ])('is refused when it forbids something: %s', (purpose) => {
+    expect(() => cleanPurpose(purpose)).toThrow(/^Describe only what the agent may buy/);
+  });
+
+  it.each([
+    'Weather data, nothing else',
+    'Nothing but weather data',
+    'Weather data, no other purchases',
+    'No-code tools for our website',
+    'Exclusive and exceptional photos',
+    'Block explorer data',
+  ])('may use similar words that forbid nothing: %s', (purpose) => {
+    expect(cleanPurpose(purpose)).toBe(purpose);
   });
 });
 
@@ -337,10 +421,45 @@ describe('Payments from a smart account', () => {
     await vi.waitFor(() => expect(network.fundWithFriendbot).toHaveBeenCalledWith(agent));
   });
 
-  it('are not built without the co-signature', async () => {
+  it('are refused when nobody can tell what the owner allows', async () => {
+    serveLedger(withoutLimits(withoutRule3(), 2));
+    const coSign = vi.fn();
+    await expect(pay(coSign)).rejects.toThrow(/limits of rule 2 cannot be read/);
+    expect(coSign).not.toHaveBeenCalled();
+  });
+
+  it('are not built without the co-signature, which depends on the sentence of the owner', async () => {
     serveLedger(withoutRule3());
-    expect(await pay(async () => null)).toBeNull();
+    const coSign = vi.fn(async () => null);
+    expect(await pay(coSign)).toBeNull();
+    const terms = expect.objectContaining({ contextRuleId: 2, payTo: DEMO_MERCHANT });
+    expect(coSign).toHaveBeenCalledWith(expect.anything(), terms, 'Weather data for Jakarta');
     expect(network.simulateTx).not.toHaveBeenCalled();
+  });
+
+  it('are refused when the shop sells something else than the owner allows', async () => {
+    serveLedger(withoutRule3());
+    const accept = { scheme: 'exact', network: 'stellar:testnet', amount: '100000', payTo: DEMO_MERCHANT, asset: XLM_SAC };
+    const resource = { url: 'https://shop.example/signals', description: 'Trading signals' };
+    const challenge = encodeBase64Json({ x402Version: 2, resource, accepts: [accept] });
+    const fetchImpl = vi.fn(
+      async () => new Response('{}', { status: 402, headers: { 'PAYMENT-REQUIRED': challenge } })
+    );
+    const guard = {
+      checkRisk: async () => ({ allowed: true, label: 'SAFE' }),
+      coSignIfSafe: vi.fn(async () => ({ allowed: false, label: 'OFF_PURPOSE' })),
+    };
+    const client = new VetoX402Client({ smartAccount: account, guard: guard as never, fetchImpl });
+    const refusal = await client.pay(resource.url).catch((err: unknown) => err);
+    expect(refusal).toBeInstanceOf(PurposeError);
+    expect(refusal).toMatchObject({
+      purpose: 'Weather data for Jakarta',
+      payment: { payTo: DEMO_MERCHANT, amount: '100000', item: 'Trading signals' },
+    });
+    // The agent may say what it wants. The guard is told what the ledger says.
+    const asked = { purpose: 'Weather data for Jakarta' };
+    expect(guard.coSignIfSafe).toHaveBeenCalledWith(expect.objectContaining(asked));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it.each([

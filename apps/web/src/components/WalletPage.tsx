@@ -13,8 +13,9 @@ export function WalletPage() {
             <span className="veto-emerald-text">an allowance</span>
           </h1>
           <p className="mt-4 max-w-[64ch] text-base leading-relaxed text-muted">
-            Create a wallet with your fingerprint. Your agent can pay only the shops you approve, up to
-            your limits, and an AI guard checks every payment.
+            Create a wallet with your fingerprint, and write in one sentence what your agent may buy. An
+            AI guard signs only payments that fit it. The wallet refuses all others, unknown shops and
+            everything over your limits.
           </p>
         </div>
         <WalletApp />

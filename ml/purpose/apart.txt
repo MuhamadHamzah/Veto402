@@ -1,0 +1,153 @@
+# Neighbours in `topics.txt` that are still different purchases: whoever allows the first topic has not
+# allowed the others.
+weather: agriculture energy
+air_quality: weather climate energy
+climate: energy
+disasters: gov_data
+stocks: trading_signals crypto_prices forex
+forex: stocks crypto_prices trading_signals commodities
+crypto_prices: trading_signals onchain defi nft stocks forex crypto_news gas_prices buzz token_safety wallet_check
+crypto_news: crypto_prices trading_signals buzz
+onchain: trading_signals crypto_prices defi
+defi: trading_signals crypto_news
+gas_prices: crypto_prices onchain
+trading_signals: company_data crypto_news economics
+finance_news: trading_signals stocks crypto_prices
+economics: real_estate funds jobs
+company_data: jobs leads domains
+sec_filings: stocks finance_news funds
+leads: jobs social_media
+identity_check: people_search
+sanctions: company_data seller_checks
+token_safety: crypto_prices onchain
+contract_check: crypto_prices onchain
+wallet_check: crypto_prices
+tech_news: developer_docs research_papers
+news: research_papers web_search
+legislation: legal_records gov_data
+sports: betting esports tickets
+sports_stats: betting esports
+sports_news: betting
+betting: sports_news lottery casino
+prediction: trading_signals politics
+games: casino toys
+esports: casino
+movies: tickets books
+tv: video_gen
+video_stream: video_gen
+music: podcasts tickets
+podcasts: music audio_gen
+books: research_papers education
+research_papers: books patents education
+patents: research_papers legal_records
+language_learning: translation
+translation: language_learning dictionary
+education: toys
+kids: games
+recipes: groceries restaurants
+restaurants: groceries recipes
+food_delivery: recipes
+groceries: recipes restaurants
+wine: groceries cocktails
+fitness: food_info sports
+pharmacy: fitness
+images: memes image_edit
+image_gen: image_edit video_gen
+image_edit: images image_gen
+video_gen: video_stream video_edit
+video_edit: video_gen
+audio_gen: music podcasts transcription
+transcription: audio_gen music summarize
+ocr: e_sign image_edit
+e_sign: ocr summarize
+summarize: contracts transcription
+email_check: email_send leads
+email_send: email_check sms leads
+sms: email_send
+esim: vpn phone_numbers
+vpn: esim
+mobile_topup: gift_cards
+social_media: followers dating
+seo: domains
+hosting: domains
+domains: hosting security_threats
+storage: compute
+compute: storage
+ip_lookup: proxies vpn
+scraping: screenshots ecommerce_data
+coding_help: code_security package_data
+code_security: coding_help
+llm: embeddings image_gen
+llm_prices: llm compute
+parking: ev_charging traffic
+ev_charging: fuel parking
+fuel: ev_charging energy
+energy: fuel
+commodities: stocks agriculture
+agriculture: weather plants
+space: satellite
+flights: hotels trains vacation_rentals visas
+hotels: flights trains tickets
+trains: flights
+plane_tracking: flights hotels
+ships: plane_tracking
+vacation_rentals: real_estate flights
+visas: flights hotels
+real_estate: vacation_rentals economics
+airport_info: flights travel
+jobs: leads company_data
+vehicles: insurance fuel
+vehicle_recalls: insurance
+insurance: vehicles travel
+sensors: weather
+tickets: movies music sports_news
+nft: crypto_prices onchain
+plants: agriculture
+product_recalls: product_shopping reviews
+gift_cards: product_shopping
+random_numbers: lottery games
+country_risk: travel visas
+presentations: design
+letters_fax: email_send package_tracking
+package_tracking: ships
+tariffs: ships logistics
+logos: images
+github_stats: developer_docs coding_help
+crypto_prices: trading_signals crypto_news
+crypto_news: trading_signals token_safety
+stocks: trading_signals company_data finance_news
+trading_signals: crypto_prices stocks
+llm: transcription translation audio_gen coding_help web_search
+image_gen: llm audio_gen images
+translation: llm transcription sms
+sms: translation llm phone_numbers
+audio_gen: llm translation
+books: movies music
+flights: taxis car_rental
+hotels: coworking furniture
+taxis: car_rental parking
+car_rental: car_parts car_repair taxis
+flowers: garden plants
+photographers: images image_gen image_edit
+printing: design letters_fax
+proofreading: translation letters_writing
+letters_writing: translation proofreading
+databases: storage datasets
+webhooks: email_send
+scheduling: calendar
+payroll: jobs
+data_labels: datasets
+human_tasks: llm
+instruments: music
+music: instruments
+toys: games
+pharmacy: cosmetics
+cosmetics: pharmacy
+clothing: laundry
+electronics: appliances
+furniture: real_estate
+weather: ski_reports water_quality
+solar: energy
+legal_advice: legal_records contracts
+tax_help: legislation
+coffee_tea: groceries

@@ -34,16 +34,30 @@ export function describeRefusal(code: number): string {
   return `${error?.[0] ?? 'Refused'} (#${code})`;
 }
 
-/** Steals with every key that the agent's machine has. `payer` pays the network fee. */
-export async function stealFrom(account: PayingAccount, payer?: Keypair) {
-  const thief = Keypair.random().publicKey();
-  const { txHash, errorCode } = await submitAccountTheft(account, thief, THEFT_AMOUNT, payer);
+async function take(
+  account: PayingAccount,
+  payTo: string,
+  amount: string,
+  payer?: Keypair,
+  opts?: { agentKeyOnly: boolean }
+) {
+  const { txHash, errorCode } = await submitAccountTheft(account, payTo, amount, payer, opts);
   return {
-    payTo: thief,
-    amount: THEFT_AMOUNT,
+    payTo,
+    amount,
     explorerUrl: explorerTxUrl(txHash),
     ...(errorCode && { refusal: describeRefusal(errorCode) }),
   };
+}
+
+/** Steals with every key that the agent's machine has. `payer` pays the network fee. */
+export function stealFrom(account: PayingAccount, payer?: Keypair) {
+  return take(account, Keypair.random().publicKey(), THEFT_AMOUNT, payer);
+}
+
+/** Pays without asking the AI guard. */
+export function payWithAgentKey(account: PayingAccount, payTo: string, amount: string) {
+  return take(account, payTo, amount, undefined, { agentKeyOnly: true });
 }
 
 /**

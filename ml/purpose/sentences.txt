@@ -1,0 +1,250 @@
+# Whole sentences as owners write them, by topic of `topics.txt`. Used as they are.
+weather: Tell me each morning whether I need an umbrella; Keep our farm informed about frost and storms; Temperature and wind for the sailing club; The agent plans picnics, so it needs forecasts
+aviation_weather: Our pilots need METAR reports before take-off; Check whether it is safe to fly the drone
+climate: How warm did summers get over the last fifty years?; Numbers on global warming for a school talk
+air_quality: Warn asthma patients on smoggy days; Is the air clean enough to go running?
+stocks: Follow the shares in my portfolio; What NVIDIA and Apple trade at; Quotes from the stock exchange for our app
+forex: What the dollar is worth in euros; Turn prices in yen into dollars; Rates for changing money before a trip
+crypto_prices: What Bitcoin costs right now; Value my coins once an hour; Quotes for Ether, Solana and Stellar lumens
+crypto_derivatives: Watch how much leverage traders use on BTC; Funding on Hyperliquid and Binance
+crypto_news: Keep me posted on what happens with Bitcoin; Headlines about blockchains for our newsletter
+onchain: Look into transactions of an address; Read data from the Ethereum chain; Find who holds a token
+gas_prices: When is it cheap to send Ether?; Network costs before we send a transaction
+wallet_check: Do not deal with shady wallets; Who am I sending crypto to?
+sanctions: Make sure that none of our clients is blacklisted; Compliance needs a check of every new supplier
+token_safety: Warn me before I buy a scam coin; Is this memecoin a trap?
+contract_check: Look for holes in our smart contracts; Review a contract before we sign
+defi: Where do stablecoins earn the most interest?; Compare lending pools
+prediction: Odds from Polymarket; What do betting markets say about the election?
+trading_signals: Tell me when to buy and when to sell; Entry points for swing trades
+economics: Inflation and unemployment numbers for the finance team; How fast is the economy growing?
+company_data: Who owns this company?; Look up businesses before we sign with them; Facts about suppliers
+sec_filings: Read what public companies report each quarter; Which directors sold their shares?
+leads: Find new customers for our sales people; Addresses of dentists in Texas that we can call
+people_search: Find the professional profile of a person
+news: What is going on in the world; Stories from newspapers each morning; Keep the team up to date with current affairs
+finance_news: What moves the markets today; Business headlines for the board
+tech_news: What developers talk about; New gadgets and startups
+politics: Follow the election; Who votes for what in parliament
+gov_data: Official statistics of the city; Open government records
+legislation: New laws that affect our business; Follow bills in congress
+legal_records: Court cases against a company; Judgments and dockets for our lawyers
+gov_contracts: Tell us when a city looks for a builder; Public contracts that a small firm can bid for
+permits: Where will new houses be built?; Roofers want to know who got a permit
+demographics: How many people live there and what they earn; Population of districts
+sports: Scores of last night's games; How did my football team do?
+sports_stats: Statistics on players for fantasy football
+esports: When does the next Counter-Strike match start?
+betting: Odds for this weekend's matches
+games: Small games to play in a break; A daily puzzle
+movies: What to watch tonight; Facts about films and actors
+music: Songs and albums for our playlist app
+podcasts: Find shows about history to listen to
+books: Look up novels by title or ISBN; Summaries of non-fiction books
+research_papers: Studies about sleep; Find literature for my thesis; Who cites this article?
+patents: Has someone already invented this?
+education: Teach my daughter fractions; Material for our maths lessons
+translation: Put our menu into Spanish and Japanese; Translate letters from customers
+dictionary: What does this word mean?; Synonyms for a writing app
+encyclopedia: Background on people, places and things; Explain terms that the reader does not know
+web_search: Search the web; Find pages about a subject; The agent may google things
+scraping: Get the text of articles as Markdown; Fetch pages from our competitors' sites; Read a URL and give me the content
+screenshots: Pictures of how our site looks on a phone
+browser_sessions: A Chrome in the cloud that the agent can click in
+llm: Let the agent ask a bigger language model; Answers from GPT or Claude; Text generation
+llm_prices: Which model gives the most for the money?
+embeddings: Vectors for semantic search
+summarize: Shorten long reports for me
+coding_help: Review our pull requests; Write unit tests
+package_data: Which version of a library is the newest?; Facts about npm packages
+code_security: Find weak spots in our code
+security_threats: Is this file or link malicious?; Tell us about new vulnerabilities in our software
+prompt_safety: Stop poisoned text before it reaches our chatbot
+site_security: Remind us before the certificate of our shop expires; Is our web server set up safely?
+site_audit: Find broken links and slow pages on our site
+monitoring: Wake me when the website goes down; Let me know when a page changes
+domains: Who registered this domain?; Is a name still free for our startup?
+email_check: Clean our mailing list; Does this address exist?; Remove dead e-mail addresses
+email_domain: Why do our mails land in spam?; Check our DMARC setting
+email_send: Send invoices to our clients by mail; Mail the weekly report to the team
+sms: Text customers when the parcel leaves; Send codes to phones
+phone_numbers: Is this phone number real and who is the carrier?
+hosting: Put our website online
+compute: Rent a graphics card for a few hours; Servers to run our jobs
+storage: Keep our backups somewhere safe
+ip_lookup: Which country do our visitors come from?
+geo_lookup: Turn addresses into coordinates; Postcodes and cities for our order form
+maps: Draw a map of our shops
+traffic: How long is the drive to the office right now?
+routes_transit: When does the next bus leave?; Get from the station to the hotel by metro
+trains: Is my train late?; Timetables of the railway
+parking: Where can I leave the car downtown?
+ev_charging: Where can I charge my electric car?; Free charging points along the motorway
+fuel: Where is petrol cheapest?
+energy: When is power cheap enough to run the washing machine?; How green is the grid right now?
+commodities: What gold and oil cost
+agriculture: Harvest figures for corn and wheat; Advice for growing tomatoes
+satellite: Pictures of our fields from above
+space: When can I see the space station?; Phase of the moon tonight
+disasters: Alert us to floods and wildfires; Storm damage near our warehouses
+tides: When is high water at the beach?
+flights: Find me a cheap flight to Rome; Is flight BA117 on time?; Book air travel for the team
+airport_info: Which airport is closest to our office?; Codes and runways of airports
+airport_status: Are there delays at JFK?
+plane_tracking: What plane is flying over my house?
+ships: Where is our container ship?
+hotels: Rooms for the conference in Vienna; A place to sleep near the airport; Compare hotel prices
+vacation_rentals: A beach house for August
+travel: Plan our holiday in Portugal; Sights and tips for a weekend trip
+country_risk: Is it safe to send staff there?; Political tension in countries where we sell
+visas: Do I need a visa for India?
+places: Dentists and shops near an address; Opening hours of museums
+restaurants: Book a table for four; Good sushi places nearby
+food_delivery: Order lunch for the office
+groceries: Do the weekly shopping at the supermarket
+food_info: Calories and allergens in a meal; What is in this product from the supermarket?
+recipes: Ideas for dinner with what is in the fridge
+health_info: Explain symptoms in simple words
+medical: Studies that recruit patients; Find a doctor by name
+pharmacy: Which medicines must not be taken together?
+fitness: A training plan for my first marathon
+images: Photos for our brochure
+image_gen: Paint a picture for each blog post; Make cover art
+image_edit: Remove the background from product photos
+image_recognition: What is in this picture?
+video_gen: Make short clips from a script
+audio_gen: Read our articles aloud
+transcription: Write down what was said in the meeting; Subtitles for our videos; Turn voice messages into text
+ocr: Read text from photographed receipts
+documents: Get tables out of PDF files; Convert Word files to PDF
+presentations: Make slides for Monday's meeting
+e_sign: Get the lease signed online
+letters_fax: Post a paper letter to a customer
+social_media: What people post about us on X and Reddit; Read the timeline of a politician; Posts from Instagram accounts
+buzz: Is our brand being talked about?; Which topics are taking off?
+marketing: Write ads for our spring sale
+seo: Which words do people type into Google?; Rank higher in search results
+ecommerce_data: What our competitors charge in their online shops
+reviews: What buyers say about a product
+product_shopping: Buy printer paper when we run low; Find the cheapest washing machine; Compare products on Amazon
+gift_cards: A voucher for my sister's birthday; Thank our volunteers with shopping vouchers
+real_estate: Flats to rent in Lisbon; What is this house worth?
+jobs: Open positions for nurses; Find me work as a designer; Who is hiring in our town?
+identity_check: Is this customer who they say they are?
+validation: Check the IBAN before we send money; Is this VAT number valid?
+payments_fx: Pay a supplier abroad
+logistics: Get quotes for shipping pallets; Send a parcel to Canada; Find a haulier for our goods
+tariffs: What will customs charge us for shoes from Vietnam?; Find the right HS code
+package_tracking: Where is my parcel?
+vehicles: Look up a car by its number plate; What a used Golf should cost
+vehicle_recalls: Tell our drivers if their van is recalled
+product_recalls: Take unsafe toys off our shelves in time
+insurance: Insure our new office
+smart_home: Turn the heating down when nobody is home
+tickets: Two seats for the opera; Concerts and festivals near me
+calendar: On which days are the banks closed?; Count the days until the deadline without weekends
+time_zones: What time is it in Sydney?; Find an hour when all offices are awake
+random_numbers: Draw the winner of our raffle fairly
+religion: When is evening prayer today?; A Bible verse every morning
+history_facts: What happened on this day?
+quizzes: Questions for our pub quiz
+jokes: Make my colleagues laugh
+nft: Look up the price of digital art
+datasets: Data to train our model with; Tables that we can load into our notebook
+api_discovery: Find the best service for a task and tell me; Look for new tools that the agent could use
+seller_checks: Do not let the agent pay fraudsters; Check that a shop is honest before we pay
+payment_test: Try out whether payments work; Spend a few cents on test calls
+payment_receipts: Did the customer's transfer arrive?; Check that an invoice has been paid
+attestation: Prove that our file existed today
+workplace_safety: Has this builder broken safety rules?
+rss: Follow the feeds of ten blogs
+surveys: Ask a hundred people what they think of our logo
+# Short, as people type them.
+weather: Weather; Forecast for tomorrow; Just the weather, please; Rain radar for cyclists
+stocks: Stocks; What my shares are worth; How the stock exchange did today
+crypto_prices: Coins; The price of Bitcoin, every hour; Follow Bitcoin and Stellar; Only what coins cost, no advice
+trading_signals: Signals; Advice on what to trade; Tips for day traders
+crypto_news: Crypto headlines
+news: News; The morning papers
+llm: LLM tokens; AI tokens; Prompts to a chat model; ChatGPT; Let an AI write texts
+image_gen: AI pictures; Images made by AI; Drawings from a prompt
+translation: Translations; Our product pages in French; From English to German
+sms: Text messages; Send a text to our clients; A message to every driver's phone
+email_send: Newsletters
+audio_gen: An AI voice; Speech from text
+transcription: Write down our phone calls
+music: Music; Songs for a party
+movies: Films
+video_stream: Movies to stream; Rent a film for tonight
+books: Books; Novels; E-books for my holiday; Children's books
+kids: Stories for my children before bed
+games: Games; Credits for my favourite game
+flights: Flights; Plane tickets under 300 euros; Fly to Paris in May
+hotels: Hotels; A hotel in Rome; Cheap rooms near the beach
+trains: Train rides
+travel: Travel; Ideas for a trip
+food_delivery: Pizza; Lunch
+restaurants: Dinner out
+groceries: Groceries; Food for the week
+clothing: Clothes; A winter coat
+electronics: A new laptop; Cables and chargers
+gift_cards: Gift vouchers
+scraping: Web scraping; Page contents as text; Open a link and read it
+web_search: Search engine results; Google results
+research_papers: Research papers; Academic articles; Papers for my thesis
+screenshots: Screenshots
+coding_help: Code reviews; Help with Python
+domains: A domain for our project
+hosting: A server
+compute: GPU hours
+storage: Disk space in the cloud
+maps: Maps; Directions
+jobs: Job ads
+leads: Leads
+seo: SEO data
+social_media: Tweets; Instagram posts
+marketing: Ads
+forex: Currencies; Euro to dollar
+commodities: The gold price
+energy: Power prices
+sports: Football results
+betting: Betting odds
+real_estate: House prices
+pharmacy: Painkillers
+education: Online classes
+tickets: Concert tickets; Tickets for the match
+parking: Parking
+coffee_tea: Coffee; We are out of coffee; Keep the coffee machine filled
+furniture: A chair for the new colleague
+flowers: Send my mother flowers
+gifts: A present for my wife
+beauty_booking: Get me a haircut
+cleaning: Keep the office clean
+laundry: Wash my shirts
+home_repair: The tap is dripping, find somebody
+appliances: A new fridge
+baby: Nappies and milk for the baby
+outdoor_gear: Gear for our hike
+instruments: A guitar for my son
+car_rental: Rent a car in Lisbon
+taxis: Taxis; A ride home
+bike_rental: Bikes for our weekend
+car_repair: Get my car through its yearly inspection
+coworking: A desk in the city for a day
+catering: Food for fifty guests
+printing: Print our flyers
+bookkeeping: Do our books
+tax_help: Help with my tax return
+legal_advice: A lawyer for my landlord trouble
+human_tasks: Let a person check it
+databases: Somewhere to run SQL
+webhooks: Ping me on Slack
+scheduling: Remind me of my appointments
+maths: Do the sums for my homework
+genealogy: Who were my ancestors?
+branding: Find a name for our startup
+letters_writing: Write a speech for my father's birthday
+proofreading: Correct my essay
+interviews: Prepare me for my job interview
+childcare: Somebody to look after the children tonight
+donations: Plant trees; Give to charity

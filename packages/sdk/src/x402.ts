@@ -11,6 +11,7 @@ import { requestCoSignature } from './guard-service.js';
 import type { MldsaSigner } from './mldsa.js';
 import type { GuardedCoSigner, PayingAccount, PaymentOptions } from './payment.js';
 import {
+  PurposeError,
   prepareAccountPayment,
   readAgentAccess,
   ruleAllows,
@@ -610,7 +611,7 @@ export class VetoX402Client {
         `${account.contractId} is on Stellar Testnet and cannot pay on ${accept.network}`
       );
     }
-    const coSign: GuardedCoSigner = async (digest, terms) => {
+    const coSign: GuardedCoSigner = async (digest, terms, purpose) => {
       if (account.remoteGuard) {
         const { vault, nonce, signatureExpirationLedger, contextRuleId, accountVersion } = terms!;
         return requestCoSignature(account.remoteGuard, {
@@ -628,7 +629,9 @@ export class VetoX402Client {
         payload,
         txDigest: digest,
         signer: account.riskSigner,
+        purpose,
       });
+      if (res.label === 'OFF_PURPOSE') throw new PurposeError(purpose!);
       return res.sigData ?? null;
     };
     const opts: PaymentOptions = {
@@ -647,7 +650,12 @@ export class VetoX402Client {
     return withVaultLock(account.contractId, async () => {
       const prepared = await prepare().catch((err: unknown) => {
         if (err instanceof TestnetError) {
-          err.payment = { payTo: accept.payTo, asset: accept.asset, amount: accept.amount };
+          err.payment = {
+            payTo: accept.payTo,
+            asset: accept.asset,
+            amount: accept.amount,
+            item: payload.resource?.description,
+          };
         }
         throw err;
       });
