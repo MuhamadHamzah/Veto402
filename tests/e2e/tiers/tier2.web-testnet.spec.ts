@@ -413,6 +413,59 @@ test.describe('Tier 2 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     expect(pageErrors).toEqual([]);
   });
 
+  test('[T2-F13-06] Every page fits a phone, and one line runs from the machine through the cards below it @tier2', async ({
+    browser,
+  }) => {
+    // The wallet page moves itself from the IP address to this name.
+    const baseURL = getEnvConfig().webUrl.replace('127.0.0.1', 'localhost');
+    const phone = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
+    const context = await browser.newContext({ ...phone, baseURL });
+    const open = async (path: string) => {
+      const page = await context.newPage();
+      await page.goto(path, { waitUntil: 'load' });
+      const width = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(width, `width of ${path}`).toBeLessThanOrEqual(phone.viewport.width);
+      return page;
+    };
+    const [page] = await Promise.all(['/', '/attack', '/wallet', '/owner', '/app'].map(open));
+
+    const machine = page!.getByRole('img', { name: /^3D Veto402/ });
+    const cards = ['Payment request', 'Decision', 'AI gate', 'Payment rail', 'Vault'].map((name) =>
+      page!.locator('.veto-panel', { has: page!.getByRole('heading', { name, exact: true }) }).first()
+    );
+    for (const [i, card] of cards.entries()) {
+      const above = await (cards[i - 1] ?? machine).boundingBox();
+      const line = await card.locator('> [aria-hidden]').first().boundingBox();
+      const box = await card.boundingBox();
+      // The machine floats up to 7 px, so the line has to begin well inside its picture.
+      expect(line!.y).toBeLessThanOrEqual(above!.y + above!.height - (i === 0 ? 10 : 0));
+      expect(line!.y + line!.height).toBeGreaterThanOrEqual(box!.y);
+    }
+    await context.close();
+  });
+
+  test('[T2-F13-07] Links to a section scroll to it and the logo to the top, while the address stays that of the page @tier2', async ({
+    page,
+  }) => {
+    const env = getEnvConfig();
+    const expectAt = async (section: string, path: string) => {
+      await expect
+        .poll(() => page.locator(section).evaluate((el) => Math.round(el.getBoundingClientRect().top)))
+        .toBeLessThan(160);
+      await expect.poll(() => page.url()).toBe(`${env.webUrl}${path}`);
+    };
+    await page.goto(`${env.webUrl}/`, { waitUntil: 'load' });
+    const menu = page.getByRole('navigation', { name: 'Sections' });
+    await menu.getByRole('link', { name: 'Proofs' }).click();
+    await expectAt('#proofs', '/');
+    await page.getByRole('link', { name: 'Add the rule' }).click();
+    await expectAt('#add-rule', '/attack');
+    await menu.getByRole('link', { name: 'Protocol' }).click();
+    await expectAt('#primitives', '/');
+    await page.getByRole('banner').getByRole('link', { name: 'Veto402' }).click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test('[T2-F15-01] README.md contains zero TODO, TBD, 0x0000, or placeholder Contract IDs/TX hashes @tier2', () => {
     const env = getEnvConfig();
     const readme = readFileSync(requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot), 'utf8');

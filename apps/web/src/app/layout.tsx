@@ -44,7 +44,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${archivo.variable} ${jetbrainsMono.variable} dark`}>
+    <html
+      lang="en"
+      className={`${inter.variable} ${archivo.variable} ${jetbrainsMono.variable} dark`}
+      data-scroll-behavior="smooth" // Next.js then opens another page at its top at once
+    >
       <body className="min-h-screen antialiased">
         {children}
       </body>

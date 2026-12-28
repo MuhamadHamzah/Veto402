@@ -27,8 +27,8 @@ export function VaultHeader({ vault, onSelectVault }: VaultHeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-2xl">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-6">
+    <header className="border-b border-line bg-canvas/85 backdrop-blur-2xl sm:sticky sm:top-0 sm:z-30">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-x-2 gap-y-3 px-4 py-3 sm:gap-3 lg:px-6">
         <Link
           href="/"
           className="flex items-center gap-2.5 min-w-0 rounded-[4px] py-1"
@@ -59,8 +59,8 @@ export function VaultHeader({ vault, onSelectVault }: VaultHeaderProps) {
           </div>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-[4px] border border-line bg-panel px-3 py-1.5">
+        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 rounded-[4px] border border-line bg-panel px-3 py-1.5 max-sm:order-1 max-sm:grow max-sm:basis-60">
             <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-muted">
               Vault
             </span>
@@ -69,7 +69,7 @@ export function VaultHeader({ vault, onSelectVault }: VaultHeaderProps) {
               aria-label="Active Veto402 Vault Switcher"
               value={vault.contractId}
               onChange={(e) => onSelectVault(e.target.value)}
-              className="max-w-[160px] sm:max-w-[240px] truncate bg-transparent font-mono text-xs tabular-nums text-white focus:outline-none"
+              className="min-w-0 flex-1 truncate bg-transparent font-mono text-xs tabular-nums text-white focus:outline-none sm:max-w-[240px]"
             >
               {vault.vaults.map((v) => (
                 <option
@@ -89,7 +89,7 @@ export function VaultHeader({ vault, onSelectVault }: VaultHeaderProps) {
             data-copied={copied ? 'true' : 'false'}
             aria-label={copied ? 'Copied vault address' : 'Copy vault address'}
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-[4px] border border-line bg-panel px-3 py-1.5 font-mono text-[11px] text-[rgba(235,235,245,0.72)] transition-colors hover:bg-[#2c2c2e] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-line bg-panel px-3 py-1.5 font-mono text-[11px] text-[rgba(235,235,245,0.72)] transition-colors hover:bg-[#2c2c2e] hover:text-white max-sm:order-1"
           >
             {copied ? (
               <>
@@ -99,7 +99,9 @@ export function VaultHeader({ vault, onSelectVault }: VaultHeaderProps) {
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" />
-                <span>Copy address</span>
+                <span>
+                  Copy<span className="max-sm:hidden"> address</span>
+                </span>
               </>
             )}
           </button>

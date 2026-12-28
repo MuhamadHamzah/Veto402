@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { ArrowRight } from '@phosphor-icons/react/dist/ssr';
+import { HomeLink } from './LandingMotion';
 
 export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden border-t border-line pt-16 sm:pt-20">
       <div className="relative mx-auto max-w-[1240px] px-4 sm:px-6">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-12 md:gap-x-10">
           {/* Brand column */}
-          <div className="md:col-span-5">
-            <Link href="/" className="inline-flex items-center gap-3">
+          <div className="col-span-2 md:col-span-5">
+            <HomeLink className="inline-flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo-veto-clean.png"
@@ -23,7 +24,7 @@ export function SiteFooter() {
                   Payment firewall for AI agents
                 </div>
               </div>
-            </Link>
+            </HomeLink>
             <p className="mt-4 max-w-md text-[13px] leading-relaxed text-muted">
               Stellar Testnet and local zero-secret demonstration built for Protocol 28 &amp; 30
               evaluation. Aligns with SDF&apos;s official{' '}
@@ -97,7 +98,7 @@ export function SiteFooter() {
           </div>
 
           {/* Action */}
-          <div className="flex flex-col items-start md:col-span-3 md:items-end">
+          <div className="col-span-2 flex flex-col items-start md:col-span-3 md:items-end">
             <Link
               href="/wallet"
               className="veto-btn px-5 py-3 text-[13px]"

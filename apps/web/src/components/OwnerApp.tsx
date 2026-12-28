@@ -296,7 +296,7 @@ export function OwnerApp() {
             </Panel>
             <Panel title="2. Give your agent the public key">
               <p>Add this to your agent’s MCP configuration, then ask it to pay something.</p>
-              <pre className="overflow-x-auto rounded border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-silver">
+              <pre className="rounded border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap text-silver">
                 {config}
               </pre>
               <CopyButton text={config!}>Copy configuration</CopyButton>

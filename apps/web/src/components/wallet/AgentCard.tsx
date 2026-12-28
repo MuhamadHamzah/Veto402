@@ -77,7 +77,7 @@ export function AgentCard({
       )}
 
       {onPay && (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
           <button
             type="button"
             disabled={disabled}

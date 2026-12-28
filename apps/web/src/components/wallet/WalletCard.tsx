@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { formatAmount, formatXlm, shortAddress } from '@/lib/format';
 import { CopyButton, TxLink, inputClass, quietButton } from '../ui';
+import { WalletStar } from './WalletStar';
 import type { WalletView } from './useWallet';
 
 /** The money in the wallet, and what its owner can do with it. */
@@ -26,8 +27,9 @@ export function WalletCard({
 
   return (
     <section className="rounded-[6px] border border-line bg-panel p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[15px] font-semibold text-white">Your wallet</h2>
+      <div className="flex items-center gap-3">
+        <WalletStar address={wallet.contractId} className="h-9 w-9 shrink-0" />
+        <h2 className="flex-1 text-[15px] font-semibold text-white">Your wallet</h2>
         <span className="font-mono text-xs">
           <TxLink href={`https://stellar.expert/explorer/testnet/contract/${wallet.contractId}`}>
             {shortAddress(wallet.contractId)}
@@ -45,7 +47,7 @@ export function WalletCard({
         This is OpenZeppelin&apos;s smart account, unchanged, on Stellar Testnet. Your passkey is its
         only owner.
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <button
           type="button"
           className={quietButton}
@@ -64,7 +66,7 @@ export function WalletCard({
       </div>
       {sending && (
         <form
-          className="mt-4 grid grid-cols-[1fr_auto] items-end gap-3 border-t border-line pt-4 text-muted"
+          className="mt-4 space-y-3 border-t border-line pt-4 text-xs text-muted"
           onSubmit={async (event) => {
             event.preventDefault();
             if (!(await onSend({ payTo: payTo.trim(), amount, symbol }))) return;
@@ -73,7 +75,7 @@ export function WalletCard({
             setAmount('');
           }}
         >
-          <label className="col-span-2 block text-xs">
+          <label className="block">
             Send to
             <input
               required
@@ -83,26 +85,29 @@ export function WalletCard({
               onChange={(e) => setPayTo(e.target.value)}
             />
           </label>
-          <label className="block text-xs">
-            Amount
-            <input
-              required
-              inputMode="decimal"
-              className={inputClass}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </label>
-          <select
-            aria-label="Asset"
-            className={inputClass}
-            value={symbol}
-            onChange={(e) => setSymbol(e.target.value as 'XLM' | 'USDC')}
-          >
-            <option>XLM</option>
-            <option>USDC</option>
-          </select>
-          <button type="submit" disabled={disabled} className={`${quietButton} col-span-2`}>
+          <div>
+            <label htmlFor="send-amount">Amount</label>
+            <div className="flex gap-3">
+              <input
+                id="send-amount"
+                required
+                inputMode="decimal"
+                className={inputClass}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              <select
+                aria-label="Asset"
+                className={`${inputClass} max-w-20`}
+                value={symbol}
+                onChange={(e) => setSymbol(e.target.value as 'XLM' | 'USDC')}
+              >
+                <option>XLM</option>
+                <option>USDC</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" disabled={disabled} className={`${quietButton} w-full`}>
             Send with passkey
           </button>
         </form>

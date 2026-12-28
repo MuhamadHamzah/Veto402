@@ -25,12 +25,12 @@ The Veto402 E2E suite (`tests/e2e/`) is an **opaque-box, requirement-driven veri
 | **Tier 1 Subtotal** | `@tier1` | **86** | **All 14 features >= 5 Tier 1 tests each** |
 | `tests/e2e/tiers/tier2.contracts.spec.ts` | Tier 2 (`@tier2`) | **32** | `T2-F1` (5), `T2-F2` (5), `T2-F3` (5), `T2-F4` (5), `T2-F5` (5), `T2-F6` (7) |
 | `tests/e2e/tiers/tier2.ai-sdk-mcp.spec.ts` | Tier 2 (`@tier2`) | **25** | `T2-F7` (5), `T2-F8` (5), `T2-F9` (5), `T2-F10` (5), `T2-F11` (5) |
-| `tests/e2e/tiers/tier2.web-testnet.spec.ts` | Tier 2 (`@tier2`) | **25** | `T2-F12` (5), `T2-F13` (5), `T2-F15` (5), `T2-F17` (10) |
-| **Tier 2 Subtotal** | `@tier2` | **82** | **All 14 features >= 5 Tier 2 tests each** |
+| `tests/e2e/tiers/tier2.web-testnet.spec.ts` | Tier 2 (`@tier2`) | **27** | `T2-F12` (5), `T2-F13` (7), `T2-F15` (5), `T2-F17` (10) |
+| **Tier 2 Subtotal** | `@tier2` | **84** | **All 14 features >= 5 Tier 2 tests each** |
 | `tests/e2e/tiers/tier3.pairwise.spec.ts` | Tier 3 (`@tier3`) | **18** | `T3-P01` .. `T3-P18` (2-way pairwise combinations) |
 | `tests/e2e/tiers/tier4.scenarios.spec.ts` | Tier 4 (`@tier4`) | **12** | `T4-S1` .. `T4-S12` (realistic end-to-end scenarios) |
-| **Total Playwright Specs** | `@tier1`–`@tier4` | **198** | Across 8 `.spec.ts` files |
-| **Grand Total E2E Suite** | **Smoke + T1–T4** | **204** | **6 Vitest + 198 Playwright** |
+| **Total Playwright Specs** | `@tier1`–`@tier4` | **200** | Across 8 `.spec.ts` files |
+| **Grand Total E2E Suite** | **Smoke + T1–T4** | **206** | **6 Vitest + 200 Playwright** |
 
 ---
 
@@ -49,7 +49,7 @@ Every feature in `PROJECT.md` satisfies the minimum coverage thresholds (`>= 5` 
 | 7 | `@veto402/sdk` TypeScript SDK | R2, AC | `F8` (`T*-F8-01..05`), `F9` (`T*-F9-01..05`), `F10` (`T*-F10-01..05`), `T1-F11-05`, `T3-P01..P03,P05..P08,P11,P17`, `T4-S8` | 16 | 15 | 9 | 1 | 0 | **PASS** (16 T1, 15 T2, 9 T3, 1 T4) |
 | 8 | `veto402-mcp` MCP Server | R2, AC | `F11` (`T*-F11-01..05`), `T3-P09`, `T4-S7` | 5 | 5 | 1 | 1 | 0 | **PASS** (5 T1, 5 T2, 1 T3, 1 T4) |
 | 9 | Built-in `x402` V2 & `MPP` API Endpoints (`/api/vault/*` + CORS + Vitest) | R3, AC | `F12` (`T1-F12-01..06`, `T2-F12-01..05`), `T3-P07..P10`, `T4-S1,S2,S7,S8` | 6 | 5 | 4 | 4 | 1 | **PASS** (6 T1, 5 T2, 4 T3, 4 T4) |
-| 10 | Enterprise Control Plane UI (`apps/web`, 67 `TEST_IDS`) | R4, AC | `F13` (`T1-F13-01..06`, `T2-F13-01..05`), `T3-P10,P12,P18`, `T4-S1..S6,S8` | 6 | 5 | 3 | 7 | 1 | **PASS** (6 T1, 5 T2, 3 T3, 7 T4) |
+| 10 | Enterprise Control Plane UI (`apps/web`, 67 `TEST_IDS`) | R4, AC | `F13` (`T1-F13-01..06`, `T2-F13-01..07`), `T3-P10,P12,P18`, `T4-S1..S6,S8` | 6 | 7 | 3 | 7 | 1 | **PASS** (6 T1, 7 T2, 3 T3, 7 T4) |
 | 11 | 1-Command Zero-Secret Local Startup (`scripts/start-local.mjs`) | R5, AC | `T1-F17-03,04,06,07,08` (+ `T1-F1-05`), `T2-F17-01,03,06,07,08` (+ `T2-F1-05`), `T3-P14`, `T4-S8` | 5 (+1) | 5 (+1) | 1 | 1 | 1 | **PASS** (5 T1, 5 T2, 1 T3, 1 T4) |
 | 12 | Live Stellar Testnet Deployment & Proofs | R5, AC | `F15` (`T*-F15-01..05`), `T3-P13,P15`, `T4-S1,S5,S6` | 5 | 5 | 2 | 3 | 0 | **PASS** (5 T1, 5 T2, 2 T3, 3 T4) |
 | 13 | Open-Source Docs (`README.md`, `AGENTS.md`) | R5, AC | `T1-F17-01,02,05,09,10`, `T2-F17-02,04,05,09,10`, `T3-P14,P15`, `T4-S8` | 5 | 5 | 2 | 1 | 0 | **PASS** (5 T1, 5 T2, 2 T3, 1 T4) |
@@ -190,7 +190,7 @@ To ensure seamless alignment when M3 (`packages/sdk`) and M4 (`apps/web`) are bu
 
 ## 9. Milestone Execution Gate Matrix
 
-- **Pre-M1–M5 (E2E Track Readiness)**: `pnpm --dir tests/e2e typecheck`, `pnpm --dir tests/e2e test:smoke` (6/6), and `node tests/e2e/run-e2e.mjs --list --json` (198 Playwright specs) MUST pass.
+- **Pre-M1–M5 (E2E Track Readiness)**: `pnpm --dir tests/e2e typecheck`, `pnpm --dir tests/e2e test:smoke` (6/6), and `node tests/e2e/run-e2e.mjs --list --json` (200 Playwright specs) MUST pass.
 - **M6 Phase 1 (Full E2E Execution)**:
   - Requires M1 (`contracts/` Wasm + WSL `cargo test`), M2 (`ml/artifacts/vetoguard_int8.onnx` + `parity_vectors.json`), M3 (`packages/sdk`, `packages/mcp`), M4 (`apps/web`, `scripts/start-local.mjs`), and M5 (`README.md`, `AGENTS.md`, Testnet proofs).
   - Run sequentially: Tier 1 -> Tier 2 -> Tier 3 -> Tier 4 (`--start-server --live-testnet`).

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Fingerprint, LoaderCircle, ShieldCheck, X } from 'lucide-react';
+import { Check, LoaderCircle, ShieldCheck, X } from 'lucide-react';
 import type {
   AccountRule,
   AgentAccess,
@@ -15,23 +15,9 @@ import { AddAgent } from './AddAgent';
 import { AgentCard } from './AgentCard';
 import { ApprovalRequest, isIntact, readAgentRequest, type AgentRequest } from './ApprovalRequest';
 import { WalletCard } from './WalletCard';
+import { WalletStart } from './WalletStart';
 import { useDemoAgent } from './useDemoAgent';
 import { useWallet, type WalletEvent } from './useWallet';
-
-const STEPS = [
-  {
-    title: 'Your passkey is the only key',
-    text: 'The wallet is OpenZeppelin’s smart account, unchanged. There is no seed phrase, and we never get a key to it.',
-  },
-  {
-    title: 'You set the allowance',
-    text: 'Which shops, how much per payment and how much per day. The contract checks it, not the agent.',
-  },
-  {
-    title: 'Your agent pays',
-    text: 'Ours, Claude, Cursor or any other MCP client. If someone tricks it, the wallet refuses.',
-  },
-];
 
 const PASSKEY_LABEL = 'Confirm with your passkey. After that it takes about 10 seconds.';
 const PAY_LABEL = {
@@ -39,26 +25,28 @@ const PAY_LABEL = {
   steal: 'Sending the theft to Stellar Testnet. This takes 10 to 20 seconds.',
 };
 
-/** What is going on right now: progress, a problem, or what has just happened. */
+/** What is going on right now: progress, a problem, or, for a few seconds, what has just happened. */
 function Status({
   busy,
   error,
   notice,
   onDismiss,
 }: {
-  busy: string;
+  busy?: string;
   error: string;
   notice?: WalletEvent;
   onDismiss: () => void;
 }) {
   if (!busy && !error && !notice) return null;
+  const leavesByItself = !busy && !error;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4">
       <div
         role={error ? 'alert' : 'status'}
+        onAnimationEnd={leavesByItself ? onDismiss : undefined}
         className={`pointer-events-auto flex max-w-[620px] items-start gap-3 rounded-[6px] border bg-[#111513] px-4 py-3 text-[13px] leading-relaxed text-silver shadow-[0_12px_40px_rgba(0,0,0,0.6)] ${
           error ? 'border-[#ff453a]/50' : 'border-[var(--line-strong)]'
-        }`}
+        } ${leavesByItself ? 'veto-passing-note' : ''}`}
       >
         {busy ? (
           <>
@@ -96,7 +84,9 @@ export function WalletApp() {
   useEffect(() => {
     const { location } = window;
     // Browsers do not allow passkeys on IP addresses, and the local server starts on one.
-    if (location.hostname === '127.0.0.1') location.hostname = 'localhost';
+    if (location.hostname === '127.0.0.1') {
+      location.replace(location.href.replace('127.0.0.1', 'localhost'));
+    }
     setRequest(readAgentRequest(new URLSearchParams(location.search)));
   }, []);
 
@@ -106,69 +96,19 @@ export function WalletApp() {
   };
 
   if (!sdk || !owner || !wallet) {
-    const canUsePasskeys = !sdk || typeof PublicKeyCredential !== 'undefined';
     return (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <section className="flex flex-col justify-center rounded-[6px] border border-line bg-panel p-6 text-[13px] leading-relaxed text-muted sm:p-8">
-          {request && (
-            <p className="mb-4 rounded border border-[#ff9f0a]/50 bg-[#ff9f0a]/[0.06] p-3">
-              An agent asks for permission to pay from your wallet{' '}
-              <span className="font-mono text-xs text-silver">{shortAddress(request.wallet)}</span>.
-              Open the wallet to answer.
-            </p>
-          )}
-          <Fingerprint
-            strokeWidth={1.2}
-            className={`mx-auto h-16 w-16 text-emerald ${busy ? 'animate-pulse' : ''}`}
-          />
-          {busy ? (
-            <p role="status" className="mt-6 text-center text-sm text-silver">
-              {busy}
-            </p>
-          ) : (
-            <>
-              {known && (
-                <p className="mt-6">Your passkey is ready, but we could not open its wallet yet.</p>
-              )}
-              <button
-                type="button"
-                data-testid="wallet-create"
-                disabled={!sdk}
-                onClick={() => void create()}
-                className="veto-btn mt-6 w-full px-5 py-4 text-sm disabled:opacity-60"
-              >
-                {known ? 'Try again' : 'Create wallet with passkey'}
-              </button>
-              <button
-                type="button"
-                data-testid="wallet-open"
-                disabled={!sdk}
-                onClick={() => void open()}
-                className={`${quietButton} mt-3 w-full py-3 text-[13px]`}
-              >
-                I have one, open it with my passkey
-              </button>
-              <p className="mt-5 text-xs">
-                {canUsePasskeys
-                  ? 'On Stellar Testnet, with free test money. You confirm with your fingerprint, face or device PIN.'
-                  : 'This browser has no passkeys. Open this page in Chrome, Safari, Edge or Firefox on a device with a screen lock.'}
-              </p>
-            </>
-          )}
-        </section>
-        <ol className="grid gap-px overflow-hidden rounded-[6px] border border-line bg-line">
-          {STEPS.map(({ title, text }, i) => (
-            <li key={title} className="flex gap-4 bg-panel p-5">
-              <span className="veto-display text-2xl leading-none text-emerald">{i + 1}</span>
-              <div>
-                <div className="text-[15px] font-semibold text-white">{title}</div>
-                <p className="mt-1 text-[13px] leading-relaxed text-muted">{text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <Status busy="" error={error} notice={notice} onDismiss={dismiss} />
-      </div>
+      <>
+        <WalletStart
+          ready={Boolean(sdk)}
+          known={known}
+          address={owner?.contractId}
+          activity={busy}
+          askedFor={request?.wallet}
+          onCreate={() => void create()}
+          onOpen={() => void open()}
+        />
+        <Status error={error} notice={notice} onDismiss={dismiss} />
+      </>
     );
   }
 
@@ -206,7 +146,7 @@ export function WalletApp() {
     );
 
   const payWithDemo = (rule: AccountRule, step: 'buy' | 'steal') =>
-    attempt(PAY_LABEL[step], async () => {
+    attempt({ text: PAY_LABEL[step] }, async () => {
       const payment = await demo.pay(step);
       await refresh().catch(() => undefined); // The agent has paid, even if it cannot be shown.
       const amount = formatXlm(payment.amount);
@@ -251,7 +191,8 @@ export function WalletApp() {
         }
       />
 
-      <div className="space-y-4 lg:row-span-2">
+      {/* On phones, whoever comes with a request sees it first */}
+      <div className={`space-y-4 lg:row-span-2 ${request ? 'max-lg:order-first' : ''}`}>
         {isBroken && (
           <Panel title="This link has a mistake in it">
             <p>Your agent did not copy it correctly. Ask it to send the link again.</p>
@@ -353,7 +294,7 @@ export function WalletApp() {
           </ul>
         </Panel>
       )}
-      <Status busy={busy} error={error} notice={notice} onDismiss={dismiss} />
+      <Status busy={busy?.text} error={error} notice={notice} onDismiss={dismiss} />
     </div>
   );
 }

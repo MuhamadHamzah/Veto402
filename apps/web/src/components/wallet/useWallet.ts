@@ -21,6 +21,49 @@ export interface WalletEvent {
   refused?: boolean;
 }
 
+/** What is going on, in words for the visitor. */
+export interface Activity {
+  text: string;
+  hint?: string;
+  /** While a new wallet is made: how many of its steps are done. */
+  done?: number;
+  /** Whether the wallet's star takes the place of the fingerprint. */
+  star?: boolean;
+}
+
+/** What the visitor reads while their wallet is made. Each text appears when its step starts. */
+const NEW_WALLET = {
+  touch: {
+    text: 'One touch. No\u00a0seed\u00a0phrase.',
+    hint: 'Confirm with your fingerprint, face or device PIN.',
+    done: 0,
+  },
+  key: {
+    text: 'That touch is now your key',
+    hint: 'The wallet it opens is about 15 seconds away.',
+    done: 1,
+  },
+  ledger: {
+    text: 'Placing your wallet among the stars',
+    hint: 'Stellar is writing it into the ledger, where anyone can check it.',
+    done: 2,
+    star: true,
+  },
+  money: {
+    text: 'Slipping 10,000\u00a0XLM into its pocket',
+    hint: 'It is free test money, so be generous.',
+    done: 3,
+    star: true,
+  },
+} satisfies Record<string, Activity>;
+export const NEW_WALLET_STEPS = Object.keys(NEW_WALLET).length;
+
+const OPENING: Activity = {
+  text: 'Welcome back',
+  hint: 'Finding your wallet among the stars.',
+  star: true,
+};
+
 const OWNER_STORAGE = 'veto402:wallet';
 const EVENT_STORAGE = 'veto402:wallet-events';
 const MAX_EVENTS = 20;
@@ -44,7 +87,7 @@ export function useWallet() {
   const [events, setEvents] = useState<WalletEvent[]>([]);
   /** The latest event, until the visitor does something else. */
   const [notice, setNotice] = useState<WalletEvent>();
-  const [busy, setBusy] = useState('');
+  const [busy, setBusy] = useState<Activity>();
   const [error, setError] = useState('');
 
   const dismiss = () => {
@@ -52,9 +95,9 @@ export function useWallet() {
     setNotice(undefined);
   };
 
-  /** Runs one action. Shows `label` meanwhile, and the reason if it fails. */
-  const attempt = useCallback(async (label: string, work: () => Promise<void>) => {
-    setBusy(label);
+  /** Runs one action. Shows `activity` meanwhile, and the reason if it fails. */
+  const attempt = useCallback(async (activity: Activity | undefined, work: () => Promise<void>) => {
+    setBusy(activity);
     dismiss();
     try {
       await work();
@@ -64,7 +107,7 @@ export function useWallet() {
       setError(cancelled ? 'No passkey was used, so nothing has changed.' : reason(err));
       return false;
     } finally {
-      setBusy('');
+      setBusy(undefined);
     }
   }, []);
 
@@ -84,7 +127,7 @@ export function useWallet() {
   useEffect(() => {
     const saved = localStorage.getItem(OWNER_STORAGE);
     setKnown(Boolean(saved));
-    void attempt(saved ? 'Opening your wallet' : '', async () => {
+    void attempt(saved ? OPENING : undefined, async () => {
       const [account, passkey] = await Promise.all([
         import('@veto402/sdk/smart-account'),
         import('@veto402/sdk/passkey'),
@@ -114,17 +157,20 @@ export function useWallet() {
 
   /** Also finishes a wallet whose creation was interrupted after the passkey was made. */
   const create = () =>
-    attempt('Creating your wallet on Stellar Testnet. This takes 10 to 20 seconds.', async () => {
+    attempt(owner ? NEW_WALLET.key : NEW_WALLET.touch, async () => {
       const lib = sdk!;
       const now = new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
       const me = owner ?? (await lib.PasskeyOwner.register(`Veto402 wallet, ${now}`));
       remember(me);
+      setBusy(NEW_WALLET.key);
       const existing = await readWallet(lib, me.contractId);
       const deploy = async () => {
         if (existing) return;
         await lib.fundWithFriendbot(me.payer.publicKey());
+        setBusy(NEW_WALLET.ledger);
         const { txHash } = await lib.createSmartAccount(me, me.salt);
         record({ text: 'Created the wallet.', url: lib.explorerTxUrl(txHash) });
+        setBusy(NEW_WALLET.money);
       };
       const fill = async () => {
         if (!existing || existing.xlm === '0') await lib.fundWithFriendbot(me.contractId);
@@ -144,7 +190,7 @@ export function useWallet() {
   };
 
   const open = () =>
-    attempt('Opening your wallet', async () => {
+    attempt(OPENING, async () => {
       const found = await sdk!.PasskeyOwner.find();
       if (found.contractId !== owner?.contractId) close();
       remember(found);
@@ -153,7 +199,7 @@ export function useWallet() {
 
   /** A change that the owner confirms with their passkey. `done` describes it afterwards. */
   const change = (label: string, done: string, work: () => Promise<SubmittedTx>) =>
-    attempt(label, async () => {
+    attempt({ text: label }, async () => {
       const { txHash } = await work();
       await refresh().catch(() => undefined); // The change was made, even if it cannot be shown.
       record({ text: done, url: sdk!.explorerTxUrl(txHash) });

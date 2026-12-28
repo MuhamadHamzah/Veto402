@@ -65,7 +65,7 @@ export function AddAgent({
         <ol className="mt-4 list-decimal space-y-3 pl-4">
           <li>
             Add this to Claude, Cursor or another MCP client:
-            <pre className="my-2 overflow-x-auto rounded border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-silver">
+            <pre className="my-2 rounded border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap text-silver">
               {config}
             </pre>
             <CopyButton text={config}>Copy configuration</CopyButton>

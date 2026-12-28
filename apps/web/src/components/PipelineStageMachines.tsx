@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Wire } from './CircuitBridge';
 
 interface StageMachineSpec {
   id: string;
@@ -64,7 +65,7 @@ function MiniMachineSvg({
   return (
     <svg
       viewBox="0 0 180 120"
-      className="h-[104px] w-full overflow-visible"
+      className="-mx-[21px] h-[84px] w-[126px] overflow-visible sm:mx-0 sm:row-span-2 sm:h-[104px] sm:w-full"
       aria-hidden="true"
     >
       <defs>
@@ -255,20 +256,29 @@ export function PipelineStageMachines() {
             key={spec.id}
             href="#architecture-walkthrough"
             onMouseEnter={() => setActiveIdx(idx)}
-            className="veto-panel relative grid grid-cols-[112px_1fr] items-center gap-5 p-5 transition-colors duration-300 sm:grid-cols-[150px_1fr] lg:flex lg:flex-col lg:items-stretch lg:gap-4 lg:p-6"
+            className="veto-panel relative grid grid-cols-[84px_1fr] items-center gap-x-5 gap-y-3 p-5 transition-colors duration-300 sm:grid-cols-[150px_1fr] lg:flex lg:flex-col lg:items-stretch lg:gap-4 lg:p-6"
             style={{ borderColor: active ? `${spec.accent}80` : undefined }}
           >
+            {/* The first line comes from the decision card, on tablets at the right */}
+            <Wire
+              gap={idx ? '1rem' : '2rem'}
+              from={STAGE_MACHINES[idx - 1]?.accent}
+              color={spec.accent}
+              className={idx ? 'left-1/2' : 'left-1/2 md:left-[75.8%]'}
+            />
             <MiniMachineSvg spec={spec} active={active} />
             <div>
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="veto-display text-xl text-white">{spec.title}</h3>
-                <span className="text-xs font-medium" style={{ color: spec.accent }}>
+                <span className="shrink-0 text-xs font-medium" style={{ color: spec.accent }}>
                   {spec.layer}
                 </span>
               </div>
               <div className="mt-1 font-mono text-xs text-muted">{spec.tech}</div>
-              <p className="mt-3 text-sm leading-relaxed text-muted">{spec.subtitle}</p>
             </div>
+            <p className="col-span-2 text-sm leading-relaxed text-muted sm:col-span-1 lg:-mt-1">
+              {spec.subtitle}
+            </p>
           </a>
         );
       })}

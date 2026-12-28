@@ -15,7 +15,7 @@ export function PolicyPipelineStrip({
   onInspectLatest,
 }: PolicyPipelineStripProps) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 max-lg:order-last">
       {/* Deterministic Policy Summary (strictly invariant across Fleet Upgrade and Tier 1 Escalation) */}
       <section
         data-testid={TEST_IDS.POLICY_SUMMARY}
@@ -73,12 +73,12 @@ export function PolicyPipelineStrip({
         onClick={onInspectLatest}
         className="w-full rounded-[6px] border border-line bg-panel p-3 text-left transition-colors hover:border-[#3F3F46] hover:bg-[#18181B]"
       >
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <span className="text-xs text-muted">
             Every payment passes three checks
           </span>
-          <span className="font-mono text-[10px] text-violet-400">
-            See the latest proof →
+          <span className="shrink-0 font-mono text-[10px] text-violet-400">
+            Latest proof →
           </span>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

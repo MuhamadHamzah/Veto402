@@ -83,7 +83,7 @@ export function NavRail({
       aria-label="Control Plane Navigation"
       className="w-full shrink-0 lg:w-[220px]"
     >
-      <div className="flex gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+      <div className="grid grid-cols-3 gap-1.5 md:flex lg:flex-col lg:gap-1">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -104,13 +104,13 @@ export function NavRail({
               aria-label={item.label}
               onClick={() => onSelectTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex shrink-0 items-center justify-between gap-2.5 rounded-[5px] border px-3 py-2.5 text-left transition-colors ${
+              className={`relative flex shrink-0 items-center justify-center gap-2.5 rounded-[5px] border px-3 py-2.5 text-left transition-colors md:justify-between ${
                 active
-                  ? 'border-line bg-white/[0.07] text-white shadow-[inset_2px_0_0_#30d158]'
-                  : 'border-transparent text-muted hover:bg-white/[0.04] hover:text-white'
+                  ? 'border-line bg-white/[0.07] text-white shadow-[inset_0_2px_0_#30d158] md:shadow-[inset_2px_0_0_#30d158]'
+                  : 'border-line text-muted hover:bg-white/[0.04] hover:text-white md:border-transparent'
               }`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex min-w-0 flex-col items-center gap-1.5 md:flex-row md:gap-2.5">
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
                     active ? 'text-emerald' : 'text-[rgba(235,235,245,0.34)]'
@@ -124,7 +124,7 @@ export function NavRail({
                 </div>
               </div>
               {badge ? (
-                <span className="rounded bg-[#27272A] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted">
+                <span className="rounded bg-[#27272A] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted max-md:absolute max-md:top-1.5 max-md:right-1.5">
                   {badge}
                 </span>
               ) : null}

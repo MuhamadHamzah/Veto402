@@ -260,14 +260,15 @@ export function LiveSdkTerminal() {
           veto402 — zsh
         </span>
       </div>
-      <div className="min-h-[188px] space-y-1.5 p-3.5 font-mono text-[11px] leading-relaxed">
+      <div className="space-y-1.5 p-3.5 font-mono text-[11px] leading-relaxed">
+        {/* Lines that are not typed yet already take their room, so that the page below stays in place */}
         {TERMINAL_STEPS.map((step, idx) => {
-          if (idx > stepIdx) return null;
+          const hidden = idx > stepIdx ? 'invisible' : '';
           const isCurrent = idx === stepIdx;
           if (step.kind === 'cmd') {
             const text = isCurrent ? step.text.slice(0, charIdx) : step.text;
             return (
-              <div key={idx} className={`text-white ${idx > 0 ? 'pt-2' : ''}`}>
+              <div key={idx} className={`text-white ${idx > 0 ? 'pt-2' : ''} ${hidden}`}>
                 <span className="mr-2 text-[#30d158]">$</span>
                 <span>{text}</span>
                 {isCurrent && (
@@ -277,17 +278,15 @@ export function LiveSdkTerminal() {
             );
           }
           return (
-            <div key={idx} className={`${toneClass(step.tone)} transition-all duration-300`}>
+            <div key={idx} className={`${toneClass(step.tone)} ${hidden}`}>
               {step.text}
             </div>
           );
         })}
-        {stepIdx >= TERMINAL_STEPS.length && (
-          <div className="pt-1 text-white">
-            <span className="mr-2 text-[#30d158]">$</span>
-            <span className="inline-block h-3.5 w-1.5 animate-pulse bg-[#30d158] align-middle" />
-          </div>
-        )}
+        <div className={`pt-1 text-white ${stepIdx < TERMINAL_STEPS.length ? 'invisible' : ''}`}>
+          <span className="mr-2 text-[#30d158]">$</span>
+          <span className="inline-block h-3.5 w-1.5 animate-pulse bg-[#30d158] align-middle" />
+        </div>
       </div>
     </div>
   );

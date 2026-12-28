@@ -54,9 +54,49 @@ const NAV_LINKS = [
   { id: 'proofs', label: 'Proofs' },
 ] as const;
 
+/**
+ * Links to a section lead there like any other link, but the address stays as it was. Within a page
+ * that has loaded they scroll smoothly.
+ */
+function useSectionLinks() {
+  useEffect(() => {
+    const cleanAddress = () => {
+      const { hash, pathname, search } = window.location;
+      if (hash) window.history.replaceState(null, '', pathname + search);
+    };
+    const onLoad = () => {
+      cleanAddress();
+      document.documentElement.dataset.loaded = '';
+    };
+    if (document.readyState === 'complete') onLoad();
+    window.addEventListener('load', onLoad);
+    window.addEventListener('hashchange', cleanAddress);
+    return () => {
+      window.removeEventListener('load', onLoad);
+      window.removeEventListener('hashchange', cleanAddress);
+    };
+  }, []);
+}
+
+/** Leads to the landing page. On that page itself Next.js would do nothing, so it scrolls to the top. */
+export function HomeLink({ className, children }: { className: string; children: ReactNode }) {
+  return (
+    <Link
+      href="/"
+      className={className}
+      onClick={() => {
+        if (window.location.pathname === '/') window.scrollTo({ top: 0 });
+      }}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  useSectionLinks();
 
   useEffect(() => {
     let raf = 0;
@@ -90,11 +130,11 @@ export function SiteHeader() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5">
+        <HomeLink className="flex shrink-0 items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-veto-clean.png" alt="" className="h-7 w-7 object-contain" />
           <span className="veto-display text-[17px] text-white">Veto402</span>
-        </Link>
+        </HomeLink>
 
         <nav aria-label="Sections" className="hidden h-full items-center gap-1 md:flex">
           {NAV_LINKS.map((item) => {
@@ -104,7 +144,7 @@ export function SiteHeader() {
                 key={item.id}
                 href={`/#${item.id}`}
                 aria-current={active ? 'location' : undefined}
-                className={`relative flex h-full items-center px-3.5 text-[13px] transition-colors after:absolute after:inset-x-3.5 after:bottom-[-1px] after:h-px after:transition-colors ${
+                className={`relative flex h-full items-center whitespace-nowrap px-2 text-[13px] transition-colors after:absolute after:inset-x-2 after:bottom-[-1px] after:h-px after:transition-colors lg:px-3.5 lg:after:inset-x-3.5 ${
                   active
                     ? 'text-white after:bg-emerald'
                     : 'text-muted after:bg-transparent hover:text-white'
@@ -121,7 +161,7 @@ export function SiteHeader() {
             href="https://github.com/MuhamadHamzah/Veto402"
             target="_blank"
             rel="noreferrer"
-            className="hidden text-[13px] text-muted transition-colors hover:text-white sm:block"
+            className="hidden text-[13px] text-muted transition-colors hover:text-white sm:block md:max-lg:hidden"
           >
             GitHub
           </a>

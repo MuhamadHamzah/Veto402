@@ -19,13 +19,22 @@ const RULES = [
 
 const ADD_RULE = `import { guardRule } from '@veto402/sdk/smart-account';
 
-const { contextType, name, signers, policies } = guardRule({
-  agentPublicKey, // your agent shows both keys
+const rule = guardRule({
+  // Your agent shows both keys
+  agentPublicKey,
   guardPublicKey,
-  limits: { merchants: [shop], perTxCap: '10000000', dailyCap: '50000000' },
+  limits: {
+    merchants: [shop],
+    perTxCap: '10000000', // 1 XLM
+    dailyCap: '50000000', // 5 XLM
+  },
 });
-const tx = await kit.rules.add(contextType, name, signers, policies);
-await kit.signAndSubmitAdmin(tx); // you confirm with your passkey`;
+const tx = await kit.rules.add(
+  rule.contextType, rule.name,
+  rule.signers, rule.policies,
+);
+// You confirm with your passkey
+await kit.signAndSubmitAdmin(tx);`;
 
 const split = 'mt-24 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-14';
 const heading = 'veto-display text-2xl leading-[1.12] text-white sm:text-[32px]';
@@ -124,7 +133,7 @@ export function AttackPage() {
             </p>
           </div>
           <div>
-            <pre className="veto-panel overflow-x-auto p-4 font-mono text-xs leading-relaxed text-silver">
+            <pre className="veto-panel overflow-x-auto p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-silver">
               {ADD_RULE}
             </pre>
             <p className="mt-3 text-[13px] text-muted">

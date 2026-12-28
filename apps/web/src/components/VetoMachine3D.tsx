@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Play, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Wire } from './CircuitBridge';
 
 type Mode = 'auto' | 'clean' | 'threat';
 type Stage = 'ingress' | 'scoring' | 'settled' | 'vetoed';
@@ -106,8 +107,10 @@ export function VetoMachine3D() {
   ];
 
   return (
-    <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)_minmax(0,1fr)] lg:gap-10">
-    <div className="veto-panel order-2 w-full p-5 lg:order-1 lg:min-h-[281px] lg:max-w-[300px]">
+    <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)_minmax(0,1fr)] lg:gap-10">
+    <div className="veto-panel relative order-2 w-full p-5 md:self-stretch lg:order-1 lg:min-h-[281px] lg:max-w-[300px] lg:self-center">
+      {/* Starts behind the machine's base, so it stays connected while the machine floats */}
+      <Wire gap="4rem" color={coreAccent} className="left-1/2 md:hidden" />
       <h2 className="text-sm font-semibold text-white">Payment request</h2>
       <dl className="mt-4 space-y-4 text-sm">
         <div className="min-h-[62px]">
@@ -125,7 +128,24 @@ export function VetoMachine3D() {
       </dl>
     </div>
 
-    <div className="relative order-1 flex w-full flex-col items-center justify-center select-none md:col-span-2 lg:order-2 lg:col-span-1">
+    <div className="relative z-[1] order-1 flex w-full flex-col items-center justify-center select-none md:col-span-2 lg:order-2 lg:col-span-1">
+      {/* Two cards side by side below the machine: its line splits up */}
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="absolute -bottom-12 left-0 hidden h-24 w-full overflow-visible md:block lg:hidden"
+        fill="none"
+        stroke={coreAccent}
+        strokeWidth="2"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <path
+          d="M50 0V50C50 85 24.2 65 24.2 100M50 50C50 85 75.8 65 75.8 100"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path d="M24.2 100h0M75.8 100h0" strokeWidth="8" vectorEffect="non-scaling-stroke" />
+      </svg>
       {/* Subtle ambient depth light directly on obsidian canvas (no gray box) */}
       <div
         className="pointer-events-none absolute top-1/2 left-1/2 h-[320px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-[84px] transition-colors duration-700 sm:h-[380px] sm:w-[440px]"
@@ -265,6 +285,7 @@ export function VetoMachine3D() {
             stroke={coreAccent}
             strokeOpacity="0.55"
             strokeWidth="2"
+            className="max-lg:hidden"
           />
           <circle
             cx="230"
@@ -686,7 +707,8 @@ export function VetoMachine3D() {
       </div>
     </div>
 
-    <div className="veto-panel order-3 w-full p-5 lg:max-w-[300px] lg:justify-self-end">
+    <div className="veto-panel relative order-3 w-full p-5 lg:max-w-[300px] lg:justify-self-end">
+      <Wire gap="1.5rem" color={coreAccent} className="left-1/2 md:hidden" />
       <h2 className="text-sm font-semibold text-white">Decision</h2>
       <ol className="mt-4 text-sm">
         {decisions.map((d) => (

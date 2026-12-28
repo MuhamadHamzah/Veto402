@@ -43,7 +43,7 @@ interface ScenarioConfig {
 const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
   approved: {
     id: 'approved',
-    shortLabel: '01 · Approved x402',
+    shortLabel: 'Approved x402',
     label: 'Approved x402 Settlement',
     accent: '#30d158',
     accentSoft: 'rgba(48, 209, 88, 0.14)',
@@ -104,7 +104,7 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
   },
   injection: {
     id: 'injection',
-    shortLabel: '02 · Indirect Injection',
+    shortLabel: 'Indirect Injection',
     label: 'Indirect x402 Prompt Injection',
     accent: '#ff453a',
     accentSoft: 'rgba(255, 69, 58, 0.14)',
@@ -165,7 +165,7 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
   },
   escalation: {
     id: 'escalation',
-    shortLabel: '03 · Over-Cap Escalation',
+    shortLabel: 'Over-Cap Escalation',
     label: 'Tier 1 Human Passkey Queue',
     accent: '#ff9f0a',
     accentSoft: 'rgba(255, 159, 10, 0.14)',
@@ -226,7 +226,7 @@ const SCENARIOS: Record<ScenarioId, ScenarioConfig> = {
   },
   killswitch: {
     id: 'killswitch',
-    shortLabel: '04 · Quantum Kill-Switch',
+    shortLabel: 'Quantum Kill-Switch',
     label: 'ML-DSA-65 Quantum Lockdown',
     accent: '#a78bfa',
     accentSoft: 'rgba(167, 139, 250, 0.14)',
@@ -313,6 +313,34 @@ function httpPillClass(tone: 'info' | 'ok' | 'warn' | 'err'): string {
   }
 }
 
+const OPTIONS = ['Raw Agent Key', 'Static Spend Cap', 'Veto402 (P28 + P30)'];
+const COMPARISON = [
+  {
+    topic: 'Indirect x402 Injection Defense',
+    answers: [
+      ['Vulnerable', 'text-[#ff453a]'],
+      ['Cap-limited only', 'text-[#ff9f0a]'],
+      ['Local ONNX + ML-DSA-44', 'text-[#30d158]'],
+    ],
+  },
+  {
+    topic: 'Post-Quantum Root / Kill-Switch',
+    answers: [
+      ['None (Ed25519)', 'text-[#ff453a]'],
+      ['None (Classical)', 'text-[#ff453a]'],
+      ['FIPS 204 ML-DSA-65/87', 'text-[#30d158]'],
+    ],
+  },
+  {
+    topic: 'OZ 256B External Key Limit',
+    answers: [
+      ['N/A', 'text-[rgba(235,235,245,0.4)]'],
+      ['Blocked (3013)', 'text-[#ff453a]'],
+      ['33B Hash Commitment', 'text-[#30d158]'],
+    ],
+  },
+];
+
 export function SystemArchitectureExplainer() {
   const [scenarioId, setScenarioId] = useState<ScenarioId>('approved');
   const [activeStep, setActiveStep] = useState(0);
@@ -382,8 +410,8 @@ export function SystemArchitectureExplainer() {
       </div>
 
       {/* Scenario Switcher Pills */}
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {(Object.keys(SCENARIOS) as ScenarioId[]).map((id) => {
+      <div className="mt-3 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+        {(Object.keys(SCENARIOS) as ScenarioId[]).map((id, idx) => {
           const item = SCENARIOS[id];
           const selected = id === scenarioId;
           return (
@@ -392,7 +420,7 @@ export function SystemArchitectureExplainer() {
               type="button"
               onClick={() => handleSelectScenario(id)}
               aria-pressed={selected}
-              className={`rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
+              className={`truncate rounded-full border px-2.5 py-1 text-left text-[11px] transition-colors sm:px-3 sm:font-mono ${
                 selected
                   ? 'border-white/25 bg-[#2c2c2e] text-white'
                   : 'border-line bg-canvas text-muted hover:border-white/20 hover:text-white'
@@ -402,6 +430,7 @@ export function SystemArchitectureExplainer() {
                 className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle"
                 style={{ backgroundColor: selected ? item.accent : 'rgba(235,235,245,0.28)' }}
               />
+              <span className="max-sm:hidden">0{idx + 1} · </span>
               {item.shortLabel}
             </button>
           );
@@ -414,16 +443,16 @@ export function SystemArchitectureExplainer() {
         <div
           className="veto-dot-matrix relative overflow-hidden rounded-[6px] border border-line bg-canvas p-4 xl:col-span-7"
         >
-          <div className="mb-3 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[rgba(235,235,245,0.55)]">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase text-[rgba(235,235,245,0.55)] sm:tracking-[0.08em]">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${playing ? 'animate-pulse' : ''}`}
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${playing ? 'animate-pulse' : ''}`}
                 style={{ backgroundColor: scenario.accent }}
               />
               {scenario.label}
             </span>
             <span
-              className="rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold"
+              className="shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold"
               style={{
                 color: scenario.accent,
                 backgroundColor: scenario.accentSoft,
@@ -685,44 +714,43 @@ export function SystemArchitectureExplainer() {
         </div>
       </div>
 
-      {/* Elevated Comparison Strip (dYdX-inspired glass highlight column) */}
-      <div className="mt-4 overflow-x-auto rounded-[5px] border border-line bg-[#070708]">
-        <table className="w-full min-w-[560px] border-collapse text-left font-mono text-[11px]">
-          <thead>
+      {/* Comparison: a table, or one block per row on phones. The Veto402 column stands out */}
+      <div className="mt-4 rounded-[5px] border border-line bg-[#070708]">
+        <table className="block w-full border-collapse text-left font-mono text-[11px] sm:table">
+          <thead className="hidden sm:table-header-group">
             <tr className="border-b border-line text-[10px] uppercase tracking-[0.08em] text-muted">
               <th className="px-3 py-2 font-medium">Security Invariant</th>
-              <th className="px-3 py-2 font-medium">Raw Agent Key</th>
-              <th className="px-3 py-2 font-medium">Static Spend Cap</th>
-              <th className="border-x border-[rgba(255,255,255,0.14)] bg-[#1c1c1e]/80 px-3 py-2 font-semibold text-white">
-                Veto402 (P28 + P30)
-              </th>
+              {OPTIONS.map((option, i) => (
+                <th
+                  key={option}
+                  className={`px-3 py-2 ${
+                    i === 2
+                      ? 'border-x border-[rgba(255,255,255,0.14)] bg-[#1c1c1e]/80 font-semibold text-white'
+                      : 'font-medium'
+                  }`}
+                >
+                  {option}
+                </th>
+              ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[rgba(255,255,255,0.06)] text-[rgba(235,235,245,0.65)]">
-            <tr>
-              <td className="px-3 py-2 text-white">Indirect x402 Injection Defense</td>
-              <td className="px-3 py-2 text-[#ff453a]">Vulnerable</td>
-              <td className="px-3 py-2 text-[#ff9f0a]">Cap-limited only</td>
-              <td className="border-x border-[rgba(255,255,255,0.14)] bg-[#1c1c1e]/55 px-3 py-2 text-[#30d158]">
-                Local ONNX + ML-DSA-44
-              </td>
-            </tr>
-            <tr>
-              <td className="px-3 py-2 text-white">Post-Quantum Root / Kill-Switch</td>
-              <td className="px-3 py-2 text-[#ff453a]">None (Ed25519)</td>
-              <td className="px-3 py-2 text-[#ff453a]">None (Classical)</td>
-              <td className="border-x border-[rgba(255,255,255,0.14)] bg-[#1c1c1e]/55 px-3 py-2 text-[#30d158]">
-                FIPS 204 ML-DSA-65/87
-              </td>
-            </tr>
-            <tr>
-              <td className="px-3 py-2 text-white">OZ 256B External Key Limit</td>
-              <td className="px-3 py-2 text-[rgba(235,235,245,0.4)]">N/A</td>
-              <td className="px-3 py-2 text-[#ff453a]">Blocked (3013)</td>
-              <td className="border-x border-[rgba(255,255,255,0.14)] bg-[#1c1c1e]/55 px-3 py-2 text-[#30d158]">
-                33B Hash Commitment
-              </td>
-            </tr>
+          <tbody className="block divide-y divide-[rgba(255,255,255,0.06)] sm:table-row-group">
+            {COMPARISON.map(({ topic, answers }) => (
+              <tr key={topic} className="block px-3 py-2.5 sm:table-row">
+                <td className="block pb-1 text-white sm:table-cell sm:px-3 sm:py-2">{topic}</td>
+                {answers.map(([answer, color], i) => (
+                  <td
+                    key={OPTIONS[i]}
+                    data-option={OPTIONS[i]!.replace(/ \(.*/, '')}
+                    className={`flex justify-between gap-4 py-1 max-sm:text-right before:shrink-0 before:text-muted before:content-[attr(data-option)] sm:table-cell sm:px-3 sm:py-2 sm:before:content-none ${color} ${
+                      i === 2 ? 'sm:border-x sm:border-[rgba(255,255,255,0.14)] sm:bg-[#1c1c1e]/55' : ''
+                    }`}
+                  >
+                    {answer}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

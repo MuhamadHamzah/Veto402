@@ -3,11 +3,16 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import type { AccountRule, AgentKeys, PaymentLimits } from '@veto402/sdk/smart-account';
 import * as sdk from '@veto402/sdk/smart-account';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WalletApp } from '@/components/wallet/WalletApp';
+import { WalletStar } from '@/components/wallet/WalletStar';
 
 const { DEMO_MERCHANT, TESTNET_POLICY_ID, TESTNET_VERIFIER_ID, USDC_SAC, XLM_SAC } = sdk;
 const ED25519 = sdk.OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID;
+
+/** jsdom lacks this event, and React would then listen to an old name of it. */
+vi.hoisted(() => Object.assign(globalThis, { AnimationEvent: class extends Event {} }));
 
 /** What Stellar Testnet and the person's device would do. */
 const world = vi.hoisted(() => ({
@@ -15,6 +20,7 @@ const world = vi.hoisted(() => ({
   rules: new Map<string, unknown[]>(),
   usdc: '0',
   friendbot: vi.fn(),
+  ledger: vi.fn(),
 }));
 
 vi.mock('@veto402/sdk/passkey', () => {
@@ -53,6 +59,7 @@ vi.mock('@veto402/sdk/smart-account', async (original) => {
       return tx;
     },
     createSmartAccount: async ({ contractId }: Owner) => {
+      await world.ledger();
       world.rules.set(contractId, [
         { id: 0, name: 'multisig', contract: null, signers: [], policies: [] },
       ]);
@@ -122,11 +129,13 @@ beforeEach(() => {
   world.rules.clear();
   world.usdc = '0';
   world.friendbot.mockResolvedValue(undefined);
+  world.ledger.mockResolvedValue(undefined);
   answers = { keys: demoKeys, prepare: { ready: true } };
   vi.stubGlobal('PublicKeyCredential', class {});
   vi.stubGlobal('fetch', async (_: string, init: RequestInit) => {
     const { step } = JSON.parse(String(init.body));
-    return Response.json(answers[step] ?? { error: `No answer to ${step}` });
+    if (answers[step]) return Response.json(answers[step]);
+    return Response.json({ error: `No answer to ${step}` }, { status: 502 });
   });
 });
 
@@ -145,6 +154,51 @@ describe('A wallet with a passkey', () => {
     await screen.findByText('10,000 XLM');
     expect(world.passkey.register).toHaveBeenCalledOnce();
     expect(world.passkey.find).not.toHaveBeenCalled();
+  });
+
+  it('says what really happens while it is made', async () => {
+    const finish: Record<string, () => void> = {};
+    const wait = (step: string) => new Promise<void>((done) => (finish[step] = done));
+    world.passkey.register.mockImplementation(() => wait('touch').then(() => WALLET));
+    world.friendbot.mockImplementation((account: string) => wait(account));
+    world.ledger.mockImplementation(() => wait('ledger'));
+    openPage();
+    await waitFor(() => expect(button('Create wallet with passkey').disabled).toBe(false));
+    fireEvent.click(button('Create wallet with passkey'));
+
+    await screen.findByText(/^One touch/);
+    finish.touch!();
+    await screen.findByText('That touch is now your key');
+    await waitFor(() => expect(finish.GPAYER).toBeDefined());
+    finish.GPAYER!();
+    await screen.findByText('Placing your wallet among the stars');
+    finish.ledger!();
+    await screen.findByText(/^Slipping 10,000/);
+    finish[WALLET]!();
+    await screen.findByText('10,000 XLM');
+  });
+
+  it('shows good news for a moment, but an error until the person has seen it', async () => {
+    openPage();
+    await createWallet();
+    fireEvent.animationEnd(screen.getByRole('status'));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText('Created the wallet.')).toBeTruthy(); // Still under "What happened".
+
+    fireEvent.click(button('Allow with passkey'));
+    fireEvent.click(await screen.findByRole('button', { name: /Trick it into stealing/ }));
+    fireEvent.animationEnd(await screen.findByRole('alert'));
+    expect(screen.getByRole('alert').textContent).toContain('No answer to steal');
+  });
+
+  it('has a star of its own that never changes', () => {
+    const draw = (address: string) => renderToStaticMarkup(<WalletStar address={address} />);
+    const addresses = Array.from({ length: 300 }, () => StrKey.encodeContract(Keypair.random().rawPublicKey()));
+    const stars = addresses.map(draw);
+    const shapes = stars.map((star) => star.match(/ d="[^"]+"/g)!.join());
+    expect(new Set(shapes).size).toBe(addresses.length);
+    expect(stars.join()).not.toMatch(/NaN|undefined/);
+    expect(addresses.map(draw)).toEqual(stars);
   });
 
   it('is finished with the same passkey after its creation was interrupted', async () => {

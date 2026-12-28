@@ -223,8 +223,9 @@ export function LandingPage() {
                 Tricking the agent is not enough
               </h2>
               <p className="max-w-xl text-base leading-relaxed text-muted">
-                Every payment needs a quantum-safe co-signature from the AI guard, and the vault checks
-                for it on-chain. If the guard is fooled too, the vault still pays only merchants you
+                Every payment needs a quantum-safe{' '}
+                <span className="whitespace-nowrap">co-signature</span> from the AI guard, and the vault
+                checks for it on-chain. If the guard is fooled too, the vault still pays only merchants you
                 approved, within your limits.{' '}
                 <a
                   href={`https://stellar.expert/explorer/testnet/tx/${THEFT_TX}`}
@@ -353,9 +354,9 @@ export function LandingPage() {
           <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
             <ScrollReveal delay={80} className="lg:col-span-2">
               <SpotlightCard glowColor="rgba(167, 139, 250, 0.18)" className="h-full p-6">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-white">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-[4px] bg-[#a78bfa]/12 text-[#c4b5fd] ring-1 ring-[#a78bfa]/25">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#a78bfa]/12 text-[#c4b5fd] ring-1 ring-[#a78bfa]/25">
                       <Fingerprint size={16} weight="duotone" />
                     </span>
                     ML-DSA verifier
@@ -370,14 +371,15 @@ export function LandingPage() {
                   blocking raw ML-DSA-44/65/87 keys (1,312–2,592 bytes). Veto402 stores a 33-byte
                   hash commitment and verifies full signatures natively on-chain.
                 </p>
-                <pre className="mt-4 overflow-x-auto rounded-[4px] border border-line bg-canvas p-3.5 font-mono text-xs leading-relaxed text-silver">
-{`// keyData (33 bytes <= 256B OZ limit)
-// [ 1B alg_id (44|65|87) || 32B sha256(public_key) ]
+                <pre className="mt-4 overflow-x-auto rounded-[4px] border border-line bg-canvas p-3.5 font-mono text-[11px] leading-relaxed text-silver sm:text-xs">
+{`// keyData, 33 bytes (OZ allows 256):
+// alg_id || sha256(public_key)
 env.crypto().ml_dsa_65_verify(
-    &public_key,             // 1,952 bytes
-    &auth_digest.into(),     // 32B AuthDigestPreimage hash
-    &signature,              // 3,309 bytes
-    b"veto402:killswitch:v1" // CAP-87 domain separation
+  &public_key,         // 1,952 bytes
+  &auth_digest.into(), // 32 bytes
+  &signature,          // 3,309 bytes
+  // CAP-87 domain separation
+  b"veto402:killswitch:v1",
 );`}
                 </pre>
               </SpotlightCard>
@@ -387,7 +389,7 @@ env.crypto().ml_dsa_65_verify(
               <SpotlightCard glowColor="rgba(56, 189, 248, 0.18)" className="h-full p-6">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-white">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-[4px] bg-[#38bdf8]/12 text-[#7dd3fc] ring-1 ring-[#38bdf8]/25">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#38bdf8]/12 text-[#7dd3fc] ring-1 ring-[#38bdf8]/25">
                       <GitBranch size={16} weight="duotone" />
                     </span>
                     Fleet factory
@@ -421,7 +423,7 @@ env.crypto().ml_dsa_65_verify(
               <SpotlightCard glowColor="rgba(255, 159, 10, 0.18)" className="h-full p-6">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-white">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-[4px] bg-[#ff9f0a]/12 text-[#ffb340] ring-1 ring-[#ff9f0a]/25">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#ff9f0a]/12 text-[#ffb340] ring-1 ring-[#ff9f0a]/25">
                       <Stack size={16} weight="duotone" />
                     </span>
                     Agent sub-budgets
@@ -440,9 +442,9 @@ env.crypto().ml_dsa_65_verify(
 
             <ScrollReveal delay={180} className="lg:col-span-2">
               <SpotlightCard glowColor="rgba(48, 209, 88, 0.18)" className="h-full p-6">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-white">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-[4px] bg-[#30d158]/12 text-[#30d158] ring-1 ring-[#30d158]/25">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#30d158]/12 text-[#30d158] ring-1 ring-[#30d158]/25">
                       <Terminal size={16} weight="duotone" />
                     </span>
                     @veto402/sdk + veto402-mcp
@@ -515,9 +517,9 @@ env.crypto().ml_dsa_65_verify(
           </div>
 
           <ScrollReveal delay={160}>
-            <div className="mt-6 overflow-x-auto veto-panel">
-              <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
-                <thead>
+            <div className="mt-6 veto-panel">
+              <table className="block w-full border-collapse text-left text-[13px] md:table">
+                <thead className="hidden md:table-header-group">
                   <tr className="border-b border-white/[0.08] text-xs text-muted">
                     <th className="px-5 py-3.5 font-medium">What it proves</th>
                     <th className="px-5 py-3.5 font-medium">Transaction</th>
@@ -525,14 +527,17 @@ env.crypto().ml_dsa_65_verify(
                     <th className="px-5 py-3.5 text-right font-medium">Explorer</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.05]">
+                <tbody className="block divide-y divide-white/[0.05] md:table-row-group">
                   {TESTNET_TXS.map((tx) => (
-                    <tr key={tx.hash} className="transition-colors hover:bg-white/[0.025]">
-                      <td className="px-5 py-3.5 text-white">{tx.label}</td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-muted">
+                    <tr
+                      key={tx.hash}
+                      className="grid grid-cols-[1fr_auto] items-center gap-y-2 px-5 py-3.5 transition-colors hover:bg-white/[0.025] md:table-row"
+                    >
+                      <td className="col-span-2 text-white md:px-5 md:py-3.5">{tx.label}</td>
+                      <td className="hidden px-5 py-3.5 font-mono text-xs text-muted md:table-cell">
                         {tx.hash.slice(0, 14)}...{tx.hash.slice(-10)}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="md:px-5 md:py-3.5">
                         <span
                           className={`whitespace-nowrap rounded-[3px] border px-2 py-0.5 font-mono text-[11px] ${
                             tx.tone === 'ok'
@@ -545,7 +550,7 @@ env.crypto().ml_dsa_65_verify(
                           {tx.tone === 'err' ? 'FAILED, as intended' : tx.status}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="text-right md:px-5 md:py-3.5">
                         <a
                           href={`https://stellar.expert/explorer/testnet/tx/${tx.hash}`}
                           target="_blank"

@@ -556,7 +556,7 @@ export function ControlPlaneApp({
 
         <main
           data-testid={TEST_IDS.TELEMETRY_CANVAS}
-          className="min-w-0 flex-1 space-y-4"
+          className="flex min-w-0 flex-1 flex-col gap-4"
         >
           <PolicyPipelineStrip
             vault={vault}
@@ -622,7 +622,10 @@ export function ControlPlaneApp({
 
                 <label className="block">
                   <span className="text-xs text-muted">
-                    Pause between payments (ledgers, about 5 seconds each)
+                    Pause between payments (ledgers)
+                  </span>
+                  <span className="float-right font-mono text-[11px] leading-6 text-silver">
+                    ~5 s each
                   </span>
                   <input
                     type="text"
@@ -1036,8 +1039,8 @@ export function ControlPlaneApp({
           {/* FLOW 7: CAP-84 W... Muxed Sub-Budgets */}
           {activeTab === 'subbudgets' ? (
             <section className="rounded-[6px] border border-line bg-panel p-4 sm:p-5">
-              <div className="flex items-center gap-2 border-b border-line pb-3">
-                <Layers className="h-4 w-4 text-sky-400" />
+              <div className="flex items-start gap-2 border-b border-line pb-3">
+                <Layers className="mt-1 h-4 w-4 shrink-0 text-sky-400" />
                 <div>
                   <h2 className="text-base font-semibold text-silver">
                     Separate budgets for each agent
@@ -1087,7 +1090,7 @@ export function ControlPlaneApp({
                 </div>
               ) : null}
 
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 grid gap-2 sm:flex">
                 <button
                   type="button"
                   data-testid={TEST_IDS.SUBBUDGET_CREATE_BTN}
@@ -1154,8 +1157,8 @@ export function ControlPlaneApp({
           {activeTab === 'fleet' ? (
             <section className="rounded-[6px] border border-line bg-panel p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-                <div className="flex items-center gap-2">
-                  <GitBranch className="h-4 w-4 text-violet-400" />
+                <div className="flex items-start gap-2">
+                  <GitBranch className="mt-1 h-4 w-4 shrink-0 text-violet-400" />
                   <div>
                     <h2 className="text-base font-semibold text-silver">
                       Update many vaults at once
@@ -1201,7 +1204,7 @@ export function ControlPlaneApp({
                 </label>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 grid gap-2 sm:flex">
                 <button
                   type="button"
                   data-testid={TEST_IDS.FLEET_DEPLOY_BTN}

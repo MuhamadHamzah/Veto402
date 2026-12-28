@@ -7,6 +7,35 @@ const BRANCHES = [
   { id: 'cb-p3', x: 972, color: '#a78bfa', dur: '2.8s', begin: '1.2s', d: 'M 580 14 C 580 82, 972 44, 972 148' },
 ] as const;
 
+/**
+ * The connection on smaller screens, where the parts stand below each other: a line that crosses the
+ * gap above a card and ends on its border. The card must be positioned.
+ */
+export function Wire({
+  gap,
+  color,
+  from = color,
+  className = 'left-1/2',
+}: {
+  gap: string;
+  color: string;
+  from?: string;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute bottom-full -ml-px w-0.5 lg:hidden ${className}`}
+      style={{ height: `calc(${gap} + 2px)`, background: `linear-gradient(${from}, ${color})` }}
+    >
+      <span
+        className="absolute -bottom-1 -left-[3px] h-2 w-2 rounded-full border-2 bg-canvas"
+        style={{ borderColor: color }}
+      />
+    </span>
+  );
+}
+
 export function CircuitBridge() {
   return (
     <div
