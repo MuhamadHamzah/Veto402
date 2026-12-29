@@ -1,4 +1,4 @@
-export const SITE = 'https://documentation.veto402.tech';
+export const SITE = 'https://docs.veto402.tech';
 export const APP = 'https://www.veto402.tech';
 export const GITHUB = 'https://github.com/MuhamadHamzah/Veto402';
 

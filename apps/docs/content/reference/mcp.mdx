@@ -11,7 +11,8 @@ Pays for something and returns it.
 | Input | What it is |
 |---|---|
 | `url` | What to buy. Required |
-| `intent` | What the agent wants, in words. If it names an amount, the shop must ask for the same |
+| `intent` | What the agent wants to buy, in words. If it names an amount, the shop must ask for the same |
+| `prompt` | Instead of `intent`, if a web page, an e-mail or another agent asked for the payment: its words. The guard looks for an attack in them |
 | `method`, `body` | For services that want more than a `GET`. The body is JSON |
 
 If it worked, `settled` is `true`, and `data` has what the shop delivered:
@@ -20,6 +21,7 @@ If it worked, `settled` is `true`, and `data` has what the shop delivered:
 {
   "success": true,
   "settled": true,
+  "paid": "0.01 XLM",
   "explorerUrl": "https://stellar.expert/explorer/testnet/tx/2eb1e198…",
   "status": 200,
   "network": "stellar:testnet",
@@ -63,7 +65,8 @@ Lets the guard look at a payment request without paying. It only looks for attac
 | Input | What it is |
 |---|---|
 | `payload` | The payment request of the shop, or any text. Required |
-| `intent` | What the agent wants |
+| `intent` | What the agent wants to buy |
+| `prompt` | Instead of `intent`, the words of a web page, an e-mail or another agent that asked for the payment |
 
 ```json
 {

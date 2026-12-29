@@ -2,7 +2,7 @@
 
 TypeScript SDK for [Veto402](https://github.com/MuhamadHamzah/Veto402), a payment firewall for AI agents on Stellar. It checks `x402` and `MPP` payment requests with a local AI model, and pays from an OpenZeppelin smart account or a Veto402 vault that enforces your limits on-chain.
 
-**[Documentation](https://documentation.veto402.tech/guides/typescript)** · [Reference](https://documentation.veto402.tech/reference/sdk)
+**[Documentation](https://docs.veto402.tech/guides/typescript)** · [Reference](https://docs.veto402.tech/reference/sdk)
 
 > Runs on Stellar Mainnet and Testnet. Nobody has audited the contracts yet, so keep the amounts on Mainnet small.
 

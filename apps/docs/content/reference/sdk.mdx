@@ -41,7 +41,8 @@ const result = await client.pay(url, { intent: 'Buy the forecast for 0.01 USDC' 
 | `ok`, `status` | Whether the shop delivered, and its HTTP status |
 | `data` | What the shop delivered |
 | `settledOnChain` | `true` only if the client saw the payment on the ledger itself |
-| `transaction`, `explorerUrl` | The payment |
+| `payment` | What the agent signed: `payTo`, `asset` and `amount` |
+| `transaction`, `explorerUrl` | The transaction with the payment |
 | `errorReason` | Why the shop did not accept the payment, if it said so |
 | `risk` | What the guard answered, with `label` and `latencyMs` |
 

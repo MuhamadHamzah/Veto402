@@ -1,6 +1,6 @@
 {
   "name": "veto402-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server that lets an AI agent pay x402 services on Stellar, but only for what its owner allowed in one sentence. Checked by a local AI guard and enforced by a Soroban contract.",
   "license": "MIT",
   "repository": {

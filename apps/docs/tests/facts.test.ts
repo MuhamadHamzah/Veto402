@@ -99,9 +99,9 @@ describe('configuration', () => {
 
   it('is one command, which every terminal understands', () => {
     expect(configFor('claude-code', env).text).toBe(
-      `claude mcp add --env VETO402_NETWORK=mainnet --env VETO402_ACCOUNT=${wallet} --transport stdio veto402 -- npx -y veto402-mcp`
+      `claude mcp add --env VETO402_NETWORK=mainnet --env VETO402_ACCOUNT=${wallet} --transport stdio veto402 "--" npx -y veto402-mcp`
     );
-    expect(configFor('claude-code', {}).text).toBe('claude mcp add --transport stdio veto402 -- npx -y veto402-mcp');
+    expect(configFor('claude-code', {}).text).toBe('claude mcp add --transport stdio veto402 "--" npx -y veto402-mcp');
   });
 
   it('leaves out what is the default', () => {

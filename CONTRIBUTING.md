@@ -19,7 +19,7 @@ pnpm start      # runs scripts/start-local.mjs: builds if needed, then serves ht
 | `ml/` | The AI guard: dataset, training, INT8 export and benchmarks. `ml/redteam/` holds attacks that are never used for training, and `ml/purpose/` the model that compares an offer with the owner's sentence |
 | `packages/sdk/`, `packages/mcp/` | `@veto402/sdk` and `veto402-mcp` on npm |
 | `apps/web/` | Website, demos and the x402 and MPP endpoints (Next.js) |
-| `apps/docs/` | The documentation at documentation.veto402.tech (Next.js). The text is in `content/` |
+| `apps/docs/` | The documentation at docs.veto402.tech (Next.js). The text is in `content/` |
 | `tests/e2e/` | End-to-end tests with Playwright and Vitest |
 | `scripts/` | Local start, deployment and checks |
 

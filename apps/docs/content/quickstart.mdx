@@ -8,7 +8,7 @@ Open [veto402.tech/wallet](https://www.veto402.tech/wallet) and choose **Create 
 On the same page, choose **Connect your own** and copy the configuration into your agent. For Claude Code, it is one command, with the address of your wallet:
 
 ```bash
-claude mcp add --env VETO402_ACCOUNT=C... --transport stdio veto402 -- npx -y veto402-mcp
+claude mcp add --env VETO402_ACCOUNT=C... --transport stdio veto402 "--" npx -y veto402-mcp
 ```
 
 The first start downloads about 180 MB, mostly the program that runs the AI model. [Other clients](/guides/connect-agent)
