@@ -6,6 +6,11 @@ export function newSession(): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+let session: string | undefined;
+
+/** The same number for everything on this page, so that its demos use the same wallets. */
+export const pageSession = () => (session ??= newSession());
+
 export async function post<T>(path: string, body: Record<string, unknown>): Promise<T> {
   const res = await fetch(path, {
     method: 'POST',

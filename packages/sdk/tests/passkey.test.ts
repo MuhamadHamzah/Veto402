@@ -1,7 +1,7 @@
 import { createHash, generateKeyPairSync, randomBytes, sign, verify, type KeyObject } from 'node:crypto';
 import { scValToNative, xdr } from '@stellar/stellar-sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PasskeyOwner, deriveContractId } from '../src/index.js';
+import { NETWORKS, PasskeyOwner, deriveContractId } from '../src/index.js';
 import { toHex } from '../src/ledger.js';
 
 const { readSmartAccount } = vi.hoisted(() => ({ readSmartAccount: vi.fn() }));
@@ -56,10 +56,12 @@ function useBrowser(hostname: string, passkeys: Passkey[] = []): Passkey[] {
   return passkeys;
 }
 
-/** A ledger with one wallet, which `key` owns. */
-function useLedger(contractId: string, { verifier, keyData }: PasskeyOwner) {
+/** Ledgers with one wallet, on the network of `owner`. */
+function useLedger(contractId: string, { verifier, keyData, network }: PasskeyOwner) {
   const rules = [{ id: 0, signers: [{ address: verifier, key: toHex(keyData) }] }];
-  readSmartAccount.mockImplementation(async (id: string) => (id === contractId ? { rules } : null));
+  readSmartAccount.mockImplementation(async (id: string, where: string) =>
+    id === contractId && where === network ? { rules } : null
+  );
 }
 
 beforeEach(() => {
@@ -83,6 +85,24 @@ describe('A wallet with a passkey', () => {
     useBrowser('localhost');
     const owner = await PasskeyOwner.register('Test');
     expect(PasskeyOwner.fromJSON(JSON.parse(JSON.stringify(owner)))).toEqual(owner);
+  });
+
+  it('is another one on Mainnet, for the same passkey', async () => {
+    useBrowser('localhost');
+    const testnet = await PasskeyOwner.register('Test');
+    const mainnet = testnet.on('mainnet');
+    expect(mainnet.contractId).not.toBe(testnet.contractId);
+    expect(mainnet.verifier).toBe(NETWORKS.mainnet.webauthnVerifierId);
+    expect(mainnet.payer.publicKey()).toBe(testnet.payer.publicKey());
+    expect(mainnet.on('testnet')).toEqual(testnet);
+    expect(PasskeyOwner.fromJSON(JSON.parse(JSON.stringify(testnet)), 'mainnet')).toEqual(mainnet);
+
+    // The key of the passkey is only on the ledger, where either of its wallets will do.
+    useLedger(testnet.contractId, testnet);
+    expect(await PasskeyOwner.find('mainnet')).toEqual(mainnet);
+    useLedger(mainnet.contractId, mainnet);
+    expect(await PasskeyOwner.find('mainnet')).toEqual(mainnet);
+    expect(await PasskeyOwner.find()).toEqual(testnet);
   });
 
   it('does not open with the passkey of something else', async () => {

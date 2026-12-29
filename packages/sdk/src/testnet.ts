@@ -15,13 +15,13 @@ import {
   TESTNET_FACTORY_ID,
   TESTNET_VERIFIER_ID,
   TESTNET_WASM_HASHES,
-  TestnetError,
   XLM_SAC,
   addr,
   buildTx,
   contractExists,
   fundWithFriendbot,
   i128,
+  LedgerError,
   policyScVal,
   readContract,
   readEntries,
@@ -66,6 +66,7 @@ export {
   TESTNET_FACTORY_ID,
   TESTNET_VERIFIER_ID,
   TESTNET_WASM_HASHES,
+  LedgerError,
   TestnetError,
   XLM_SAC,
   explorerTxUrl,
@@ -180,7 +181,7 @@ function deployVaultOp(
  * Friendbot, then deploys through the public factory. Returns null if it already existed.
  */
 export async function ensureVaultDeployed(vault: AgentVault): Promise<SubmittedTx | null> {
-  const srv = server();
+  const srv = server('testnet');
   if (await contractExists(srv, vault.contractId)) return null;
 
   const agent = vault.agentKeypair;
@@ -211,7 +212,8 @@ async function newTerms(
   payment: { payTo: string; amount: string; asset: string },
   ttlLedgers = AUTH_TTL_LEDGERS
 ): Promise<VaultPaymentTerms> {
-  return { vault: vault.contractId, ...payment, ...(await newValidity(ttlLedgers)) };
+  const { network, contractId } = vault;
+  return { network, vault: contractId, ...payment, ...(await newValidity(ttlLedgers, network)) };
 }
 
 /** The signed transfer. `riskSigData` null means "no AI co-signature". */
@@ -241,7 +243,7 @@ export async function prepareVaultPayment(
   coSign: GuardedCoSigner,
   opts: PaymentOptions = {}
 ): Promise<{ xdr: string } | null> {
-  const srv = server();
+  const srv = server('testnet');
   const asset = opts.asset ?? XLM_SAC;
   const terms = await newTerms(
     vault,
@@ -267,7 +269,7 @@ export async function prepareVaultPayment(
   } catch (err) {
     // With sub-budgets, the vault counts new deposits only after somebody has them measured.
     const reserved =
-      err instanceof TestnetError && err.contractCode === VETO_ERROR_CODES.SubBudgetCapExceeded;
+      err instanceof LedgerError && err.contractCode === VETO_ERROR_CODES.SubBudgetCapExceeded;
     if (!reserved) throw err;
     const available = await readContract(srv, vault.contractId, 'refresh_available', [addr(asset)]);
     if (BigInt(available as bigint) < BigInt(amount)) throw err;
@@ -288,8 +290,9 @@ export async function submitBypassAttempt(
 ): Promise<SubmittedTx> {
   const terms = await newTerms(vault, { payTo, amount, asset: XLM_SAC });
   const riskSigData = await coSign(vaultPaymentDigest(terms), terms);
-  if (!riskSigData) throw new TestnetError('VetoGuard did not co-sign the reference payment');
+  if (!riskSigData) throw new LedgerError('VetoGuard did not co-sign the reference payment');
   return submitRefused(
+    server('testnet'),
     vault.agentKeypair,
     transferOp(vault, terms, null),
     transferOp(vault, terms, riskSigData)
@@ -301,7 +304,7 @@ export async function submitKillSwitch(
   vault: TestnetVault,
   sweepTo: string
 ): Promise<SubmittedTx & { sigData: Uint8Array }> {
-  const srv = server();
+  const srv = server('testnet');
   if (StrKey.isValidEd25519PublicKey(sweepTo)) {
     // A classic account must exist before it can receive XLM from the asset contract.
     await srv.getAccount(sweepTo).catch(() => fundWithFriendbot(sweepTo));
@@ -352,6 +355,7 @@ function deriveAgentSide(opts: OpenVaultOptions, saltSuffix = '') {
     ...opts.policy,
   });
   return {
+    network: 'testnet' as const,
     contractId: deriveContractId(agentKeypair.publicKey(), salt),
     salt,
     factoryId,
@@ -493,7 +497,7 @@ export async function readAgentHistory(agentAddress: string): Promise<TestnetOpe
     { signal: AbortSignal.timeout(8000) }
   );
   if (res.status === 404) return [];
-  if (!res.ok) throw new TestnetError(`Horizon returned HTTP ${res.status}`);
+  if (!res.ok) throw new LedgerError(`Horizon returned HTTP ${res.status}`);
   const body = (await res.json()) as { _embedded: { records: any[] } };
   return body._embedded.records
     .filter((r) => r.type === 'invoke_host_function' && Array.isArray(r.parameters))
@@ -526,7 +530,7 @@ async function invoke(
   args: xdr.ScVal[]
 ): Promise<SubmittedTx> {
   const tx = await simulateAndSign(
-    server(),
+    server('testnet'),
     vault.agentKeypair,
     Operation.invokeContractFunction({ contract, function: fn, args })
   );
@@ -550,7 +554,7 @@ export async function submitEscalation(
 }
 
 export async function getEscalationDigest(vault: TestnetVault, id: string): Promise<Uint8Array> {
-  return (await readContract(server(), vault.contractId, 'get_escalation_digest', [
+  return (await readContract(server('testnet'), vault.contractId, 'get_escalation_digest', [
     u64(id),
   ])) as Uint8Array;
 }
@@ -596,7 +600,7 @@ export async function submitEscalationApproval(
   assertion?: PasskeyAssertion
 ): Promise<SubmittedTx> {
   if (usesDevicePasskey(vault) && !assertion) {
-    throw new TestnetError('This vault needs a signature from the passkey it was created with');
+    throw new LedgerError('This vault needs a signature from the passkey it was created with');
   }
   const digest = new Uint8Array(await getEscalationDigest(vault, id));
   const signed = usesDevicePasskey(vault) ? assertion! : signWithDemoPasskey(vault, digest);
@@ -636,7 +640,7 @@ export async function submitSubBudgetConfig(
     xdr.ScVal.scvBool(true),
   ];
   const digest = (await readContract(
-    server(),
+    server('testnet'),
     vault.contractId,
     'get_sub_budget_config_digest',
     args
@@ -674,7 +678,7 @@ export async function submitSubBudgetSpend(
 ): Promise<SubmittedTx | null> {
   const args = [u64(subId), addr(XLM_SAC), addr(payTo), i128(amount)];
   const digest = (await readContract(
-    server(),
+    server('testnet'),
     vault.contractId,
     'get_sub_budget_spend_digest',
     args
@@ -719,7 +723,7 @@ function fleetSalt(tag: string, part: string): Uint8Array {
  * Steps that are already on-chain are skipped, so an interrupted call can be repeated.
  */
 export async function submitFleetDeploy(vault: TestnetVault, tag: string): Promise<SubmittedTx> {
-  const srv = server();
+  const srv = server('testnet');
   const agent = addr(vault.agentKeypair.publicKey());
   const fleet = deriveFleet(vault, tag);
   if (!(await contractExists(srv, fleet.factoryId))) {
@@ -742,7 +746,7 @@ export async function submitFleetDeploy(vault: TestnetVault, tag: string): Promi
     ]);
   } catch (err) {
     const done =
-      err instanceof TestnetError &&
+      err instanceof LedgerError &&
       err.contractCode === VETO_ERROR_CODES.FactoryAlreadyInitialized;
     if (!done) throw err;
   }
@@ -757,14 +761,14 @@ export async function submitFleetDeploy(vault: TestnetVault, tag: string): Promi
     last = await submitAndConfirm(tx.toXDR());
   }
   if (!last) {
-    throw new TestnetError(`A fleet named "${tag}" already exists. Pick another name.`);
+    throw new LedgerError(`A fleet named "${tag}" already exists. Pick another name.`);
   }
   return last;
 }
 
 /** Version reported by each vault of the fleet, read from the contracts themselves. */
 export async function readFleetVersions(vault: TestnetVault, tag: string): Promise<number[]> {
-  const srv = server();
+  const srv = server('testnet');
   return Promise.all(
     deriveFleet(vault, tag).vaultIds.map(async (id) =>
       Number(await readContract(srv, id, 'version'))
@@ -778,10 +782,10 @@ export async function submitFleetUpgrade(
   tag: string,
   wasmHash: string
 ): Promise<SubmittedTx> {
-  const srv = server();
+  const srv = server('testnet');
   const fleet = deriveFleet(vault, tag);
   if (!(await contractExists(srv, fleet.factoryId))) {
-    throw new TestnetError(`No fleet named "${tag}" exists yet. Deploy it first.`);
+    throw new LedgerError(`No fleet named "${tag}" exists yet. Deploy it first.`);
   }
   const hash = Buffer.from(wasmHash, 'hex');
   const code = await srv.getLedgerEntries(
@@ -789,7 +793,7 @@ export async function submitFleetUpgrade(
   );
   if (code.entries.length === 0) {
     // Pointing a fleet at missing code would make every vault in it unusable.
-    throw new TestnetError(`No contract code with hash ${wasmHash.slice(0, 12)}... is on Testnet`);
+    throw new LedgerError(`No contract code with hash ${wasmHash.slice(0, 12)}... is on Testnet`);
   }
   return invoke(vault, fleet.factoryId, 'upgrade_fleet', [
     addr(vault.agentKeypair.publicKey()),

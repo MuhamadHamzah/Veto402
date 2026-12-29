@@ -26,7 +26,7 @@ export async function newAccount() {
   const keypair = stellar.Keypair.random();
   await ledger.fundWithFriendbot(keypair.publicKey());
   const submit = async (operation) => {
-    const tx = await ledger.simulateAndSign(ledger.server(), keypair, operation);
+    const tx = await ledger.simulateAndSign(ledger.server('testnet'), keypair, operation);
     return ledger.submitAndConfirm(tx.toXDR());
   };
   return { keypair, submit };

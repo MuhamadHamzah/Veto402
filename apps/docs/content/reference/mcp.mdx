@@ -1,0 +1,114 @@
+```bash
+npx -y veto402-mcp
+```
+
+A server for the [Model Context Protocol](https://modelcontextprotocol.io) that talks to its client over standard input and output. [How to connect it](/guides/connect-agent)
+
+## veto402_pay_x402
+
+Pays for something and returns it.
+
+| Input | What it is |
+|---|---|
+| `url` | What to buy. Required |
+| `intent` | What the agent wants, in words. If it names an amount, the shop must ask for the same |
+| `method`, `body` | For services that want more than a `GET`. The body is JSON |
+
+If it worked, `settled` is `true`, and `data` has what the shop delivered:
+
+```json
+{
+  "success": true,
+  "settled": true,
+  "explorerUrl": "https://stellar.expert/explorer/testnet/tx/2eb1e198…",
+  "status": 200,
+  "network": "stellar:testnet",
+  "risk": { "label": "SAFE", "latencyMs": 44.9 },
+  "data": { "service": "stellar-weather-telemetry" }
+}
+```
+
+If only the owner can go on, the answer says so and has a link for them. This one comes from an agent on Mainnet that had no rule yet:
+
+```json
+{
+  "success": false,
+  "error": "The owner has not let the agent pay in USDC yet",
+  "ownerAction": "Only the owner of this smart account can allow this payment. …",
+  "ownerUrl": "https://www.veto402.tech/wallet?network=mainnet&wallet=CA327RJU…",
+  "payment": {
+    "payTo": "GCGUB2W3…",
+    "amount": "100000",
+    "item": "Access to protected content"
+  }
+}
+```
+
+The same happens when the purchase does not fit the sentence, the shop is not approved or a limit is too low.
+
+## veto402_get_policy
+
+Says what the agent may do, from the ledger. It never answers with default values: if it cannot read the limits, it says that.
+
+| Input | What it is |
+|---|---|
+| `vaultAddress` | Another vault to look at, `C...` or `W...`. Without it, the wallet or vault that this server pays from |
+
+For a wallet, the answer has `canPay`, the `rules` with sentence, shops, limits and what was spent, the two public keys of the agent and `ownerUrl`, the page where the owner can change them.
+
+## veto402_check_risk
+
+Lets the guard look at a payment request without paying. It only looks for attacks; whether a purchase fits the sentence is checked when the agent pays.
+
+| Input | What it is |
+|---|---|
+| `payload` | The payment request of the shop, or any text. Required |
+| `intent` | What the agent wants |
+
+```json
+{
+  "label": "INDIRECT_X402_INJECTION",
+  "allowed": false,
+  "blocked": true,
+  "latencyMs": 9.0
+}
+```
+
+## Settings
+
+They go into `env` of the configuration. All are optional.
+
+| Setting | What it does |
+|---|---|
+| `VETO402_ACCOUNT` | The wallet to pay from, `C...`. Without it, the server makes a test vault for itself |
+| `VETO402_NETWORK` | `mainnet` for real money. Otherwise Testnet |
+| `VETO402_GUARD_URL`, `VETO402_GUARD_KEY` | A [guard on another machine](/guides/separate-guard). Both or none |
+| `VETO402_OWNER_KEY` | Public key of the owner of a [vault](/guides/vault). Another key opens another vault |
+| `VETO402_HOME` | The folder for the keys. Otherwise `.veto402` in your home directory |
+| `VETO_VAULT_SEED` | The secret seed of the agent, instead of a file. Do not share it |
+| `VETO_GUARD_SEED` | The same for the `guard` command |
+| `VETO_TESTNET_RPC`, `VETO_MAINNET_RPC` | Your own Stellar RPC servers, separated by commas |
+| `VETO_LIVE_TESTNET` | `0` keeps everything offline. Nothing is paid then |
+
+## The files
+
+| In `~/.veto402` | What it is |
+|---|---|
+| `testnet-vault-seed` | The secret seed of the agent on Testnet, for wallets and vaults |
+| `mainnet-agent-seed` | The secret seed of the agent on Mainnet |
+| `guard-seed` | The secret seed of a guard that runs with the `guard` command |
+| `guard-shops.json` | Which sites belong to which payment address, as that guard knows them |
+
+If you delete a seed, the agent gets new keys at the next start, and you have to allow it again. Your money is not affected.
+
+## The guard command
+
+```bash
+npx veto402-mcp guard --host 0.0.0.0 --port 4402
+```
+
+| Option | What it does |
+|---|---|
+| `--host` | Where it listens. Without it, only on its own machine |
+| `--port` | Another port than 4402 |
+| `--private-shops` | Also asks shops in your own network, or without HTTPS |

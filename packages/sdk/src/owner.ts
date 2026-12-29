@@ -5,7 +5,7 @@
 import { Address, Keypair, Networks, Operation, hash, scvSortedMap, xdr } from '@stellar/stellar-sdk';
 import { DOMAIN_CONTEXTS } from './constants.js';
 import {
-  TestnetError,
+  LedgerError,
   XLM_SAC,
   addr,
   fundWithFriendbot,
@@ -26,6 +26,7 @@ import { MldsaSigner } from './mldsa.js';
 
 export {
   DEMO_MERCHANT,
+  LedgerError,
   TestnetError,
   USDC_SAC,
   XLM_SAC,
@@ -99,9 +100,9 @@ export class VaultOwner {
   /** Reads the vault and makes sure that this key owns it. */
   async readOwnVault(contractId: string): Promise<TestnetVaultSnapshot> {
     const vault = await readTestnetVault(contractId);
-    if (!vault) throw new TestnetError(`There is no vault at ${contractId} on Stellar Testnet yet`);
+    if (!vault) throw new LedgerError(`There is no vault at ${contractId} on Stellar Testnet yet`);
     if (vault.ownerPublicKey !== this.publicKey) {
-      throw new TestnetError('This vault belongs to another owner key');
+      throw new LedgerError('This vault belongs to another owner key');
     }
     return vault;
   }
@@ -122,7 +123,7 @@ export class VaultOwner {
     Address.fromString(merchant);
     const { policy } = await this.readOwnVault(contractId);
     if (policy.allowlist.includes(merchant)) {
-      throw new TestnetError('This merchant is already on the list');
+      throw new LedgerError('This merchant is already on the list');
     }
     return this.updatePolicy(contractId, { allowlist: [...policy.allowlist, merchant] });
   }
@@ -203,7 +204,7 @@ export class VaultOwner {
     const signature = bytes(this.signer.signSigData(digest, context));
     const payer = await this.getFeePayer();
     const tx = await simulateAndSign(
-      server(),
+      server('testnet'),
       payer,
       Operation.invokeContractFunction({
         contract: contractId,

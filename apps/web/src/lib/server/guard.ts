@@ -60,6 +60,10 @@ function parseByokLabel(rawText: string): VetoGuardLabel | null {
   return null;
 }
 
+/** Visitors may name their own Ollama, but not use this server to reach others in its network. */
+const isOnThisComputer = (url: string) =>
+  URL.canParse(url) && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
+
 async function tryExternalByokCheck(args: {
   provider: Exclude<ByokProvider, 'local-onnx'>;
   intent: string;
@@ -92,13 +96,12 @@ async function tryExternalByokCheck(args: {
           Authorization: `Bearer ${key}`,
         },
         body: JSON.stringify({
-          model: 'gpt-4o-mini',
+          model: 'gpt-6-luna',
+          reasoning_effort: 'none',
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
           ],
-          temperature: 0,
-          max_tokens: 20,
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -118,7 +121,7 @@ async function tryExternalByokCheck(args: {
         ''
       ).trim();
       if (!key) return null;
-      const model = 'gemini-2.0-flash';
+      const model = 'gemini-3.5-flash-lite';
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
         {
@@ -145,12 +148,9 @@ async function tryExternalByokCheck(args: {
       };
       rawText = body.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
     } else if (args.provider === 'ollama') {
-      const base = (
-        args.ollamaBaseUrl ??
-        process.env.OLLAMA_BASE_URL ??
-        ''
-      ).trim();
-      if (!base) return null;
+      const named = args.ollamaBaseUrl?.trim();
+      const base = named ?? (process.env.OLLAMA_BASE_URL ?? '').trim();
+      if (!base || (named && !isOnThisComputer(named))) return null;
       const res = await fetch(`${base.replace(/\/+$/, '')}/api/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

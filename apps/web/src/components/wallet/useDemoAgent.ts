@@ -16,15 +16,19 @@ function ask<T>(step: string, wallet?: string): Promise<T> {
   return post<T>('/api/agent', { step, session, wallet });
 }
 
-/** The agent that runs on our server. It can only pay from `wallet` once the owner allows it. */
-export function useDemoAgent(wallet: string | undefined) {
+/**
+ * The agent that runs on our server. It can only pay from `wallet` once the owner allows it. It has
+ * nothing to do with real money, so it is not `offered` on Mainnet.
+ */
+export function useDemoAgent(wallet: string | undefined, offered: boolean) {
   /** Undefined until the server has answered, null if it has no agent to offer. */
   const [keys, setKeys] = useState<AgentKeys | null>();
   const ready = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
-    ask<AgentKeys>('keys').then(setKeys, () => setKeys(null));
-  }, []);
+    if (offered) ask<AgentKeys>('keys').then(setKeys, () => setKeys(null));
+    else setKeys(null);
+  }, [offered]);
 
   /** Lets the server get everything ready, so that the agent's first payment is quick. */
   const prepare = useCallback(() => {
@@ -32,8 +36,8 @@ export function useDemoAgent(wallet: string | undefined) {
   }, [wallet]);
 
   useEffect(() => {
-    if (wallet) prepare();
-  }, [wallet, prepare]);
+    if (offered && wallet) prepare();
+  }, [offered, wallet, prepare]);
 
   /** Waits for `prepare` first, because both use the agent's account. */
   const pay = (step: DemoStep) =>

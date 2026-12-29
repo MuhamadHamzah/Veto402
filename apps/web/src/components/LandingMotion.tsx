@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Copy } from 'lucide-react';
+import { DOCS } from '@/lib/links';
 
 export function ScrollProgressBar() {
   const [progress, setProgress] = useState(0);
@@ -137,7 +138,7 @@ export function SiteHeader() {
           <span className="veto-display text-[17px] text-white">Veto402</span>
         </HomeLink>
 
-        <nav aria-label="Sections" className="hidden h-full items-center gap-1 md:flex">
+        <nav aria-label="Sections" className="hidden h-full items-center gap-1 min-[880px]:flex">
           {NAV_LINKS.map((item) => {
             const active = activeId === item.id;
             return (
@@ -158,11 +159,14 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-5">
+          <a href={DOCS} className="text-[13px] text-muted transition-colors hover:text-white">
+            Docs
+          </a>
           <a
             href="https://github.com/MuhamadHamzah/Veto402"
             target="_blank"
             rel="noreferrer"
-            className="hidden text-[13px] text-muted transition-colors hover:text-white sm:block md:max-lg:hidden"
+            className="hidden text-[13px] text-muted transition-colors hover:text-white sm:block min-[880px]:max-lg:hidden"
           >
             GitHub
           </a>

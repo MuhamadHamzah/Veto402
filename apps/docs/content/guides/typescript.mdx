@@ -1,0 +1,88 @@
+```bash
+npm install @veto402/sdk
+```
+
+The package has the client, the guard with both models, and the tools for owners. It needs Node.js 22.12 or newer. The parts for owners also run in a browser.
+
+## Pay
+
+```ts title="agent.ts"
+import { VetoX402Client, openAgentAccount } from '@veto402/sdk';
+
+const account = openAgentAccount({
+  contractId: 'C...', // the wallet of the owner
+  seed: process.env.AGENT_SEED!, // a long random text, secret
+  network: 'mainnet', // left out: Testnet
+});
+const client = new VetoX402Client({ smartAccount: account });
+
+const shop = 'https://stellar.org/x402-demo/api/protected/mainnet';
+const result = await client.pay(shop, {
+  intent: 'Buy the protected content for 0.01 USDC',
+});
+console.log(result.data, result.explorerUrl);
+```
+
+`pay` does everything: it asks the shop for its price, checks the offer, reads the sentence of the owner from the ledger, signs, pays and confirms the payment on the ledger. `intent` says what the agent wants. An offer with another amount or address than the intent names is refused.
+
+The agent can pay as soon as the owner has [added the rule](/guides/existing-wallet) for its two public keys.
+
+## If it does not pay
+
+`pay` throws when nothing was signed, and the kind of error says who can help:
+
+```ts
+import { LedgerError, PurposeError, RuleError } from '@veto402/sdk';
+
+try {
+  await client.pay(url, { intent });
+} catch (error) {
+  if (error instanceof PurposeError) {
+    // Not what the owner wrote: error.purpose is their sentence,
+    // and error.payment.item is what the shop offers
+  } else if (error instanceof RuleError) {
+    // The owner has to add or remove a rule
+  } else if (error instanceof LedgerError) {
+    // The contract said no: error.contractCode, for example 4107
+  } else {
+    // An attack or a mismatch in the offer, or no connection
+  }
+}
+```
+
+If the shop takes the request but does not accept the payment, nothing is thrown: `result.ok` is `false`, and `result.errorReason` has the reason of the shop.
+
+## Create wallets in your own website
+
+`PasskeyOwner` makes a wallet that belongs to the fingerprint of your visitor. Our [wallet page](https://www.veto402.tech/wallet) is built with it.
+
+```ts title="In the browser"
+import { PasskeyOwner } from '@veto402/sdk/passkey';
+import {
+  createSmartAccount,
+  fundWithFriendbot,
+  guardRule,
+  submitAddRule,
+} from '@veto402/sdk/smart-account';
+
+const owner = await PasskeyOwner.register('My wallet'); // asks for the fingerprint
+await fundWithFriendbot(owner.payer.publicKey()); // free test money for the fees
+await createSmartAccount(owner, owner.salt);
+
+const rule = guardRule({ agentPublicKey, guardPublicKey, limits });
+const { ruleId } = await submitAddRule(owner, owner.contractId, rule);
+```
+
+A passkey works only on the website where it was made. On Mainnet, pass `'mainnet'` to `register` and send about 1 XLM to `owner.payer` instead of calling Friendbot.
+
+## Try it without a wallet
+
+A vault with all keys from one seed is the shortest way to a real payment on Testnet. It is made on the first payment, which takes up to 40 seconds, and may pay our demo shop:
+
+```ts
+import { VetoX402Client, openTestnetVault } from '@veto402/sdk';
+
+const testnetVault = openTestnetVault({ seed: 'a long random text' });
+const client = new VetoX402Client({ testnetVault });
+const result = await client.pay('https://www.veto402.tech/api/x402/approved');
+```

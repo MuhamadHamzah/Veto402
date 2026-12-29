@@ -3,7 +3,8 @@
  * Node-only imports, because owners sign in browsers.
  */
 import { Keypair, scvSortedMap, xdr } from '@stellar/stellar-sdk';
-import { OPENZEPPELIN_TESTNET, TestnetError, fromHex, toHex } from './ledger.js';
+import { LedgerError, fromHex, toHex } from './ledger.js';
+import { NETWORKS, type NetworkName } from './network.js';
 import { deriveContractId, sha256 } from './payment.js';
 import { OWNER_RULE, readSmartAccount, type AccountOwner } from './smart-account.js';
 
@@ -17,7 +18,6 @@ export interface PasskeyAssertion {
 const P256_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
 const P256_KEY_BYTES = 65;
 const SEED_BYTES = 32;
-const VERIFIER = OPENZEPPELIN_TESTNET.WEBAUTHN_VERIFIER_ID;
 
 /** Soroban accepts only raw r||s signatures with a low s value. */
 function toRawLowS(signature: Uint8Array): Uint8Array {
@@ -75,10 +75,10 @@ async function askForPasskey(challenge: Uint8Array, id?: Uint8Array) {
  *
  * The address of the wallet follows from the passkey, which also stores the seed of the account
  * that pays the network fees. So every device that has the passkey finds the wallet, without a
- * server that remembers it.
+ * server that remembers it. One passkey can own a wallet on Testnet and another one on Mainnet.
  */
 export class PasskeyOwner implements AccountOwner {
-  readonly verifier = VERIFIER;
+  readonly verifier: string;
   /** Creates the wallet and pays the network fees. It cannot sign for the wallet. */
   readonly payer: Keypair;
   /** Address of the wallet. It exists after `createSmartAccount(owner, owner.salt)`. */
@@ -88,11 +88,13 @@ export class PasskeyOwner implements AccountOwner {
   /** `keyData` is the public key, followed by the id that the browser knows the passkey by. */
   private constructor(
     readonly keyData: Uint8Array,
-    private readonly payerSeed: Uint8Array
+    private readonly payerSeed: Uint8Array,
+    readonly network: NetworkName
   ) {
+    this.verifier = NETWORKS[network].webauthnVerifierId;
     this.payer = Keypair.fromRawEd25519Seed(payerSeed);
     this.salt = sha256(this.credentialId);
-    this.contractId = deriveContractId(this.payer.publicKey(), this.salt);
+    this.contractId = deriveContractId(this.payer.publicKey(), this.salt, network);
   }
 
   private get credentialId(): Uint8Array {
@@ -100,7 +102,7 @@ export class PasskeyOwner implements AccountOwner {
   }
 
   /** Makes a new passkey on the person's device. `name` is what their device shows. */
-  static async register(name: string): Promise<PasskeyOwner> {
+  static async register(name: string, network: NetworkName = 'testnet'): Promise<PasskeyOwner> {
     const payerSeed = random(SEED_BYTES);
     const created = await globalThis.navigator.credentials.create({
       publicKey: {
@@ -117,35 +119,50 @@ export class PasskeyOwner implements AccountOwner {
     if (!publicKey) throw new Error('This passkey has a kind of key that Stellar cannot check');
     // The browser returns the key in SPKI form, which ends with the point itself.
     const point = new Uint8Array(publicKey).slice(-P256_KEY_BYTES);
-    return new PasskeyOwner(Uint8Array.from([...point, ...new Uint8Array(rawId)]), payerSeed);
+    const keyData = Uint8Array.from([...point, ...new Uint8Array(rawId)]);
+    return new PasskeyOwner(keyData, payerSeed, network);
   }
 
-  /** Asks for a passkey that the person already has, and finds its wallet on the ledger. */
-  static async find(): Promise<PasskeyOwner> {
+  /**
+   * Asks for a passkey that the person already has. Only a wallet on the ledger tells its public key,
+   * and the one on either network will do. So the wallet on `network` may not exist yet.
+   */
+  static async find(network: NetworkName = 'testnet'): Promise<PasskeyOwner> {
     const { id, response } = await askForPasskey(random(32));
     const payerSeed = new Uint8Array(response.userHandle ?? []);
     if (payerSeed.length !== SEED_BYTES) {
       throw new Error('This passkey is not for a wallet that was made here');
     }
     const deployer = Keypair.fromRawEd25519Seed(payerSeed).publicKey();
-    const account = await readSmartAccount(deriveContractId(deployer, sha256(id)));
-    const signer = account?.rules
-      .find((rule) => rule.id === OWNER_RULE)
-      ?.signers.find(({ address, key }) => address === VERIFIER && key?.endsWith(toHex(id)));
-    if (!signer) throw new TestnetError('This passkey has no wallet on Stellar Testnet');
-    return new PasskeyOwner(fromHex(signer.key!), payerSeed);
+    for (const where of [network, network === 'mainnet' ? 'testnet' : 'mainnet'] as const) {
+      const account = await readSmartAccount(deriveContractId(deployer, sha256(id), where), where);
+      const verifier = NETWORKS[where].webauthnVerifierId;
+      const signer = account?.rules
+        .find((rule) => rule.id === OWNER_RULE)
+        ?.signers.find(({ address, key }) => address === verifier && key?.endsWith(toHex(id)));
+      if (signer) return new PasskeyOwner(fromHex(signer.key!), payerSeed, network);
+    }
+    throw new LedgerError('This passkey has no wallet on Stellar yet');
+  }
+
+  /** The owner of the wallet that the same passkey has on another network. */
+  on(network: NetworkName): PasskeyOwner {
+    return new PasskeyOwner(this.keyData, this.payerSeed, network);
   }
 
   /**
    * What a browser may store to open the wallet without asking for the passkey. Whoever has it can
-   * spend the free XLM for fees, but cannot sign for the wallet.
+   * spend the XLM for network fees, but cannot sign for the wallet.
    */
   toJSON(): { key: string; payerSeed: string } {
     return { key: toHex(this.keyData), payerSeed: toHex(this.payerSeed) };
   }
 
-  static fromJSON(saved: { key: string; payerSeed: string }): PasskeyOwner {
-    return new PasskeyOwner(fromHex(saved.key), fromHex(saved.payerSeed));
+  static fromJSON(
+    saved: { key: string; payerSeed: string },
+    network: NetworkName = 'testnet'
+  ): PasskeyOwner {
+    return new PasskeyOwner(fromHex(saved.key), fromHex(saved.payerSeed), network);
   }
 
   /** Asks the person to confirm with their passkey. */

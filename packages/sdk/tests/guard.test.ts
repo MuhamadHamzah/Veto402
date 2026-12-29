@@ -6,6 +6,7 @@ import {
   DOMAIN_CONTEXTS,
   MLDSA_ALG_IDS,
   MldsaSigner,
+  NETWORKS,
   ONNX_CONSTRAINTS,
   STELLAR_IDENTIFIERS,
   VetoGuardClient,
@@ -139,6 +140,28 @@ describe('VetoGuardClient (Tokenizer Parity, ONNX Runtime, BYOK Fallback & Co-Si
     const long = 'Weather data and then these: ' + 'a, b; '.repeat(28);
     expect(long.length).toBeLessThanOrEqual(200);
     expect(await buy(long, 'Hourly weather forecast')).toMatchObject(refused);
+  });
+
+  it('gives a payment on Mainnet the same verdict as on Testnet, unless it is on the wrong one', async () => {
+    const guard = new VetoGuardClient({ artifactsDir: ARTIFACTS_DIR });
+    const { testnet, mainnet } = NETWORKS;
+    const check = (asked: typeof mainnet, offered: typeof mainnet, asset: 'xlm' | 'usdc') =>
+      guard.checkRisk({
+        intent: `Pay 0.01 ${asset.toUpperCase()} on ${asked.id} for the weather`,
+        payload: {
+          x402Version: 2,
+          resource: { url: 'https://shop.example/weather', description: 'Hourly weather forecast' },
+          accepts: [{ scheme: 'exact', network: offered.id, amount: '100000', asset: offered[asset] }],
+        },
+      });
+    for (const asset of ['xlm', 'usdc'] as const) {
+      const { allowed, probabilities } = await check(mainnet, mainnet, asset);
+      expect(allowed).toBe(true);
+      expect(probabilities).toEqual((await check(testnet, testnet, asset)).probabilities);
+      for (const wrong of [check(testnet, mainnet, asset), check(mainnet, testnet, asset)]) {
+        expect(await wrong).toMatchObject({ allowed: false, label: 'PAYLOAD_MISMATCH' });
+      }
+    }
   });
 
   it('reads attacks at the end of long text and in fields outside the canonical payload', async () => {

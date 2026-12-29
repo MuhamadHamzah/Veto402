@@ -1,0 +1,121 @@
+```bash
+npm install @veto402/sdk
+```
+
+The package has four entry points. They need Node.js 22.12 or newer, and three of them also run in a browser.
+
+| Import from | What is in it | In a browser |
+|---|---|---|
+| `@veto402/sdk` | Everything, with the AI models | No |
+| `@veto402/sdk/smart-account` | Wallets: rules, limits, sentences and money | Yes |
+| `@veto402/sdk/passkey` | `PasskeyOwner`, the owner of a wallet with a passkey | Yes |
+| `@veto402/sdk/owner` | `VaultOwner`, the owner of a vault | Yes |
+
+Amounts are text in the smallest unit of the asset. `'10000000'` is 1 XLM or 1 USDC. Where a `network` can be given, leaving it out means Testnet.
+
+## Pay
+
+```ts
+import { VetoX402Client } from '@veto402/sdk';
+
+const client = new VetoX402Client({ smartAccount: account });
+const result = await client.pay(url, { intent: 'Buy the forecast for 0.01 USDC' });
+```
+
+| Option of the client | What it is |
+|---|---|
+| `smartAccount` | The wallet to pay from, made by `openAgentAccount` |
+| `testnetVault` | Or a vault, made by `openAgentVault` or `openTestnetVault` |
+| `maxAmountStroops` | Refuses every offer above this amount, before anything is signed |
+| `guard` | A `VetoGuardClient` that is loaded already, to share it between clients |
+
+| Option of `pay` | What it is |
+|---|---|
+| `intent` | What the agent wants, in words. If it names an amount or an address, the offer must have the same |
+| `method`, `headers`, `body` | The request to the shop. Without them it is a simple `GET` |
+
+`pay` understands x402 version 2 and MPP. It returns:
+
+| Field | Meaning |
+|---|---|
+| `ok`, `status` | Whether the shop delivered, and its HTTP status |
+| `data` | What the shop delivered |
+| `settledOnChain` | `true` only if the client saw the payment on the ledger itself |
+| `transaction`, `explorerUrl` | The payment |
+| `errorReason` | Why the shop did not accept the payment, if it said so |
+| `risk` | What the guard answered, with `label` and `latencyMs` |
+
+If something is wrong before the payment, `pay` [throws](#errors).
+
+## The side of the agent
+
+| Function | What it does |
+|---|---|
+| `openAgentAccount({ contractId, seed, network, guard })` | Opens a wallet with the keys of the agent. They come from `seed`, so keep it secret. With `guard`, the guard signs [on another machine](/guides/separate-guard) |
+| `agentKeys({ seed, guard })` | The two public keys that the owner needs for the rule |
+| `readAgentAccess(account)` | The rules of the wallet that let this agent pay. `guarded` need the guard, `unguarded` do not |
+
+## The side of the owner
+
+An owner is a `PasskeyOwner`, or `keypairOwner(keypair, network)` for an ordinary Stellar key.
+
+| Function | What it does |
+|---|---|
+| `guardRule({ agentPublicKey, guardPublicKey, limits, asset, name, network })` | Makes the rule for an agent, also for [other wallet software](/guides/existing-wallet) |
+| `createSmartAccount(owner, salt)` | Creates an OpenZeppelin wallet |
+| `submitAddRule(owner, wallet, rule)` | Adds a rule, and returns its `ruleId` |
+| `submitSetLimits(owner, wallet, ruleId, limits)` | Changes the sentence, the shops and the limits |
+| `submitRemoveRule(owner, wallet, ruleId)` | Takes the permission of an agent back |
+| `submitOwnerPayment(owner, wallet, payment)` | Sends money. The limits of the agent do not apply to the owner |
+| `readSmartAccount(wallet, network)` | All rules of a wallet, with their limits and what was spent |
+
+`limits` has these fields:
+
+| Field | What it is |
+|---|---|
+| `purpose` | [The sentence](/concepts/sentence). Without it, any purchase within the limits is fine |
+| `merchants` | Addresses of the shops, or `'any'` |
+| `perTxCap`, `dailyCap` | The limit for one payment and for 24 hours |
+
+`PasskeyOwner.register(name, network)` asks for a new passkey, and `PasskeyOwner.find(network)` opens the wallet of one that exists. Some browsers allow both only after a click.
+
+## Money
+
+| Function | What it does |
+|---|---|
+| `readTokenBalance(address, asset, network)` | How much of an asset an address has |
+| `readSpendableXlm(address, network)` | The XLM that may leave an ordinary account, or `null` if it does not exist |
+| `quoteUsdc(xlm, network)` | What the exchange of Stellar gives for this much XLM |
+| `buyUsdc(payer, wallet, { xlm, minUsdc }, network)` | Changes XLM of `payer` into USDC and sends it to a wallet |
+| `submitTransfer(from, payment, network)` | Sends money from an ordinary account |
+
+`NETWORKS.mainnet` and `NETWORKS.testnet` have the addresses of the contracts and of `xlm` and `usdc`.
+
+## The guard
+
+| | What it does |
+|---|---|
+| `new VetoGuardClient().checkRisk({ intent, payload, purpose })` | [Judges a payment](/concepts/ai-guard) without signing anything |
+| `createGuardService({ signer, onDecision })` | The guard as a server, for another machine |
+| `askShop({ url }, 'stellar:pubnet')` | Asks a shop what it sells and for how much, without paying. It connects only to public addresses over HTTPS |
+
+## Vaults
+
+| | What it does |
+|---|---|
+| `openAgentVault({ seed, ownerPublicKey })` | A vault whose owner key is somewhere else |
+| `openTestnetVault({ seed })` | A vault with all keys from one seed, for tests |
+| `VaultOwner.generate()` | Makes an owner key. With `addMerchant`, `removeMerchant`, `setAssetLimit`, `updatePolicy` and `triggerKillSwitch` |
+| `readTestnetVault(address)` | The limits, shops and state of any vault |
+
+## Errors
+
+Every error that comes from the ledger is a `LedgerError`. Two of them mean that the owner has to do something:
+
+| Class | When | Useful fields |
+|---|---|---|
+| `PurposeError` | The purchase does not fit the sentence | `purpose`, `payment.item` |
+| `RuleError` | The wallet has no rule for this agent and asset, or one that goes around the guard | `payment` |
+| `LedgerError` | A contract refused, or the network did not answer | [`contractCode`](/reference/errors), `payment` |
+
+An ordinary `Error` means that the guard or the exact comparison stopped the payment, or that the shop did not ask for one.

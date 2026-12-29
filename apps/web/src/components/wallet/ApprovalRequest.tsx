@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { AccountRule, AgentKeys, PaymentLimits } from '@veto402/sdk/smart-account';
+import type { AccountRule, AgentKeys, NetworkName, PaymentLimits } from '@veto402/sdk/smart-account';
 import { formatAmount } from '@/lib/format';
 import { raiseLimits, readPaymentRequest, type PaymentRequest } from '@/lib/payment-request';
 import { inputClass, quietButton } from '../ui';
@@ -23,10 +23,15 @@ export function readAgentRequest(params: URLSearchParams): AgentRequest | null {
 }
 
 /** Whether every key and address in the link is complete. The agent may have miscopied one. */
-export function isIntact({ wallet, payment, ...keys }: AgentRequest, { guardRule }: Sdk): boolean {
+export function isIntact(
+  { wallet, payment, ...keys }: AgentRequest,
+  network: NetworkName,
+  { guardRule }: Sdk
+): boolean {
   const merchants = [wallet, ...(payment ? [payment.merchant] : [])];
   try {
-    guardRule({ ...keys, limits: { merchants, perTxCap: '0', dailyCap: '0' } }); // reads them all
+    // Reads them all
+    guardRule({ ...keys, network, limits: { merchants, perTxCap: '0', dailyCap: '0' } });
     return true;
   } catch {
     return false;
@@ -76,7 +81,8 @@ export function ApprovalRequest({
   shopNames: Record<string, string>;
   disabled: boolean;
   onAllow: (limits: PaymentLimits, name: string) => void;
-  onAddUsdc: () => void;
+  /** Missing where USDC is not free. */
+  onAddUsdc?: () => void;
   onRemove: (rule: AccountRule) => void;
   onClose: () => void;
 }) {
@@ -120,7 +126,8 @@ export function ApprovalRequest({
       {payment && asset && BigInt(balance) < BigInt(payment.amount) && (
         <p className="mt-2 text-[#ff9f0a]">
           Your wallet does not have that much {asset} yet.
-          {asset === 'USDC' && (
+          {!onAddUsdc && ' Add some under “Add money” first.'}
+          {asset === 'USDC' && onAddUsdc && (
             <button
               type="button"
               className={`${quietButton} ml-3`}

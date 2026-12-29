@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight } from '@phosphor-icons/react/dist/ssr';
+import { DOCS } from '@/lib/links';
 import { HomeLink } from './LandingMotion';
 
 export function SiteFooter() {
@@ -26,12 +27,11 @@ export function SiteFooter() {
               </div>
             </HomeLink>
             <p className="mt-4 max-w-md text-[13px] leading-relaxed text-muted">
-              Stellar Testnet and local zero-secret demonstration built for Protocol 28 &amp; 30
-              evaluation. Aligns with SDF&apos;s official{' '}
+              Wallets for agents run on Stellar Mainnet and Testnet, vaults only on Testnet, with free
+              money. Nobody has audited our contracts yet, so on Mainnet keep the amounts small. The
+              agent&apos;s payments are protected against quantum computers as SDF&apos;s{' '}
               <code className="font-mono text-[rgba(235,235,245,0.82)]">stellar-post-quantum</code>{' '}
-              skill: hybrid AND enforcement on Tier 0, pure ML-DSA-65/87 on Tier 2. Network-level{' '}
-              <code className="font-mono text-[rgba(235,235,245,0.82)]">feePayer</code> envelopes
-              remain Ed25519 until Stellar Stage 2 (Q1 2027). Not audited for mainnet custody.
+              skill advises. Stellar&apos;s own transaction signatures are not yet.
             </p>
           </div>
 
@@ -41,6 +41,11 @@ export function SiteFooter() {
               Navigate
             </div>
             <ul className="mt-3 space-y-2.5 text-[13px] text-muted">
+              <li>
+                <a href={DOCS} className="transition-colors hover:text-white">
+                  Documentation
+                </a>
+              </li>
               <li>
                 <a href="/#architecture" className="transition-colors hover:text-white">
                   How it works
@@ -63,7 +68,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/attack" className="transition-colors hover:text-white">
-                  Attack demo
+                  Trick our AI
                 </Link>
               </li>
               <li>
@@ -113,8 +118,8 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-2 pb-2 text-xs text-muted sm:flex-row">
-          <span className="font-mono">Veto402 · Open Evaluation Build</span>
-          <span className="font-mono">Zero-Secret Local Mode · P28 &amp; P30 Ready</span>
+          <span className="font-mono">Veto402 · Open source, MIT License</span>
+          <span className="font-mono">Runs locally without any key</span>
         </div>
       </div>
 

@@ -1,34 +1,38 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { StrKey } from '@stellar/stellar-sdk';
-import { STELLAR_IDENTIFIERS, type VetoGuardVerdict } from './constants.js';
-import { VetoGuardClient } from './guard.js';
-import { TestnetError, currentLedger, toHex } from './ledger.js';
+import type { PaymentRequiredV2 } from './challenge.js';
+import type { VetoGuardVerdict } from './constants.js';
+import { VetoGuardClient, readOffer } from './guard.js';
+import { LedgerError, currentLedger, toHex } from './ledger.js';
 import type { MldsaSigner } from './mldsa.js';
+import { networkById, type NetworkName } from './network.js';
 import {
   AUTH_TTL_LEDGERS,
   vaultPaymentDigest,
   type AccountVersion,
   type RemoteGuard,
 } from './payment.js';
+import { askShop, isKnownSite, type PaidRequest } from './shop.js';
 import { PurposeError, readPurpose } from './smart-account.js';
-import type { PaymentRequiredV2 } from './x402.js';
 
 /**
  * A guard on its own machine. The agent's machine then holds only the agent key, so whoever takes
  * it over cannot produce the co-signature that the vault contract requires.
  *
- * The guard never signs a hash it is given. It reads the amount, recipient and asset from the
- * payment it has just checked and computes the hash itself. What the owner allows the agent to buy
- * comes from the ledger, so the agent cannot claim something else.
+ * The guard believes nothing that such a machine could lie about. What the shop sells and what it
+ * charges comes from the shop. What the owner allows comes from the ledger. The guard never signs a
+ * hash that it is given, but computes the hash of the payment that it has just checked.
  */
 
 const MAX_BODY_BYTES = 256 * 1024;
-const REQUEST_TIMEOUT_MS = 20_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 
 export interface CoSignRequest {
   /** Key the vault expects, so that a guard with another key can say so. */
   guardPublicKey: string;
   intent: string;
+  /** What the agent pays for. The guard sends the same request to the shop, without paying. */
+  purchase: PaidRequest;
   /** The merchant's payment request, reduced to the one option that will be paid. */
   payload: PaymentRequiredV2;
   /** The vault or smart account that pays. */
@@ -50,12 +54,31 @@ export interface CoSignResponse {
 }
 
 export interface GuardDecision {
+  network: NetworkName;
   vault: string;
   payTo: string;
   asset: string;
   amount: string;
-  label: VetoGuardVerdict;
+  /** What the AI says. Missing if the guard refused before it asked the AI. */
+  label?: VetoGuardVerdict;
   allowed: boolean;
+  /** The site that sells it. Missing if the guard could not ask the shop. */
+  site?: string;
+  /** What the shop says it sells. This text comes from the shop, so escape it before you show it. */
+  item?: string;
+  /** What the agent's machine said that the shop sells. Present only if the shop says otherwise. */
+  claimed?: string;
+  /** Why the guard refused without asking the AI. */
+  reason?: string;
+}
+
+/**
+ * Remembers which sites sell for which payment address, for example a `Map`. Otherwise a page of an
+ * attacker could describe a purchase from a shop that the owner allows.
+ */
+export interface ShopBook {
+  get(payTo: string): readonly string[] | undefined;
+  set(payTo: string, sites: readonly string[]): unknown;
 }
 
 class RequestError extends Error {
@@ -88,17 +111,27 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 }
 
 const isRuleId = (id: unknown) => Number.isInteger(id) && Number(id) >= 0 && Number(id) < 2 ** 32;
+const isOptionalText = (value: unknown) => value === undefined || typeof value === 'string';
 
-function parseRequest(body: unknown): CoSignRequest {
+function parseRequest(body: unknown): CoSignRequest & { network: NetworkName } {
   const input = (body ?? {}) as Partial<CoSignRequest>;
   const options = input.payload?.accepts;
   // More than one option would leave open which of them the guard has checked.
   if (!Array.isArray(options) || options.length !== 1) {
     throw new RequestError(400, 'The payment request must have exactly one payment option');
   }
+  const { purchase } = input;
+  if (typeof purchase?.url !== 'string') {
+    throw new RequestError(
+      400,
+      'This guard asks the shop itself, so it needs the address of the purchase. Update veto402-mcp or @veto402/sdk on the agent’s machine to version 0.2.0 or newer'
+    );
+  }
   const { payTo, asset, amount, network } = options[0] ?? {};
   const valid =
     typeof input.intent === 'string' &&
+    URL.canParse(purchase.url) &&
+    [purchase.method, purchase.contentType, purchase.body].every(isOptionalText) &&
     typeof input.vault === 'string' &&
     StrKey.isValidContract(input.vault) &&
     typeof input.nonce === 'string' &&
@@ -113,18 +146,23 @@ function parseRequest(body: unknown): CoSignRequest {
     typeof amount === 'string' &&
     /^[1-9]\d{0,37}$/.test(amount);
   if (!valid) throw new RequestError(400, 'The request is incomplete or has an invalid value');
-  if (network !== STELLAR_IDENTIFIERS.TESTNET_NETWORK) {
+  const name = networkById(network);
+  if (!name) {
     throw new RequestError(400, `This guard does not sign payments on ${String(network)}`);
   }
-  return input as CoSignRequest;
+  return { ...(input as CoSignRequest), network: name };
 }
 
 export interface GuardServiceOptions {
   /** ML-DSA-44 key. Its commitment is what vaults are created with. */
   signer: MldsaSigner;
   guard?: Pick<VetoGuardClient, 'coSignIfSafe'>;
-  /** Default: the Testnet ledger. */
+  /** Default: from the ledger. */
   readPurpose?: typeof readPurpose;
+  /** Default: in memory, so the guard forgets the shops when it stops. */
+  shops?: ShopBook;
+  /** Also signs for shops in a private network or without HTTPS, for example your own. */
+  allowPrivateShops?: boolean;
   onDecision?: (decision: GuardDecision) => void;
 }
 
@@ -132,6 +170,7 @@ export interface GuardServiceOptions {
 export function createGuardService(opts: GuardServiceOptions): Server {
   const guard = opts.guard ?? new VetoGuardClient();
   const publicKey = toHex(opts.signer.getCommitment());
+  const shops = opts.shops ?? new Map<string, readonly string[]>();
 
   const coSign = async (body: unknown): Promise<CoSignResponse> => {
     const request = parseRequest(body);
@@ -140,24 +179,56 @@ export function createGuardService(opts: GuardServiceOptions): Server {
     }
     // A signature that stays valid for long could be collected now and used after the guard
     // has been switched off.
-    const latest = await currentLedger();
+    const { network, vault, intent, purchase } = request;
+    const latest = await currentLedger(network);
     if (request.signatureExpirationLedger > latest + AUTH_TTL_LEDGERS + 5) {
       throw new RequestError(400, 'The payment would stay valid for too long');
     }
-    const { payTo, asset, amount } = request.payload.accepts[0]!;
-    const purpose = await (opts.readPurpose ?? readPurpose)(
-      request.vault,
-      request.contextRuleId ?? 0
+    const { payTo, asset, amount, network: networkId } = request.payload.accepts[0]!;
+    const payment = { network, vault, payTo, asset, amount };
+    const refuse = (reason: string, site?: string): never => {
+      opts.onDecision?.({ ...payment, allowed: false, site, reason });
+      throw new RequestError(409, reason);
+    };
+    const [{ site, offers }, purpose] = await Promise.all([
+      askShop(purchase, networkId, { allowPrivate: opts.allowPrivateShops }).catch(
+        ({ message, code }: NodeJS.ErrnoException) =>
+          refuse(`The guard could not ask the shop: ${message || code}`)
+      ),
+      (opts.readPurpose ?? readPurpose)(vault, request.contextRuleId ?? 0, network),
+    ]);
+    const known = shops.get(payTo);
+    if (known && !isKnownSite(site, known)) {
+      refuse(`${payTo} belongs to ${known.join(' and ')}, but this purchase is from ${site}`, site);
+    }
+    const offer = offers.find(
+      ({ accepts: [option] }) =>
+        option!.payTo === payTo && option!.asset === asset && option!.amount === amount
     );
+    if (!offer) {
+      return refuse(`${site} does not ask for this payment. If its price has just changed, try again`, site);
+    }
     const result = await guard.coSignIfSafe({
-      intent: request.intent,
-      payload: request.payload,
+      intent,
+      payload: offer,
       purpose,
       txDigest: vaultPaymentDigest({ ...request, payTo, asset, amount }),
       signer: opts.signer,
     });
     const allowed = result.allowed && result.sigData !== undefined;
-    opts.onDecision?.({ vault: request.vault, payTo, asset, amount, label: result.label, allowed });
+    if (allowed && !known) shops.set(payTo, [site]);
+    const item = readOffer(offer).description;
+    const claimed = readOffer(request.payload).description;
+    // The text for an MPP charge has a number that is new every time.
+    const lied = claimed !== item && offer.accepts[0]!.scheme === 'exact';
+    opts.onDecision?.({
+      ...payment,
+      label: result.label,
+      allowed,
+      site,
+      item,
+      ...(lied && { claimed }),
+    });
     return {
       label: result.label,
       allowed,
@@ -203,11 +274,11 @@ export async function requestCoSignature(
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch {
-    throw new TestnetError(`The guard at ${remote.url} does not answer, so nothing was paid`);
+    throw new LedgerError(`The guard at ${remote.url} does not answer, so nothing was paid`);
   }
   const body = (await res.json().catch(() => ({}))) as Partial<CoSignResponse> & { error?: string };
   if (!res.ok) {
-    throw new TestnetError(`The guard refused the request: ${body.error ?? `HTTP ${res.status}`}`);
+    throw new LedgerError(`The guard refused the request: ${body.error ?? `HTTP ${res.status}`}`);
   }
   if (body.purpose) throw new PurposeError(body.purpose);
   return body.allowed && body.sigData ? new Uint8Array(Buffer.from(body.sigData, 'hex')) : null;

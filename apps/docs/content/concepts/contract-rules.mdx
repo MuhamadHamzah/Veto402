@@ -1,0 +1,39 @@
+The contract `veto-policy` is a policy for OpenZeppelin smart accounts. Your wallet asks it about every payment of the agent. It believes nobody: every value comes from the transaction or from its own storage.
+
+## The checks, in order
+
+| The contract asks | If not |
+|---|---|
+| Did every signer of the rule sign, the agent and the guard? | [`#4109`](/reference/errors#4109) |
+| Is it a plain `transfer` from this wallet? | [`#3002`](/reference/errors#3002) |
+| Is the amount above zero? | [`#4119`](/reference/errors#4119) |
+| Are there limits for this rule? | [`#4101`](/reference/errors#4101) |
+| Is the receiver one of the approved shops? | [`#4105`](/reference/errors#4105) |
+| Is the amount within the limit for one payment? | [`#4106`](/reference/errors#4106) |
+| Is the sum within the limit for 24 hours? | [`#4107`](/reference/errors#4107) |
+
+The first check matters most. A wallet does not ask on its own whether all signers of a rule signed, once the rule has a policy. Without this check, the key of the agent alone would be enough, and the guard could be left out.
+
+## One rule for each asset
+
+A rule is for one agent and one asset. An agent that pays in XLM and in USDC has two rules, each with its own limits, shops and sentence.
+
+## The 24 hours
+
+They start with a payment, not at midnight. The first payment after they have passed starts a new window. So an agent can spend up to two daily limits within a short time: one just before a window ends, and one right after it. Set the limit with that in mind.
+
+If you change the limits, what was already spent in the window still counts.
+
+## Who can change what
+
+| | You | The agent | The guard | We |
+|---|---|---|---|---|
+| Sentence, shops and limits | Yes | No | No | No |
+| The rule itself | Yes | No | No | No |
+| The code of the contract | No | No | No | No |
+
+One copy of the contract serves every wallet. It has no admin and no way to upgrade it. If a better version comes, it is a new contract, and you decide whether your rule uses it.
+
+## Why it stays silent
+
+OpenZeppelin has a spending limit too. It writes an event to the ledger for each payment, and the two main x402 facilitators on Stellar refuse a payment that has any event besides the transfer. Ours writes none during a payment, so the payment goes through. We [asked both of them](https://github.com/MuhamadHamzah/Veto402/blob/main/scripts/check-facilitator.mjs) on 28 December 2026, and you can ask them again with the same script.

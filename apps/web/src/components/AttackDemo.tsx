@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { LoaderCircle, ShieldAlert } from 'lucide-react';
-import { newSession, post } from '@/lib/demo-api';
+import { pageSession, post } from '@/lib/demo-api';
 import { formatXlm, reason, shortAddress } from '@/lib/format';
 import type { DemoWallet, GuardAnswer, WalletKind, WalletTheft } from '@/lib/types';
 import { TxLink } from './ui';
@@ -145,7 +145,6 @@ export function AttackDemo() {
     ordinary: { running: 'wallet' },
     protected: { running: 'wallet' },
   });
-  const session = useRef('');
   const created = useRef<Partial<Record<WalletKind, Promise<void>>>>({});
 
   const run = useCallback(async (kind: WalletKind, step: 'wallet' | 'theft') => {
@@ -156,7 +155,7 @@ export function AttackDemo() {
       const wallet = await post<WalletTheft>('/api/attack', {
         step,
         wallet: kind,
-        session: session.current,
+        session: pageSession(),
       });
       show({ running: undefined, wallet, ...(step === 'theft' && { theft: wallet }) });
     } catch (err) {
@@ -167,7 +166,6 @@ export function AttackDemo() {
   // The visitor needs some time to write. The server uses it to load the AI and create the wallets.
   useEffect(() => {
     void fetch('/api/attack').catch(() => undefined);
-    session.current ||= newSession();
     for (const { kind } of WALLETS) created.current[kind] = run(kind, 'wallet');
   }, [run]);
 

@@ -12,6 +12,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEMO_MERCHANT,
+  NETWORKS,
   OPENZEPPELIN_TESTNET,
   PurposeError,
   STELLAR_IDENTIFIERS,
@@ -39,7 +40,14 @@ import {
   type AccountOwner,
   type AccountRule,
 } from '../src/index.js';
-import { addr, dataKey, instanceKey, spentInWindow, toHex } from '../src/ledger.js';
+import {
+  addr,
+  dataKey,
+  instanceKey,
+  spentInWindow,
+  toHex,
+  type LedgerServer,
+} from '../src/ledger.js';
 import {
   answerFrom,
   recorded,
@@ -92,11 +100,14 @@ function simulate(...fees: number[]) {
   );
   const data = new SorobanDataBuilder().setReadOnly([persistent]).setReadWrite([nonce]).build();
   for (const fee of fees) {
-    network.simulateTx.mockImplementationOnce(async (_, source: Keypair, op: xdr.Operation) =>
-      new TransactionBuilder(new Account(source.publicKey(), '0'), {
-        fee: String(100_000 + fee),
-        networkPassphrase: Networks.TESTNET,
-      })
+    network.simulateTx.mockImplementationOnce(async (srv, source: Keypair | Account, op) =>
+      new TransactionBuilder(
+        source instanceof Account ? source : new Account(source.publicKey(), '0'),
+        {
+          fee: String(100_000 + fee),
+          networkPassphrase: NETWORKS[(srv as LedgerServer).network].passphrase,
+        }
+      )
         .addOperation(op)
         .setSorobanData(data)
         .setTimeout(60)
@@ -197,7 +208,7 @@ describe('Rules for an agent', () => {
   ])('%s: %#', (_, signers, policies, expected) => {
     const rule = { id: 1, name: 'x', contract: XLM_SAC, signers, policies };
     const { guarded, unguarded } = checkAgentAccess(
-      { contractId: recorded.contractId, version: '0.7', rules: [rule] },
+      { network: 'testnet', contractId: recorded.contractId, version: '0.7', rules: [rule] },
       recorded.agentPublicKey,
       recorded.guardPublicKey
     );
@@ -462,6 +473,33 @@ describe('Payments from a smart account', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('tell a guard on another machine where they are made, but no secrets', async () => {
+    serveLedger(withoutRule3());
+    const accept = { scheme: 'exact', network: 'stellar:testnet', amount: '100000', payTo: DEMO_MERCHANT, asset: XLM_SAC };
+    const challenge = encodeBase64Json({ x402Version: 2, accepts: [accept] });
+    const askGuard = vi.fn(async (_: URL, init: RequestInit) => {
+      expect(init.body).not.toContain('secret');
+      return Response.json({ error: 'shop.example does not ask for this payment' }, { status: 409 });
+    });
+    const askLedger = globalThis.fetch;
+    vi.stubGlobal('fetch', (url: URL, init: RequestInit) =>
+      (url.host === 'guard.example' ? askGuard : askLedger)(url, init)
+    );
+    const client = new VetoX402Client({
+      smartAccount: { ...account, remoteGuard: { url: 'https://guard.example', publicKey: '01' } },
+      guard: { checkRisk: async () => ({ allowed: true, label: 'SAFE' }) } as never,
+      fetchImpl: async () => new Response('{}', { status: 402, headers: { 'PAYMENT-REQUIRED': challenge } }),
+    });
+    const headers = { Authorization: 'secret', 'content-type': 'application/json' };
+    const url = 'https://shop.example/weather';
+    await expect(client.pay(url, { method: 'POST', headers, body: '{"city":"Jakarta"}' })).rejects.toThrow(
+      'The guard refused the request: shop.example does not ask for this payment'
+    );
+    const { purchase } = JSON.parse(askGuard.mock.calls[0]![1].body as string);
+    const contentType = 'application/json';
+    expect(purchase).toEqual({ url, method: 'POST', contentType, body: '{"city":"Jakarta"}' });
+  });
+
   it.each([
     { payer: 'a facilitator', feesSponsored: true },
     { payer: 'the agent', feesSponsored: false },
@@ -471,6 +509,7 @@ describe('Payments from a smart account', () => {
     const persistent = simulate(522_232, 28_423);
     const paid = await pay(coSign, { feesSponsored });
     expect(network.extendLifetime).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ network: 'testnet' }),
       account.agentKeypair,
       [persistent],
       60

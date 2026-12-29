@@ -1,10 +1,9 @@
 /** The account that this server pays from: a vault of its own, or a smart account that exists. */
 import {
-  STELLAR_IDENTIFIERS,
+  LedgerError,
+  NETWORKS,
   PurposeError,
   RuleError,
-  TESTNET_POLICY_ID,
-  TestnetError,
   USDC_SAC,
   VETO_ERROR_CODES,
   openAgentAccount,
@@ -13,13 +12,24 @@ import {
   readAssetLimit,
   readTestnetVault,
   type AgentVault,
+  type NetworkName,
   type PayingAccount,
   type RemoteGuard,
 } from '@veto402/sdk';
 import { loadSeed } from './seed.js';
 
 const OWNER_PAGE = process.env.VETO_OWNER_URL ?? 'https://www.veto402.tech/owner';
+const WALLET_PAGE = new URL('/wallet', OWNER_PAGE);
 const AMOUNTS_IN = 'stroops (1 XLM or 1 USDC = 10000000)';
+
+/** Where this server pays. With real money only if its configuration says so. */
+export function getNetwork(): NetworkName {
+  const name = process.env.VETO402_NETWORK || 'testnet';
+  if (name !== 'testnet' && name !== 'mainnet') {
+    throw new Error(`VETO402_NETWORK is "${name}". It has to be testnet or mainnet`);
+  }
+  return name;
+}
 
 /** The guard on another machine, or undefined when this server runs the guard itself. */
 function remoteGuard(): RemoteGuard | undefined {
@@ -46,11 +56,19 @@ let payer: Payer | undefined;
  */
 export function getPayer(): Payer {
   if (payer) return payer;
-  const seed = loadSeed('testnet-vault-seed', process.env.VETO_VAULT_SEED);
-  const guard = remoteGuard();
+  const network = getNetwork();
   const contractId = process.env.VETO402_ACCOUNT;
+  if (network === 'mainnet' && !contractId) {
+    throw new Error(
+      `On Stellar Mainnet, this server only pays from a wallet that belongs to a person. They can create one at ${withParams(WALLET_PAGE, { network })} and set its address as VETO402_ACCOUNT`
+    );
+  }
+  // An agent that has been tried out on Testnet does not get to use the same key for real money.
+  const seedName = network === 'mainnet' ? 'mainnet-agent-seed' : 'testnet-vault-seed';
+  const seed = loadSeed(seedName, process.env.VETO_VAULT_SEED);
+  const guard = remoteGuard();
   payer = contractId
-    ? { kind: 'smart account', account: openAgentAccount({ contractId, seed, guard }) }
+    ? { kind: 'smart account', account: openAgentAccount({ contractId, seed, guard, network }) }
     : {
         kind: 'vault',
         account: openAgentVault({
@@ -87,7 +105,8 @@ function vaultPageUrl(vault: string, payment: Record<string, string> = {}): stri
 /** The same for a smart account. It works for the accounts that were made on that page. */
 function walletPageUrl(account: PayingAccount, payment: Record<string, string> = {}): string {
   const { agentPublicKey, guardPublicKey } = agentKeys(account);
-  return withParams(new URL('/wallet', OWNER_PAGE), {
+  return withParams(WALLET_PAGE, {
+    ...(account.network === 'mainnet' && { network: account.network }),
     wallet: account.contractId,
     agent: agentPublicKey,
     guard: guardPublicKey,
@@ -100,7 +119,7 @@ const IN_THEIR_WALLET =
 
 /** What the owner has to do before a payment that the account refused can go through. */
 export function ownerAction(err: unknown, site: string): Record<string, unknown> {
-  if (!(err instanceof TestnetError) || !err.payment) return {};
+  if (!(err instanceof LedgerError) || !err.payment) return {};
   const { MerchantNotAllowlisted, AssetNotAllowed, PerTxCapExceeded, DailyCapExceeded } =
     VETO_ERROR_CODES;
   const limits = [MerchantNotAllowlisted, AssetNotAllowed, PerTxCapExceeded, DailyCapExceeded];
@@ -119,7 +138,7 @@ export function ownerAction(err: unknown, site: string): Record<string, unknown>
   if (kind === 'smart account') {
     const elsewhere = missingRule
       ? 'guardRule() in @veto402/sdk/smart-account creates the rule for this agent from the two public keys below.'
-      : `they can call set_limits on the policy ${TESTNET_POLICY_ID}.`;
+      : `they can call set_limits on the policy ${NETWORKS[account.network].policyId}.`;
     return {
       ownerAction: `Only the owner of this smart account can allow this payment. ${IN_THEIR_WALLET} ${elsewhere}`,
       ownerUrl: walletPageUrl(account, payment),
@@ -153,7 +172,7 @@ export async function describeSmartAccount(
   return {
     accountAddress: account.contractId,
     accountType: `OpenZeppelin smart account ${version}`,
-    network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+    network: NETWORKS[account.network].id,
     canPay: !problem,
     ...(problem && { ownerAction: problem }),
     rules: guarded.map(({ id, contract, validUntil, limits }) => ({
@@ -165,11 +184,11 @@ export async function describeSmartAccount(
     ownerUrl: walletPageUrl(account),
     ...agentKeys(account),
     amountsIn: AMOUNTS_IN,
-    source: 'stellar-testnet-ledger',
+    source: `stellar-${account.network}-ledger`,
   };
 }
 
-/** Policy of any vault, or null if there is no contract at the address. */
+/** Policy of any vault, or null if there is no contract at the address. Vaults are on Testnet. */
 export async function describeVault(
   vaultAddress: string,
   baseVaultAddress: string
@@ -182,7 +201,7 @@ export async function describeVault(
   return {
     vaultAddress,
     baseVaultAddress,
-    network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+    network: NETWORKS.testnet.id,
     ...vault.policy,
     lockdown: vault.quantumLockdown,
     sweepTarget: vault.sweepTarget,

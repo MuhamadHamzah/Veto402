@@ -3,27 +3,35 @@
 import { useState } from 'react';
 import { formatAmount, formatXlm, shortAddress } from '@/lib/format';
 import { CopyButton, TxLink, inputClass, quietButton } from '../ui';
+import { RealMoney } from './RealMoney';
 import { WalletStar } from './WalletStar';
 import type { WalletView } from './useWallet';
 
 /** The money in the wallet, and what its owner can do with it. */
 export function WalletCard({
   wallet,
+  explorerUrl,
   disabled,
   onSend,
   onAddUsdc,
   onSignOut,
 }: {
   wallet: WalletView;
+  explorerUrl: string;
   disabled: boolean;
   onSend: (payment: { payTo: string; amount: string; symbol: 'XLM' | 'USDC' }) => Promise<boolean>;
-  onAddUsdc: () => void;
+  /** Missing where USDC is not free. */
+  onAddUsdc?: () => void;
   onSignOut: () => void;
 }) {
   const [sending, setSending] = useState(false);
   const [payTo, setPayTo] = useState('');
   const [amount, setAmount] = useState('');
-  const [symbol, setSymbol] = useState<'XLM' | 'USDC'>('XLM');
+  const isReal = wallet.network === 'mainnet';
+  const [symbol, setSymbol] = useState<'XLM' | 'USDC'>(isReal ? 'USDC' : 'XLM');
+  const balances = [formatXlm(wallet.xlm), formatAmount(wallet.usdc, 'USDC')];
+  // Shops take USDC when the money is real.
+  if (isReal) balances.reverse();
 
   return (
     <section className="rounded-[6px] border border-line bg-panel p-5">
@@ -31,7 +39,7 @@ export function WalletCard({
         <WalletStar address={wallet.contractId} className="h-9 w-9 shrink-0" />
         <h2 className="flex-1 text-[15px] font-semibold text-white">Your wallet</h2>
         <span className="font-mono text-xs">
-          <TxLink href={`https://stellar.expert/explorer/testnet/contract/${wallet.contractId}`}>
+          <TxLink href={`${explorerUrl}/contract/${wallet.contractId}`}>
             {shortAddress(wallet.contractId)}
           </TxLink>
         </span>
@@ -40,13 +48,14 @@ export function WalletCard({
         data-testid="wallet-balance"
         className="veto-display mt-4 text-[34px] leading-none text-white tabular-nums"
       >
-        {formatXlm(wallet.xlm)}
+        {balances[0]}
       </div>
-      <div className="mt-2 text-sm text-silver tabular-nums">{formatAmount(wallet.usdc, 'USDC')}</div>
+      <div className="mt-2 text-sm text-silver tabular-nums">{balances[1]}</div>
       <p className="mt-4 text-[13px] leading-relaxed text-muted">
-        This is OpenZeppelin&apos;s smart account, unchanged, on Stellar Testnet. Your passkey is its
-        only owner.
+        This is OpenZeppelin&apos;s smart account, unchanged, on Stellar{' '}
+        {isReal ? 'Mainnet' : 'Testnet'}. Your passkey is its only owner.
       </p>
+      {isReal && <RealMoney className="mt-3" />}
       <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <button
           type="button"
@@ -57,9 +66,11 @@ export function WalletCard({
           Send
         </button>
         <CopyButton text={wallet.contractId}>Copy address</CopyButton>
-        <button type="button" className={quietButton} disabled={disabled} onClick={onAddUsdc}>
-          Add 5 test USDC
-        </button>
+        {onAddUsdc && (
+          <button type="button" className={quietButton} disabled={disabled} onClick={onAddUsdc}>
+            Add 5 test USDC
+          </button>
+        )}
         <button type="button" className={quietButton} disabled={disabled} onClick={onSignOut}>
           Sign out
         </button>

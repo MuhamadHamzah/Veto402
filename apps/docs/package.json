@@ -1,0 +1,42 @@
+{
+  "name": "@veto402/docs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Documentation of Veto402 at documentation.veto402.tech",
+  "scripts": {
+    "dev": "next dev --webpack --port 3100",
+    "build": "next build --webpack",
+    "start": "next start -H 127.0.0.1 --port 3100",
+    "typecheck": "next typegen && tsc --noEmit && tsc -p tests",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mdx-js/loader": "^3.1.1",
+    "@mdx-js/react": "^3.1.1",
+    "@next/mdx": "^16.5.3",
+    "@shikijs/rehype": "^4.8.2",
+    "github-slugger": "^2.0.0",
+    "lucide-react": "^1.95.0",
+    "minisearch": "^7.3.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rehype-slug": "^6.0.0",
+    "remark-gfm": "^4.0.1",
+    "server-only": "^0.0.1",
+    "shiki": "^4.8.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@veto402/sdk": "workspace:*",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

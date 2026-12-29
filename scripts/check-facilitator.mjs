@@ -99,7 +99,7 @@ async function sign({ signers }, contextRuleId) {
     payTo,
     contextRuleId,
     accountVersion: '0.8',
-    ...(await payment.newValidity(payment.paymentTtl(accepted.maxTimeoutSeconds))),
+    ...(await payment.newValidity(payment.paymentTtl(accepted.maxTimeoutSeconds), 'testnet')),
   };
   const digest = sdk.vaultPaymentDigest(terms);
   const [address, keyData] = agentSigner.values;
@@ -111,14 +111,14 @@ async function sign({ signers }, contextRuleId) {
     signatures.push(payment.guardSignature(account, sigData));
   }
   const operation = payment.signedCallOp(payment.paymentCall(terms), signatures);
-  return ledger.simulateTx(ledger.server(), agent, operation, true);
+  return ledger.simulateTx(ledger.server('testnet'), agent, operation, true);
 }
 
 const signAll = () => Promise.all(rules.map((rule, i) => sign(rule, ids[i])));
 // The first use of a contract also pays to keep its storage. Doing that first shows the usual fee.
 const storage = (await signAll()).flatMap(ledger.expiringEntries);
 const unique = new Map(storage.map((key) => [key.toXDR('base64'), key]));
-await ledger.extendLifetime(agent, [...unique.values()], 60);
+await ledger.extendLifetime(ledger.server('testnet'), agent, [...unique.values()], 60);
 
 async function verify(tx, [url, headers]) {
   const res = await fetch(`${url}/verify`, {

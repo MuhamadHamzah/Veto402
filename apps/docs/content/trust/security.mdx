@@ -1,0 +1,45 @@
+<Note title="Nobody has audited Veto402 yet">
+On Mainnet, keep only small amounts in a wallet that an agent uses, and set limits that you can afford to lose.
+</Note>
+
+## If a key is stolen
+
+| Somebody has | They can |
+|---|---|
+| The key of the agent | Do nothing. The contract also wants the guard |
+| The keys of the agent and the guard | Pay shops that you approved, within your limits. Your sentence no longer holds |
+| The machine of the agent, while [the guard runs elsewhere](/guides/separate-guard) | Ask the guard for payments. It signs only what fits your sentence, with [three exceptions](/guides/separate-guard#what-remains-possible) |
+| Your passkey | Do everything. It is the owner of the wallet |
+| Our server | Nothing with your wallet. It has only the keys of our demo agent |
+
+By default, the agent and the guard are on the same machine, so whoever takes it over has both keys. That is the second row, not the first.
+
+## Where the keys are
+
+| Key | Where |
+|---|---|
+| Your passkey | On your device, or in the account that syncs your passkeys. We never see it |
+| The agent and the guard | In the folder `.veto402` on the machine of the agent, or on the machine of the guard |
+| The owner of a vault | In your browser, and in the backup that you download |
+
+The account that pays your network fees has no right on your wallet.
+
+## What it does not protect you from
+
+- **A shop that lies.** The guard judges what a shop says it sells. It cannot know whether the shop delivers that. A shop that you approved can take up to your limits.
+- **Mistakes of the AI.** It signs about 1.5% of the wrong purchases [in our test](/trust/benchmarks). Your shops and limits hold then, too.
+- **Two limits at once.** The 24 hours start with a payment, not at midnight. So an agent can spend up to two daily limits within a short time.
+- **Permissions that you give too easily.** A tricked agent can send you a link that asks for a permission. Allow only what you asked for.
+- **A page that lies to you.** When you confirm with your passkey, your device shows the name of the website, not the payment. So use the wallet page only at `www.veto402.tech`. Whoever took over this website could ask you to sign something else.
+- **The loss of your passkey.** There is no recovery.
+- **The end of this website.** A passkey works only on the website where it was made. If ours were gone, you could not use the wallet any more.
+- **Mistakes in our contracts.** We test them, also against unmodified contracts of OpenZeppelin, but nobody from outside has checked them.
+- **A quantum computer, for the owner key of a wallet.** The guard is [safe from it](/concepts/post-quantum), your passkey is not.
+
+## What we test
+
+Every change on GitHub runs the tests of the contracts, the SDK, the MCP server and the website. It also [compares the code on the ledger](/reference/contracts#is-this-really-our-code) with the source, and measures the AI guard against attacks that it has never seen.
+
+## Found a weakness?
+
+[Report it privately on GitHub](https://github.com/MuhamadHamzah/Veto402/security/advisories/new). Tell us what an attacker can do and how to repeat it. Please do not try it with the money of somebody else. The wallet on our [attack page](https://www.veto402.tech/attack) is there for trying: whoever gets its money may keep it.

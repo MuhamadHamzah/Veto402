@@ -1,0 +1,28 @@
+{
+  "network": "stellar:pubnet",
+  "contracts": {
+    "verifier": "CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO",
+    "policy": "CAEGMCX54GCVN3ZTKQEELYCA43OJXRS3ZVZW4ULMR2M5NMAFPR6VNMSU",
+    "firstWallet": "CA327RJUUQTUSBYS5ANBXHNLDFHHUO24QYJS4U3LRUGWGIYB2662R2T5",
+    "arenaWallet": "CCQGV473TSKYS2KZU4LW6KZV4BHYHVRUPKCATQAMHPXAKZ7PZJZOEW5S"
+  },
+  "transactions": {
+    "verifierUpload": "f5dc4e514bb57d36b078d35bb69ed3bf6e88047bb328a8705ccee382eacbecaf",
+    "verifierCreate": "b24f26f28f44f3767f05a3be054111e746060456f703f5a7dc843d2636c68572",
+    "policyUpload": "0b0cbce46ef8456db072a948a96434823b55a981688464358350173beafa2f83",
+    "policyCreate": "6b3bea1dba065cf3ddf8c9656a904dccaa3393c7b68bc41251270acc1f5a0552",
+    "walletCreate": "a5e213b29065e2b7bccb9dd12e27c7422733f614beb1d0c3983ba98f8f7dc784",
+    "usdcDeposit": "2cf148740df27ac991aced2f1e9baff7bed1c00f1c23e153a581f4b811b64f20",
+    "rule": "0018e4c33aee23e62a70851b439d2a99790e6880a5f68454d877004f60ad3c62",
+    "offPurpose": "329a6ba3b421df5bda7c50008091c2b7d358ba688ccd16454b3ec45e4e6d606b",
+    "sentence": "ad1a7ec14adbf53c23b2e724fcac1a3617e94e4417bea4bd0a8d0221650e94c7",
+    "purchase": "1ff5218340591cd387f6830f55553cb6616ca990c274b9e89ee6342375e911fc",
+    "theft": "e981ce7f57a0ca8a24d7580e2b2a92a841cdb111ecead18bc22409d16a97e639",
+    "arenaCreate": "b46b6cdab3cfd1042105931c8eb2e20e1181717559c59312bb47c8d960ad5576",
+    "arenaRule": "f6b313f1a4286c0b30fb043fd1494991529216724dc22832532d589e547519a3",
+    "arenaAgent": "eed4a77ca870796712fc2687e6b77d475d25a06bad9ea0efb03018bcfde74d76",
+    "arenaPrize": "097bdc74f7df1c90a3a4d2ff14a15db429090c5f8fb14922f0550315bef32340",
+    "arenaTheft": "4fa52e077569ed02ebf3349b46f78426cc4361ff4e898c0eaea9a78d9719d536"
+  },
+  "feesPaid": 227485546
+}

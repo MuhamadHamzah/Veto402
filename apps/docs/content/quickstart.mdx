@@ -1,0 +1,40 @@
+At the end of this page, your agent has bought something from a shop of the Stellar Development Foundation, and was refused something else. You need a device with a fingerprint reader, face recognition or a PIN, and an agent that supports MCP, such as Claude or Codex.
+
+<Steps>
+<Step title="Create a wallet">
+Open [veto402.tech/wallet](https://www.veto402.tech/wallet) and choose **Create wallet with passkey**. Your device asks for your fingerprint, and about 15 seconds later the wallet is on Stellar Testnet. There is no seed phrase and no account to register.
+</Step>
+<Step title="Connect your agent">
+On the same page, choose **Connect your own** and copy the configuration into your agent. For Claude Code, it is one command, with the address of your wallet:
+
+```bash
+claude mcp add --env VETO402_ACCOUNT=C... --transport stdio veto402 -- npx -y veto402-mcp
+```
+
+The first start downloads about 180 MB, mostly the program that runs the AI model. [Other clients](/guides/connect-agent)
+</Step>
+<Step title="Ask it to buy something">
+Tell your agent:
+
+```text
+Pay 0.01 USDC for https://stellar.org/x402-demo/api/protected/testnet with veto402.
+```
+
+It cannot, because you have not allowed anything yet. It answers with a link.
+</Step>
+<Step title="Allow it">
+Open the link. The page shows which address wants how much money for what. Add test USDC with one click, write what the agent may buy (this shop sells “Access to protected content”), set the limits, and confirm with your fingerprint.
+</Step>
+<Step title="Ask again">
+Now the agent pays 0.01 USDC and gets the content. Its answer has a link to the transaction.
+</Step>
+<Step title="Take the sentence away">
+On the wallet page, change the sentence to “Weather data” and ask your agent to buy the same thing again. The guard does not sign, although the shop, the price and the agent are the same.
+</Step>
+</Steps>
+
+## What next?
+
+- [Write a good sentence](/concepts/sentence), and see what the AI makes of it.
+- [Use real money](/guides/wallet#real-money), with small amounts.
+- [Move the guard to another machine](/guides/separate-guard), so that whoever takes over your computer cannot pay either.

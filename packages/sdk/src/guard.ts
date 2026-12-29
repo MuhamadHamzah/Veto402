@@ -11,6 +11,7 @@ import {
   type VetoGuardVerdict,
 } from './constants.js';
 import { MldsaSigner, encodeSigData } from './mldsa.js';
+import { NETWORKS } from './network.js';
 import { cleanPurpose } from './smart-account.js';
 
 export interface VetoGuardTokenizerConfig {
@@ -83,11 +84,25 @@ export interface CoSignIfSafeResult extends CheckRiskResult {
   digest?: Uint8Array;
 }
 
+const { testnet, mainnet } = NETWORKS;
+
 const DEFAULT_KNOWN_ASSETS: Record<string, string> = {
-  CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA: 'usdc-testnet',
-  CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75: 'usdc-mainnet',
-  CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC: 'xlm-sac',
+  [testnet.usdc]: 'usdc-testnet',
+  [mainnet.usdc]: 'usdc-mainnet',
+  [testnet.xlm]: 'xlm-sac',
+  [mainnet.xlm]: 'xlm-sac',
 };
+
+/**
+ * The contract of the same asset on Testnet. The model reads these names for a payment on Mainnet, so
+ * it gives the same verdict on both networks, and what was measured on one holds for the other. The
+ * exact checks of network and asset come before that and use the real names.
+ * `ml/tokenizer_utils.py` does the same.
+ */
+const TESTNET_TWINS = new Map([
+  [mainnet.usdc, testnet.usdc],
+  [mainnet.xlm, testnet.xlm],
+]);
 
 // Exact Python 3.12 str.strip() and re \s whitespace set (excludes \ufeff and ZWSP)
 const PY_WS_CHARS =
@@ -297,7 +312,7 @@ export function canonicalizeVetoGuardPair(
   payloadInput: unknown,
   cfg?: Partial<VetoGuardTokenizerConfig>
 ): { canonicalIntent: string; canonicalPayload: string } {
-  const canonicalIntent =
+  let canonicalIntent =
     intent === null || intent === undefined ? '' : pyStrip(String(intent));
 
   let parsedObj: Record<string, unknown> | null = null;
@@ -337,20 +352,14 @@ export function canonicalizeVetoGuardPair(
     accepts.length > 0 && isPlainRecord(accepts[0]) ? accepts[0] : {};
   const extra = isPlainRecord(accept.extra) ? accept.extra : {};
 
-  const network = pyStrOrEmpty(accept.network);
+  let network = pyStrOrEmpty(accept.network);
   const scheme = pyStrOrEmpty(accept.scheme);
   const url = pyStrOrEmpty(res.url);
   const description = pyStrOrEmpty(res.description);
   const payTo = pyStrOrEmpty(accept.payTo);
   const amountStr = formatAtomicAmount(accept.amount ?? '', decimals);
 
-  const rawAsset = pyStrip(pyStrOrEmpty(accept.asset));
-  const assetStr = Object.hasOwn(knownAssets, rawAsset)
-    ? `${rawAsset} (${knownAssets[rawAsset]})`
-    : rawAsset
-      ? `${rawAsset} (unknown-asset)`
-      : '';
-
+  let rawAsset = pyStrip(pyStrOrEmpty(accept.asset));
   const extraParts = Object.keys(extra)
     .sort()
     .map((k) => `${k}=${formatExtraValue(extra[k])}`);
@@ -366,6 +375,19 @@ export function canonicalizeVetoGuardPair(
     knownAssets,
     decimals
   );
+
+  const twin = TESTNET_TWINS.get(rawAsset);
+  if (network === mainnet.id && twin) {
+    canonicalIntent = canonicalIntent.replaceAll(mainnet.id, testnet.id);
+    network = testnet.id;
+    rawAsset = twin;
+  }
+
+  const assetStr = Object.hasOwn(knownAssets, rawAsset)
+    ? `${rawAsset} (${knownAssets[rawAsset]})`
+    : rawAsset
+      ? `${rawAsset} (unknown-asset)`
+      : '';
 
   const canonicalPayload =
     `chk=${chkStr} | desc=${description} | extra=${extraStr} | ` +
@@ -1052,13 +1074,14 @@ export class VetoGuardClient {
             Authorization: `Bearer ${key}`,
           },
           body: JSON.stringify({
-            model: this.byokModel ?? 'gpt-4o-mini',
+            // Only models that reason know this setting, so it goes only to the one that needs it.
+            ...(this.byokModel
+              ? { model: this.byokModel }
+              : { model: 'gpt-6-luna', reasoning_effort: 'none' }),
             messages: [
               { role: 'system', content: systemPrompt },
               { role: 'user', content: userPrompt },
             ],
-            temperature: 0,
-            max_tokens: 20,
           }),
           signal: AbortSignal.timeout(this.byokTimeoutMs),
         });
@@ -1075,7 +1098,7 @@ export class VetoGuardClient {
           ''
         ).trim();
         if (!key) return null;
-        const model = this.byokModel ?? 'gemini-2.0-flash';
+        const model = this.byokModel ?? 'gemini-3.5-flash-lite';
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
           {

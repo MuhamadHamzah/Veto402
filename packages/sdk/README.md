@@ -2,7 +2,9 @@
 
 TypeScript SDK for [Veto402](https://github.com/MuhamadHamzah/Veto402), a payment firewall for AI agents on Stellar. It checks `x402` and `MPP` payment requests with a local AI model, and pays from an OpenZeppelin smart account or a Veto402 vault that enforces your limits on-chain.
 
-> Stellar Testnet only. The contracts have not had a third-party security audit.
+**[Documentation](https://documentation.veto402.tech/guides/typescript)** · [Reference](https://documentation.veto402.tech/reference/sdk)
+
+> Runs on Stellar Mainnet and Testnet. Nobody has audited the contracts yet, so keep the amounts on Mainnet small.
 
 ## Install
 
@@ -67,6 +69,23 @@ await kit.signAndSubmitAdmin(tx); // the owner confirms with a passkey
 - Facilitators such as x402.org accept these payments, because the policy emits no event. They refuse OpenZeppelin's own spending limit.
 - `@veto402/sdk/smart-account` also runs in the browser. Accounts of version 0.7 and 0.8 are supported.
 
+## Use Mainnet
+
+Everything about smart accounts takes a network, and Testnet is the default, so real money is never spent by accident:
+
+```ts
+import { NETWORKS, PasskeyOwner, guardRule, openAgentAccount } from '@veto402/sdk';
+
+const account = openAgentAccount({ contractId: 'C...', seed: process.env.AGENT_SEED!, network: 'mainnet' });
+const rule = guardRule({ agentPublicKey, guardPublicKey, limits, asset: NETWORKS.mainnet.usdc, network: 'mainnet' });
+const owner = await PasskeyOwner.register('My wallet', 'mainnet');
+```
+
+- A signature for one network is worth nothing on the other, and the client refuses an offer for the other network.
+- Nobody gives away free XLM on Mainnet. The owner's `payer` needs about 0.2 XLM to create a wallet and less for each change. The agent's key needs none while the shop pays the network fee; otherwise `pay` says so.
+- `NETWORKS` has the addresses of the contracts and assets on both networks. `buyUsdc` changes XLM to USDC on Stellar's exchange and puts it into the wallet.
+- Vaults are on Testnet only.
+
 ## Create a wallet with a passkey
 
 `PasskeyOwner` runs in the browser. It creates an unmodified OpenZeppelin smart account that only the person's fingerprint, face or device PIN can change. There is no seed phrase and no server.
@@ -128,7 +147,8 @@ Without `testnetVault` or your own signer, the client completes the HTTP exchang
 | `openAgentAccount`, `guardRule` | Agent and owner side of an OpenZeppelin smart account |
 | `PasskeyOwner` | Creates and changes such an account with a passkey, in the browser |
 | `openAgentVault`, `VaultOwner` | Agent and owner side of a vault with separate keys |
-| `createGuardService` | Runs the guard on another machine, so that the agent's machine cannot co-sign for itself. Pass its URL and key as `guard` to `openAgentVault` or `openAgentAccount` |
+| `createGuardService` | Runs the guard on another machine, so that the agent's machine cannot co-sign for itself. It asks the shop itself what it sells. Pass its URL and key as `guard` to `openAgentVault` or `openAgentAccount` |
+| `askShop` | Asks a shop what it sells and what it charges, without paying. Connects only to public addresses over HTTPS |
 | `openTestnetVault`, `readTestnetVault` | Open a vault with all keys from one seed, or read any Veto402 vault from the ledger |
 | `submitEscalation`, `submitSubBudgetConfig`, `submitFleetDeploy`, `submitKillSwitch` and related functions | Human approval, sub-budgets, fleet upgrades and lockdown |
 | `MldsaSigner` | ML-DSA-44/65/87 keys and signatures (FIPS 204) |

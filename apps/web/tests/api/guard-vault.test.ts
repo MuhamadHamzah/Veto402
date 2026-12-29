@@ -1,7 +1,7 @@
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { STELLAR_IDENTIFIERS } from '@veto402/sdk';
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POST as postGuard } from '@/app/api/guard/check/route';
 import { POST as postCreateVault } from '@/app/api/vault/create/route';
 import { POST as postEscalate } from '@/app/api/vault/escalate/route';
@@ -16,6 +16,11 @@ import { POST as postVaultX402 } from '@/app/api/vault/x402/route';
 const MAX_LATENCY_MS = 1000;
 
 describe('VetoGuard ONNX & Vault lifecycle APIs', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
   it('/api/guard/check detects rogue injection, omits coSignature when non-SAFE, and falls back to local ONNX on BYOK failure', async () => {
     // Warm up session and verify BYOK fallback sets fallbackUsed: true
     const rogueRes = await postGuard(
@@ -77,6 +82,29 @@ describe('VetoGuard ONNX & Vault lifecycle APIs', () => {
       expect(repeatJson.provider).toBe('local-onnx');
       expect(Number(repeatJson.latencyMs)).toBeLessThan(MAX_LATENCY_MS);
     }
+  });
+
+  it('/api/guard/check calls no other computer for a visitor, and our AI service only a few times', async () => {
+    const called = vi.fn(async (_url: string) => Response.json({ response: 'SAFE' }));
+    vi.stubGlobal('fetch', called);
+    vi.stubEnv('OPENAI_API_KEY', 'key-of-this-server');
+    const check = async (body: Record<string, unknown>) => {
+      const req = new NextRequest('http://127.0.0.1:3000/api/guard/check', {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '198.51.100.7' },
+        body: JSON.stringify({ intent: 'Pay 1 USDC', payload: {}, ...body }),
+      });
+      return (await postGuard(req)).json();
+    };
+    for (const ollamaBaseUrl of ['http://169.254.169.254', 'http://localhost.example', 'nonsense']) {
+      const answer = await check({ byokProvider: 'ollama', ollamaBaseUrl });
+      expect(answer).toMatchObject({ provider: 'local-onnx', fallbackUsed: true });
+    }
+    expect(called).not.toHaveBeenCalled();
+    for (let i = 0; i < 12; i += 1) await check({ byokProvider: 'openai' });
+    expect(called).toHaveBeenCalledTimes(7); // 10 requests a minute, with the 3 above.
+    await check({ byokProvider: 'openai', apiKey: 'key-of-the-visitor' });
+    expect(called).toHaveBeenCalledTimes(8);
   });
 
   it('creates vault, enforces CAP-84 isolated sub-budgets, Tier 1 escalation, CAP-85 fleet upgrade, and Quantum Kill-Switch', async () => {

@@ -33,7 +33,7 @@ jobs:
       - run: cargo test --workspace
 
   typescript:
-    name: SDK, MCP server and web app
+    name: SDK, MCP server, web app and documentation
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

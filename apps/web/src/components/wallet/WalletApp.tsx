@@ -6,14 +6,19 @@ import type {
   AccountRule,
   AgentAccess,
   AgentKeys,
+  NetworkName,
   PaymentLimits,
+  SubmittedTx,
 } from '@veto402/sdk/smart-account';
-import { formatXlm, shortAddress, toUnits } from '@/lib/format';
+import { formatAmount, formatXlm, shortAddress, toUnits } from '@/lib/format';
+import { chooseNetwork, readNetwork } from '@/lib/network';
 import type { PaymentAttempt } from '@/lib/types';
 import { Panel, TxLink, quietButton } from '../ui';
 import { AddAgent } from './AddAgent';
+import { AddMoney } from './AddMoney';
 import { AgentCard } from './AgentCard';
 import { ApprovalRequest, isIntact, readAgentRequest, type AgentRequest } from './ApprovalRequest';
+import { NetworkSwitch } from './NetworkSwitch';
 import { WalletCard } from './WalletCard';
 import { WalletStart } from './WalletStart';
 import { useDemoAgent, type DemoStep } from './useDemoAgent';
@@ -72,15 +77,7 @@ function Status({
 
 /** Lets a visitor make a wallet with their passkey, give agents an allowance and take it back. */
 export function WalletApp() {
-  const {
-    sdk, owner, known, wallet, events, notice, busy, error,
-    attempt, dismiss, record, refresh, create, open, close, change,
-  } = useWallet();
-  const demo = useDemoAgent(wallet?.contractId);
-  const [request, setRequest] = useState<AgentRequest | null>(null);
-  /** The demo agent's last payment, by wallet and rule. */
-  const [payments, setPayments] = useState<Record<string, PaymentAttempt>>({});
-  const disabled = Boolean(busy);
+  const [network, setNetwork] = useState<NetworkName>();
 
   useEffect(() => {
     const { location } = window;
@@ -88,21 +85,68 @@ export function WalletApp() {
     if (location.hostname === '127.0.0.1') {
       location.replace(location.href.replace('127.0.0.1', 'localhost'));
     }
-    setRequest(readAgentRequest(new URLSearchParams(location.search)));
+    setNetwork(readNetwork());
+  }, []);
+
+  // The server cannot know the network. Nothing can be pressed until the browser has told it.
+  if (!network) return <Start network="testnet" />;
+  const change = (next: NetworkName) => {
+    chooseNetwork(next);
+    setNetwork(next);
+  };
+  return <Wallet key={network} network={network} onNetwork={change} />;
+}
+
+function Start({ network }: { network: NetworkName }) {
+  const nothing = () => undefined;
+  return (
+    <>
+      <NetworkSwitch network={undefined} disabled onChange={nothing} />
+      <WalletStart network={network} ready={false} known={false} onCreate={nothing} onOpen={nothing} />
+    </>
+  );
+}
+
+/** The visitor's wallet on one network. */
+function Wallet({
+  network,
+  onNetwork,
+}: {
+  network: NetworkName;
+  onNetwork: (network: NetworkName) => void;
+}) {
+  const isReal = network === 'mainnet';
+  const {
+    sdk, owner, known, wallet, arrived, events, notice, busy, error,
+    attempt, dismiss, record, refresh, create, open, close, change, quote,
+  } = useWallet(network);
+  const demo = useDemoAgent(wallet?.contractId, !isReal);
+  const [request, setRequest] = useState<AgentRequest | null>(null);
+  /** The demo agent's last payment, by wallet and rule. */
+  const [payments, setPayments] = useState<Record<string, PaymentAttempt>>({});
+  const disabled = Boolean(busy);
+
+  useEffect(() => {
+    setRequest(readAgentRequest(new URLSearchParams(window.location.search)));
   }, []);
 
   const closeRequest = () => {
     setRequest(null);
-    window.history.replaceState(null, '', window.location.pathname);
+    chooseNetwork(network);
   };
+
+  const networkSwitch = <NetworkSwitch network={network} disabled={disabled} onChange={onNetwork} />;
 
   if (!sdk || !owner || !wallet) {
     return (
       <>
+        {networkSwitch}
         <WalletStart
+          network={network}
           ready={Boolean(sdk)}
           known={known}
           address={owner?.contractId}
+          deposit={isReal && owner && !error ? { to: owner.payer.publicKey(), arrived } : undefined}
           activity={busy}
           askedFor={request?.wallet}
           onCreate={() => void create()}
@@ -114,9 +158,10 @@ export function WalletApp() {
   }
 
   const { contractId } = wallet;
-  const shopNames = { [sdk.DEMO_MERCHANT]: 'our demo shop' };
-  const symbols: Record<string, string> = { [sdk.XLM_SAC]: 'XLM', [sdk.USDC_SAC]: 'USDC' };
-  const balances: Record<string, string> = { [sdk.XLM_SAC]: wallet.xlm, [sdk.USDC_SAC]: wallet.usdc };
+  const { xlm, usdc, guardVerifierId, explorerUrl } = sdk.NETWORKS[network];
+  const shopNames: Record<string, string> = isReal ? {} : { [sdk.DEMO_MERCHANT]: 'our demo shop' };
+  const symbols: Record<string, string> = { [xlm]: 'XLM', [usdc]: 'USDC' };
+  const balances: Record<string, string> = { [xlm]: wallet.xlm, [usdc]: wallet.usdc };
   const agents = wallet.rules.filter(({ id }) => id !== sdk.OWNER_RULE);
   const paymentId = (rule: AccountRule) => `${contractId}/${rule.id}`;
 
@@ -124,7 +169,7 @@ export function WalletApp() {
     sdk.checkAgentAccess(wallet, keys.agentPublicKey, keys.guardPublicKey);
   const findRule = ({ guarded }: AgentAccess, asset: string) =>
     guarded.find((rule) => rule.contract === asset && rule.limits);
-  const demoRule = demo.keys && findRule(accessOf(demo.keys), sdk.XLM_SAC);
+  const demoRule = demo.keys && findRule(accessOf(demo.keys), xlm);
 
   const remove = (rule: AccountRule) =>
     void change(PASSKEY_LABEL, `${rule.name} cannot pay any more.`, () =>
@@ -138,12 +183,28 @@ export function WalletApp() {
 
   const allow = (keys: AgentKeys, asset: string, limits: PaymentLimits, name: string) =>
     change(PASSKEY_LABEL, `Gave ${name} an allowance.`, () =>
-      sdk.submitAddRule(owner, contractId, sdk.guardRule({ ...keys, asset, limits, name }))
+      sdk.submitAddRule(owner, contractId, sdk.guardRule({ ...keys, asset, limits, name, network }))
     );
 
-  const addUsdc = () =>
-    void change('Buying test USDC. This takes about 10 seconds.', 'Added 5 test USDC.', () =>
-      sdk.sendTestUsdc(owner.payer, contractId, '5')
+  const addUsdc = isReal
+    ? undefined
+    : () =>
+        void change('Buying test USDC. This takes about 10 seconds.', 'Added 5 test USDC.', () =>
+          sdk.sendTestUsdc(owner.payer, contractId, '5')
+        );
+
+  /** Moves real XLM that somebody sent to the fee account into the wallet. */
+  const addMoney = (amount: string, as: 'USDC' | 'XLM') =>
+    void change<SubmittedTx & { usdc?: string }>(
+      `Putting ${formatXlm(amount)} into your wallet${as === 'USDC' ? ' as USDC' : ''}. This takes about 15 seconds.`,
+      (tx) => `Added ${tx.usdc ? formatAmount(tx.usdc, 'USDC') : formatXlm(amount)}.`,
+      async () => {
+        const { payer } = owner;
+        if (as === 'XLM') return sdk.submitTransfer(payer, { payTo: contractId, asset: xlm, amount }, network);
+        // The price may move a little until the exchange has the order.
+        const minUsdc = ((BigInt(await quote(amount)) * 99n) / 100n).toString();
+        return sdk.buyUsdc(payer, contractId, { xlm: amount, minUsdc }, network);
+      }
     );
 
   const payWithDemo = (rule: AccountRule, step: DemoStep) =>
@@ -164,9 +225,9 @@ export function WalletApp() {
       });
     });
 
-  const isBroken = request !== null && !isIntact(request, sdk);
+  const isBroken = request !== null && !isIntact(request, network, sdk);
   const payment = request?.payment;
-  const requestedAsset = payment?.asset ?? sdk.XLM_SAC;
+  const requestedAsset = payment?.asset ?? (isReal ? usdc : xlm);
   const access = request && !isBroken ? accessOf(request) : undefined;
   const requestedRule = access && findRule(access, requestedAsset);
   const alreadyAllowed =
@@ -181,22 +242,36 @@ export function WalletApp() {
     request?.wallet === contractId && !isBroken && Boolean(payment || !agentName || unguarded);
 
   return (
+    <>
+    {networkSwitch}
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] lg:grid-rows-[auto_1fr]">
-      <WalletCard
-        wallet={wallet}
-        disabled={disabled}
-        onSignOut={close}
-        onAddUsdc={addUsdc}
-        onSend={({ payTo, amount, symbol }) =>
-          change(PASSKEY_LABEL, `Sent ${amount} ${symbol} to ${shortAddress(payTo)}.`, async () =>
-            sdk.submitOwnerPayment(owner, contractId, {
-              payTo,
-              amount: toUnits(amount).toString(),
-              asset: symbol === 'XLM' ? sdk.XLM_SAC : sdk.USDC_SAC,
-            })
-          )
-        }
-      />
+      <div className="space-y-4">
+        <WalletCard
+          wallet={wallet}
+          explorerUrl={explorerUrl}
+          disabled={disabled}
+          onSignOut={close}
+          onAddUsdc={addUsdc}
+          onSend={({ payTo, amount, symbol }) =>
+            change(PASSKEY_LABEL, `Sent ${amount} ${symbol} to ${shortAddress(payTo)}.`, async () =>
+              sdk.submitOwnerPayment(owner, contractId, {
+                payTo,
+                amount: toUnits(amount).toString(),
+                asset: symbol === 'XLM' ? xlm : usdc,
+              })
+            )
+          }
+        />
+        {isReal && (
+          <AddMoney
+            address={owner.payer.publicKey()}
+            arrived={arrived}
+            disabled={disabled}
+            quote={quote}
+            onAdd={addMoney}
+          />
+        )}
+      </div>
 
       {/* On phones, whoever comes with a request sees it first */}
       <div className={`space-y-4 lg:row-span-2 ${request ? 'max-lg:order-first' : ''}`}>
@@ -242,7 +317,7 @@ export function WalletApp() {
         )}
         {agents.map((rule) => {
           const agent = sdk.ruleAgent(rule) ?? '';
-          const guard = rule.signers.find(({ address }) => address === sdk.TESTNET_VERIFIER_ID);
+          const guard = rule.signers.find(({ address }) => address === guardVerifierId);
           return (
             <AgentCard
               key={rule.id}
@@ -266,6 +341,7 @@ export function WalletApp() {
           <AddAgent
             key={demoRule ? 'own' : 'both'}
             wallet={contractId}
+            network={network}
             demo={
               demo.keys && !demoRule
                 ? {
@@ -279,7 +355,7 @@ export function WalletApp() {
             shopNames={shopNames}
             disabled={disabled}
             onAllowDemo={async (limits) => {
-              if (await allow(demo.keys!, sdk.XLM_SAC, limits, 'Demo agent')) demo.prepare();
+              if (await allow(demo.keys!, xlm, limits, 'Demo agent')) demo.prepare();
             }}
           />
         )}
@@ -308,5 +384,6 @@ export function WalletApp() {
       )}
       <Status busy={busy?.text} error={error} notice={notice} onDismiss={dismiss} />
     </div>
+    </>
   );
 }

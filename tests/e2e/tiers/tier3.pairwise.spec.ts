@@ -1269,7 +1269,12 @@ test.describe('Tier 3: Cross-Feature Pairwise Combinations @tier3', () => {
 
     const readmeText = readFileSync(readmePath, 'utf8');
     const contributingText = readFileSync(contributingPath, 'utf8');
-    expect(readmeText).toMatch(/start-local\.mjs/);
+    // The README gives the short command, which has to run this very script.
+    expect(readmeText).toMatch(/^pnpm start$/m);
+    const { scripts } = JSON.parse(readFileSync(resolve(env.workspaceRoot, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    expect(scripts.start).toMatch(/start-local\.mjs/);
     expect(contributingText).toMatch(/start-local\.mjs/);
 
     const port = await allocateEphemeralPort();

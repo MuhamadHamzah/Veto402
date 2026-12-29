@@ -10,6 +10,7 @@ import {
 } from '@stellar/stellar-sdk';
 import {
   DOMAIN_CONTEXTS,
+  NETWORKS,
   STELLAR_IDENTIFIERS,
   TESTNET_FACTORY_ID,
   TESTNET_VERIFIER_ID,
@@ -51,7 +52,6 @@ export interface InternalVault extends TestnetVault {
   /** How to recreate a user-made vault; unset for the session's default vault. */
   spec?: VaultSpec;
   label: string;
-  network: string;
   pqKeyCommitment: string;
   riskKeyCommitment: string;
   passkeyStatus: string;
@@ -293,7 +293,6 @@ function createVaultRecord(
     liveOnTestnet: false,
     spec,
     label: spec ? `Vault #${spec.i}` : 'Primary Agent Vault',
-    network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
     pqKeyCommitment: toHex(rootSigner.getCommitment()),
     riskKeyCommitment: toHex(riskSigner.getCommitment()),
     passkeyStatus: usesDevicePasskey(keys)
@@ -378,7 +377,7 @@ export function serializeVault(vault: InternalVault, store: VaultStore): VaultSt
     vaultId: vault.vaultId,
     contractId: vault.contractId,
     label: vault.label,
-    network: vault.network,
+    network: NETWORKS[vault.network].id,
     factoryId: vault.factoryId,
     verifierId: vault.verifierId,
     pqKeyCommitment: vault.pqKeyCommitment,

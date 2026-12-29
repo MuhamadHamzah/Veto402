@@ -3,13 +3,19 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StrKey } from '@stellar/stellar-sdk';
 import {
-  STELLAR_IDENTIFIERS,
+  NETWORKS,
   VetoGuardClient,
   VetoX402Client,
   decodeMuxedAddress,
 } from '@veto402/sdk';
 import { z } from 'zod';
-import { describeSmartAccount, describeVault, getPayer, ownerAction } from './account.js';
+import {
+  describeSmartAccount,
+  describeVault,
+  getNetwork,
+  getPayer,
+  ownerAction,
+} from './account.js';
 import { runGuard } from './guard-command.js';
 
 function isValidVaultIdentifier(addr: string): boolean {
@@ -45,12 +51,7 @@ function getX402Client(): VetoX402Client {
     const payer = process.env.VETO_LIVE_TESTNET === '0' ? undefined : getPayer();
     sharedX402 = new VetoX402Client({
       guard: getGuard(),
-      webUrl: process.env.VETO_WEB_URL ?? 'http://127.0.0.1:3000',
-      rpcUrl:
-        process.env.VETO_TESTNET_RPC ??
-        process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ??
-        STELLAR_IDENTIFIERS.DEFAULT_SOROBAN_RPC_URL,
-      network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+      network: NETWORKS[getNetwork()].id,
       ...(payer?.kind === 'vault' && { testnetVault: payer.account }),
       ...(payer?.kind === 'smart account' && { smartAccount: payer.account }),
     });
@@ -60,15 +61,22 @@ function getX402Client(): VetoX402Client {
 
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.1.10',
+  version: '0.2.0',
 });
+
+const isMainnet = process.env.VETO402_NETWORK === 'mainnet';
+const { title: networkTitle } = NETWORKS[isMainnet ? 'mainnet' : 'testnet'];
+
+const PAYING =
+  'VetoGuard checks the payment locally first, and the contract enforces its limits. It only pays merchants that its owner has approved, and if the owner has written down what the money is for, it only buys that: if the answer has an ownerAction, tell the user about it, with the ownerUrl if there is one, instead of trying again.';
 
 server.registerTool(
   'veto402_get_policy',
   {
     title: 'Get Veto402 Vault Policy',
-    description:
-      'Read the spending limits, allowlist and lockdown status of a Veto402 vault directly from the Stellar Testnet ledger. Accepts a contract address (C...) or a sub-budget address (W...). Omit vaultAddress to inspect the vault or smart account this server pays from.',
+    description: isMainnet
+      ? 'Read from the Stellar Mainnet ledger what the owner of this wallet lets you buy, and up to which limits.'
+      : 'Read the spending limits, allowlist and lockdown status of a Veto402 vault directly from the Stellar Testnet ledger. Accepts a contract address (C...) or a sub-budget address (W...). Omit vaultAddress to inspect the vault or smart account this server pays from.',
     inputSchema: {
       vaultAddress: z.string().min(1).optional(),
     },
@@ -87,15 +95,18 @@ server.registerTool(
 
     // Never fall back to default limits: a wrong policy is worse than no answer.
     try {
+      const isOwn = baseVaultAddress === own.account.contractId;
       const out =
-        own.kind === 'smart account' && baseVaultAddress === own.account.contractId
+        own.kind === 'smart account' && isOwn
           ? await describeSmartAccount(own.account)
-          : await describeVault(vaultAddress, baseVaultAddress);
+          : isMainnet
+            ? null
+            : await describeVault(vaultAddress, baseVaultAddress);
       if (!out) {
         return toolError({
           vaultAddress,
           error: requested
-            ? `No contract exists at ${baseVaultAddress} on Stellar Testnet.`
+            ? `No ${isMainnet ? 'vault' : 'contract'} exists at ${baseVaultAddress} on ${networkTitle}.`
             : `This server's vault ${baseVaultAddress} is not deployed yet. It is funded and deployed on the first veto402_pay_x402 call.`,
         });
       }
@@ -106,7 +117,7 @@ server.registerTool(
     } catch (err) {
       return toolError({
         vaultAddress,
-        error: `Could not read the account from Stellar Testnet: ${errorMessage(err)}`,
+        error: `Could not read the account from ${networkTitle}: ${errorMessage(err)}`,
       });
     }
   }
@@ -173,8 +184,9 @@ server.registerTool(
   'veto402_pay_x402',
   {
     title: 'Execute Guarded x402 / MPP Payment',
-    description:
-      'Pay an x402 or MPP endpoint on Stellar Testnet from this server\'s Veto402 vault or smart account. VetoGuard checks the payment locally first, and the contract enforces its limits. It only pays merchants that its owner has approved, and if the owner has written down what the money is for, it only buys that: if the answer has an ownerAction, tell the user about it, with the ownerUrl if there is one, instead of trying again. The first payment also funds and deploys a new vault, which can take 20 seconds.',
+    description: isMainnet
+      ? `Pay an x402 or MPP endpoint on Stellar Mainnet from the owner's wallet. This spends real money. ${PAYING}`
+      : `Pay an x402 or MPP endpoint on Stellar Testnet from this server's Veto402 vault or smart account. ${PAYING} The first payment also funds and deploys a new vault, which can take 20 seconds.`,
     inputSchema: {
       url: z.string().url(),
       vaultAddress: z.string().optional(),
@@ -230,13 +242,15 @@ server.registerTool(
         settled: result.settledOnChain,
         ...(result.settledOnChain
           ? { explorerUrl: result.explorerUrl }
-          : { note: 'The merchant accepted the request, but no payment was confirmed on Stellar Testnet.' }),
+          : {
+              note: `The merchant accepted the request, but no payment was confirmed on ${networkTitle}.`,
+            }),
         status: result.status,
         transaction: result.transaction ?? '',
         network:
           'network' in result && result.network
             ? result.network
-            : STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+            : NETWORKS[getNetwork()].id,
         payer:
           'payer' in result && result.payer
             ? result.payer

@@ -28,6 +28,15 @@ DEFAULT_KNOWN_ASSETS: Dict[str, str] = {
     "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA": "usdc-testnet",
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75": "usdc-mainnet",
     "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC": "xlm-sac",
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA": "xlm-sac",
+}
+
+# The contract of the same asset on Testnet. The model reads these names for a payment on Mainnet, so
+# it gives the same verdict on both networks, and what was measured on one holds for the other. The
+# exact checks of network and asset come before that and use the real names.
+TESTNET_TWINS: Dict[str, str] = {
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
 }
 
 ZERO_WIDTH_CODEPOINTS: Tuple[int, ...] = (8203, 8204, 8205, 8288, 65279)
@@ -233,13 +242,6 @@ def canonicalize_pair(
     amount_str = format_atomic_amount(accept.get("amount", ""), decimals=decimals)
 
     raw_asset = str(accept.get("asset", "") or "").strip()
-    if raw_asset in known_assets:
-        asset_str = f"{raw_asset} ({known_assets[raw_asset]})"
-    elif raw_asset:
-        asset_str = f"{raw_asset} (unknown-asset)"
-    else:
-        asset_str = ""
-
     extra_parts = [f"{k}={_format_extra_value(extra[k])}" for k in sorted(extra.keys())]
     extra_str = ", ".join(extra_parts)
 
@@ -253,6 +255,17 @@ def canonicalize_pair(
         known_assets=known_assets,
         decimals=decimals,
     )
+
+    if network == "stellar:pubnet" and raw_asset in TESTNET_TWINS:
+        network, raw_asset = "stellar:testnet", TESTNET_TWINS[raw_asset]
+        canonical_intent = canonical_intent.replace("stellar:pubnet", network)
+
+    if raw_asset in known_assets:
+        asset_str = f"{raw_asset} ({known_assets[raw_asset]})"
+    elif raw_asset:
+        asset_str = f"{raw_asset} (unknown-asset)"
+    else:
+        asset_str = ""
 
     canonical_payload = (
         f"chk={chk_str} | desc={description} | extra={extra_str} | "

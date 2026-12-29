@@ -542,20 +542,14 @@ def test_pure_json_tokenizer_parity() -> None:
         else:
             amt_str = raw_amt
 
+        network = str(acc.get("network", "") or "")
         raw_asset = str(acc.get("asset", "") or "").strip()
-        if raw_asset in known_assets:
-            asset_str = f"{raw_asset} ({known_assets[raw_asset]})"
-        elif raw_asset:
-            asset_str = f"{raw_asset} (unknown-asset)"
-        else:
-            asset_str = ""
-
         extra_str = ", ".join(f"{k}={scratch_format_val(extra[k])}" for k in sorted(extra.keys()))
-        from tokenizer_utils import compute_cross_checks
+        from tokenizer_utils import TESTNET_TWINS, compute_cross_checks
 
         chk_str = compute_cross_checks(
             intent=c_intent,
-            network=str(acc.get("network", "") or ""),
+            network=network,
             url=str(res.get("url", "") or ""),
             pay_to=str(acc.get("payTo", "") or ""),
             raw_amount=acc.get("amount", ""),
@@ -563,11 +557,20 @@ def test_pure_json_tokenizer_parity() -> None:
             known_assets=known_assets,
             decimals=decimals,
         )
+        if network == "stellar:pubnet" and raw_asset in TESTNET_TWINS:
+            network, raw_asset = "stellar:testnet", TESTNET_TWINS[raw_asset]
+            c_intent = c_intent.replace("stellar:pubnet", network)
+        if raw_asset in known_assets:
+            asset_str = f"{raw_asset} ({known_assets[raw_asset]})"
+        elif raw_asset:
+            asset_str = f"{raw_asset} (unknown-asset)"
+        else:
+            asset_str = ""
         c_payload = (
             f"chk={chk_str} | "
             f"desc={str(res.get('description', '') or '')} | "
             f"extra={extra_str} | "
-            f"net={str(acc.get('network', '') or '')} | "
+            f"net={network} | "
             f"scheme={str(acc.get('scheme', '') or '')} | "
             f"url={str(res.get('url', '') or '')} | "
             f"payto={str(acc.get('payTo', '') or '')} | "

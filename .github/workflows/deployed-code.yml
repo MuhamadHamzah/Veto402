@@ -1,4 +1,4 @@
-name: Testnet code
+name: On-chain code
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   compare:
-    name: The contracts on Testnet are built from this repository
+    name: The contracts on Mainnet and Testnet are built from this repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

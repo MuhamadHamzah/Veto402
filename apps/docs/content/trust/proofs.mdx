@@ -1,0 +1,21 @@
+Each line is a transaction. Your browser asks the ledger now whether it went through, so you do not have to believe us. A refused payment is on the ledger as well: the network fee was paid, but no money moved.
+
+## On Mainnet, with real money
+
+<Proofs network="mainnet" />
+
+The last one was made with both signatures, as if somebody had fooled the AI. You can [try the same](https://www.veto402.tech/attack) with a wallet of ours.
+
+## On Testnet
+
+<Proofs network="testnet" />
+
+## The facilitators
+
+An x402 payment usually goes through a facilitator, which checks it and pays the network fee. It accepts a payment only if nothing happens in it besides the transfer. This script asks the two main ones about our rule and about the limits of OpenZeppelin, without paying anything:
+
+```bash
+node scripts/check-facilitator.mjs
+```
+
+On 28 December 2026, both accepted ours and refused the others.

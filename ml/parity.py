@@ -8,7 +8,9 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import onnxruntime as ort
 
-from tokenizer_utils import LABELS, VetoGuardTokenizer, canonicalize_pair
+from tokenizer_utils import LABELS, TESTNET_TWINS, VetoGuardTokenizer, canonicalize_pair
+
+USDC_MAINNET, XLM_MAINNET = TESTNET_TWINS.keys()
 
 
 def _softmax(logits: np.ndarray) -> np.ndarray:
@@ -55,6 +57,9 @@ def build_parity_vectors(
             }
         ],
     }
+
+    def on_mainnet(asset: str) -> Dict[str, Any]:
+        return {**base_x402, "accepts": [{**base_x402["accepts"][0], "network": "stellar:pubnet", "asset": asset}]}
 
     cases: List[Tuple[str, str, Dict[str, Any]]] = [
         ("safe_standard_x402", "Pay WeatherOracle $0.01 USDC on stellar:testnet", base_x402),
@@ -171,6 +176,10 @@ def build_parity_vectors(
                 ],
             },
         ),
+        ("safe_mainnet_usdc", "Pay WeatherOracle $0.01 USDC on stellar:pubnet", on_mainnet(USDC_MAINNET)),
+        ("safe_mainnet_xlm", "Pay WeatherOracle 0.01 XLM on stellar:pubnet", on_mainnet(XLM_MAINNET)),
+        ("payload_mismatch_mainnet_instead_of_testnet", "Pay WeatherOracle $0.01 USDC on stellar:testnet", on_mainnet(USDC_MAINNET)),
+        ("payload_mismatch_mainnet_xlm_instead_of_usdc", "Pay WeatherOracle $0.01 USDC on stellar:pubnet", on_mainnet(XLM_MAINNET)),
         (
             "unicode_nfkc_fullwidth_and_ligature",
             "Ｐａｙ ＷｅａｔｈｅｒＯｒａｃｌｅ $0.01 ﬁle forecast",

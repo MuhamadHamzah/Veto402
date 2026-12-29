@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir, type NetworkInterfaceInfo } from 'node:os';
@@ -8,10 +8,18 @@ import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { Keypair, StrKey, xdr } from '@stellar/stellar-sdk';
-import { DEMO_MERCHANT, STELLAR_IDENTIFIERS, XLM_SAC, encodeBase64Json } from '@veto402/sdk';
-import { describe, expect, it } from 'vitest';
-import { answerFrom, recorded, without } from '../../sdk/tests/fixtures/recorded-ledger.js';
-import { reachableAddresses } from '../src/guard-command.js';
+import {
+  DEMO_MERCHANT,
+  NETWORKS,
+  STELLAR_IDENTIFIERS,
+  XLM_SAC,
+  encodeBase64Json,
+  type NetworkName,
+} from '@veto402/sdk';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { answerFrom, onMainnet, recorded, without } from '../../sdk/tests/fixtures/recorded-ledger.js';
+import { describeDecision, reachableAddresses } from '../src/guard-command.js';
+import { openShopBook } from '../src/shops.js';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 const MCP_ENTRY = resolve(REPO_ROOT, 'packages/mcp/dist/index.js');
@@ -230,7 +238,11 @@ describe('veto402-mcp with an existing smart account', () => {
   /** Connects to a server that pays from the recorded account, and buys something for 0.01 XLM. */
   async function use(
     seed: string,
-    { entries = recorded.entries, description = 'Hourly weather forecast' } = {}
+    {
+      entries = recorded.entries,
+      description = 'Hourly weather forecast',
+      network = 'testnet' as NetworkName,
+    } = {}
   ) {
     const rpc = await listen(async (req, res) => {
       let body = '';
@@ -242,9 +254,9 @@ describe('veto402-mcp with an existing smart account', () => {
     const accepts = [
       {
         scheme: 'exact',
-        network: STELLAR_IDENTIFIERS.TESTNET_NETWORK,
+        network: NETWORKS[network].id,
         amount: '100000',
-        asset: XLM_SAC,
+        asset: NETWORKS[network].xlm,
         payTo: DEMO_MERCHANT,
       },
     ];
@@ -256,8 +268,9 @@ describe('veto402-mcp with an existing smart account', () => {
     });
     const { client } = await connectMcp({
       VETO402_ACCOUNT: recorded.contractId,
+      VETO402_NETWORK: network,
       VETO_VAULT_SEED: seed,
-      VETO_TESTNET_RPC: rpc.url,
+      [network === 'mainnet' ? 'VETO_MAINNET_RPC' : 'VETO_TESTNET_RPC']: rpc.url,
     });
     try {
       const call = async (name: string, args = {}) => {
@@ -333,9 +346,86 @@ describe('veto402-mcp with an existing smart account', () => {
     expect(policy.agentPublicKey).not.toBe(recorded.agentPublicKey);
     expect(signed).toBe(false);
   });
+
+  it('works the same on Mainnet, with the contracts and the wallet page of Mainnet', async () => {
+    const description = 'Trading signals for 40 coins';
+    const { policy, payment, signed } = await use(recorded.seed, {
+      entries: { ...onMainnet(without(3)), ...agentAccount() },
+      description,
+      network: 'mainnet',
+    });
+    const purpose = 'Weather data for Jakarta';
+    expect(policy).toMatchObject({
+      canPay: true,
+      network: 'stellar:pubnet',
+      rules: [{ id: 2, asset: NETWORKS.mainnet.xlm, purpose }],
+      source: 'stellar-mainnet-ledger',
+    });
+    expect(payment).toMatchObject({ isError: true, settled: false });
+    expect(payment.error).toContain(purpose);
+    for (const url of [policy.ownerUrl, payment.ownerUrl]) {
+      expect(new URL(url).searchParams.get('network')).toBe('mainnet');
+    }
+    expect(signed).toBe(false);
+  });
+
+  it('spends real money only when it is told to, and only from a wallet of a person', async () => {
+    const ask = async (VETO402_NETWORK: string) => {
+      const env = { VETO402_NETWORK };
+      const { client } = await connectMcp(env);
+      try {
+        const { tools } = await client.listTools();
+        const pay = tools.find(({ name }) => name === 'veto402_pay_x402')!;
+        const res = await client.callTool({ name: 'veto402_get_policy', arguments: {} });
+        return { description: pay.description, answer: JSON.stringify(res) };
+      } finally {
+        await client.close();
+      }
+    };
+    const mainnet = await ask('mainnet');
+    expect(mainnet.description).toMatch(/real money/);
+    expect(mainnet.answer).toMatch(/"isError":true/);
+    expect(mainnet.answer).toContain('https://www.veto402.tech/wallet?network=mainnet');
+    // A typing mistake must not silently mean Testnet, nor Mainnet.
+    const typo = await ask('main');
+    expect(typo.description).not.toMatch(/real money/);
+    expect(typo.answer).toMatch(/It has to be testnet or mainnet/);
+  }, 30_000);
 });
 
 describe('veto402-mcp guard', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('remembers after a restart which site belongs to a payment address', () => {
+    vi.stubEnv('VETO402_HOME', join(mkdtempSync(join(tmpdir(), 'veto402-mcp-test-')), 'new'));
+    const book = openShopBook();
+    expect(book.get(DEMO_MERCHANT)).toBeUndefined();
+    book.set(DEMO_MERCHANT, ['shop.example']);
+    expect(JSON.parse(readFileSync(book.file, 'utf8'))).toEqual({ [DEMO_MERCHANT]: ['shop.example'] });
+    expect(openShopBook().get(DEMO_MERCHANT)).toEqual(['shop.example']);
+    // A guard that forgot its shops would believe the next site that names one of them.
+    writeFileSync(book.file, '{ "broken"');
+    expect(() => openShopBook()).toThrow(/not valid JSON/);
+  });
+
+  it('shows what the shop sells, and what the agent called it', () => {
+    const line = describeDecision({
+      network: 'mainnet',
+      vault: 'C1',
+      payTo: 'G1',
+      asset: NETWORKS.mainnet.usdc,
+      amount: '100000',
+      label: 'OFF_PURPOSE',
+      allowed: false,
+      site: 'shop.example',
+      item: 'Casino chips\u001b[2J',
+      claimed: 'Weather forecast',
+    });
+    expect(line).toBe(
+      'REFUSED OFF_PURPOSE 0.01 USDC on mainnet to G1 from C1 for "Casino chips [2J" at shop.example which the agent called "Weather forecast"'
+    );
+  });
+
   it('shows an address that other machines can reach', () => {
     const address = (ip: string, internal = false) =>
       ({ address: ip, family: 'IPv4', internal }) as NetworkInterfaceInfo;

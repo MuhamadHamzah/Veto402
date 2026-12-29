@@ -1,8 +1,10 @@
 # veto402-mcp
 
-MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar Testnet, from an OpenZeppelin wallet or a [Veto402](https://github.com/MuhamadHamzah/Veto402) vault. You write in one sentence what the agent may buy. A local AI guard signs only payments that fit, and the contract refuses all others and everything over your limits.
+MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar, from an OpenZeppelin wallet or a [Veto402](https://github.com/MuhamadHamzah/Veto402) vault. You write in one sentence what the agent may buy. A local AI guard signs only payments that fit, and the contract refuses all others and everything over your limits.
 
-> Stellar Testnet only. The contracts have not had a third-party security audit.
+**[Documentation](https://documentation.veto402.tech/guides/connect-agent)** · [Tools and settings](https://documentation.veto402.tech/reference/mcp)
+
+> It uses Stellar Testnet unless you [choose Mainnet](#use-real-money). Nobody has audited the contracts yet, so keep the amounts on Mainnet small.
 
 ## Setup
 
@@ -18,7 +20,7 @@ Add it to your MCP client's configuration:
 
 Then ask your agent to pay `https://www.veto402.tech/api/x402/approved`.
 
-The first start downloads about 140 MB, mostly the runtime of the AI model. If your client gives up waiting, run `npm install -g veto402-mcp` once. `npx` then uses that copy. On Linux, put `ONNXRUNTIME_NODE_INSTALL=skip` in front of the command, or npm also downloads 245 MB of GPU files that this server does not use.
+The first start downloads about 180 MB, mostly the runtime of the AI model. If your client gives up waiting, run `npm install -g veto402-mcp` once. `npx` then uses that copy. On Linux, put `ONNXRUNTIME_NODE_INSTALL=skip` in front of the command, or npm also downloads 245 MB of GPU files that this server does not use.
 
 Without further settings, the server creates a vault that may only pay the Veto402 demo merchant. To pay other services, create a wallet, use the one you have, or open a vault with an owner key.
 
@@ -38,6 +40,19 @@ This works with OpenZeppelin smart accounts, for example passkey wallets made wi
 
 The server cannot change your wallet: it only holds the agent's key and, unless the guard runs elsewhere, the guard's key. It refuses to pay while another rule lets the agent pay without the guard.
 
+## Use real money
+
+1. Open [veto402.tech/wallet](https://www.veto402.tech/wallet?network=mainnet), choose **Mainnet** and create a wallet. Send about 10 XLM to the address that the page shows. It can change them to USDC, which most shops ask for.
+2. Copy the configuration. It has two settings:
+
+   ```json
+   "env": { "VETO402_NETWORK": "mainnet", "VETO402_ACCOUNT": "C..." }
+   ```
+
+3. Ask your agent to pay `https://stellar.org/x402-demo/api/protected/mainnet`, which costs 0.01 USDC. The agent shows you the link where you can allow it.
+
+The agent gets a new key for Mainnet, not the one that it uses on Testnet. This key needs no money, as long as the shop pays the network fee, as x402 shops on Stellar usually do. Without `VETO402_ACCOUNT` the server refuses to start paying: on Mainnet it never makes a wallet of its own.
+
 ## Open a vault with an owner key
 
 1. Create an owner key at [veto402.tech/owner](https://www.veto402.tech/owner). It stays in your browser; the agent only gets the public key.
@@ -54,11 +69,13 @@ npx veto402-mcp guard --host 0.0.0.0
 
 It prints `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`. Add both to the `env` of this server. They open a new vault that only this guard can co-sign for. In your own wallet, add a rule with this guard's key instead. Stopping the guard stops every payment. The connection is plain HTTP, so use a private network or an HTTPS proxy.
 
+The guard asks every shop itself what it sells and what it charges, so the agent's machine cannot lie to it about a purchase. When it signs for a shop for the first time, it notes in `guard-shops.json` which site belongs to the shop's payment address, and then refuses other sites that name this address. If a shop moves or has several sites, change the file and restart the guard. It asks only shops on the public internet, over HTTPS. For shops in your own network, add `--private-shops`.
+
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `veto402_get_policy` | Reads the limits, approved merchants and lockdown status of a vault, or the agent's rules in your wallet, from the Testnet ledger. Returns an error if there is no contract at the address |
+| `veto402_get_policy` | Reads the agent's rules in your wallet, or the limits, approved merchants and lockdown status of a vault, from the ledger. Returns an error if there is no contract at the address |
 | `veto402_check_risk` | Runs the AI check on a payment request |
 | `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link. If the owner has to do something first, it returns `ownerAction`, and `ownerUrl` with the page where they can do it |
 
@@ -68,12 +85,13 @@ The first payment creates a vault funded by Friendbot, which can take up to 40 s
 
 | Variable | Effect |
 |---|---|
-| `VETO402_HOME` | Folder for the vault's seed file, `testnet-vault-seed`. Default: `~/.veto402` |
+| `VETO402_NETWORK` | `mainnet` for real money. Default: `testnet` |
+| `VETO402_HOME` | Folder for the seed files, `testnet-vault-seed` and `mainnet-agent-seed`, and for the shops that a guard knows. Default: `~/.veto402` |
 | `VETO402_ACCOUNT` | Address (`C...`) of your OpenZeppelin wallet. The server then pays from it and does not create a vault |
 | `VETO402_OWNER_KEY` | Public key of the vault's owner, from the owner page. Not secret. A different key opens a different vault |
 | `VETO402_GUARD_URL`, `VETO402_GUARD_KEY` | Address and public key of a guard on another machine. Set both or neither |
 | `VETO_GUARD_SEED` | For the `guard` command: uses this seed instead of the file `guard-seed`. Keep it secret |
 | `VETO_OWNER_URL` | Address of the owner page, if you host the website yourself. Links to the wallet page then go to `/wallet` on the same site |
 | `VETO_VAULT_SEED` | Uses this seed instead of the file. Keep it secret |
-| `VETO_TESTNET_RPC` | Your own Stellar RPC servers, separated by commas. By default, two backup servers are used when Stellar's public one is down |
+| `VETO_TESTNET_RPC`, `VETO_MAINNET_RPC` | Your own Stellar RPC servers, separated by commas. By default, backup servers are used when the first public one is down |
 | `VETO_LIVE_TESTNET=0` | Stays offline. Payments are then not settled |

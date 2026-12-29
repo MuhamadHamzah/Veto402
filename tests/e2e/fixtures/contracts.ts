@@ -788,6 +788,13 @@ const DEFAULT_KNOWN_ASSETS: Record<string, string> = {
   CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA: 'usdc-testnet',
   CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75: 'usdc-mainnet',
   CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC: 'xlm-sac',
+  CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA: 'xlm-sac',
+};
+
+/** The model reads the Testnet names of a payment on Mainnet, after the exact checks. */
+const TESTNET_TWINS: Record<string, string> = {
+  CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75: 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
+  CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
 };
 
 // Exact Python 3.12 str.strip() and re \s whitespace set (includes \x1c-\x1f and \x85, excludes \ufeff)
@@ -860,7 +867,7 @@ export function canonicalizeVetoGuardPair(
   payloadInput: unknown,
   cfg?: Partial<VetoGuardTokenizerConfig>
 ): { canonicalIntent: string; canonicalPayload: string } {
-  const canonicalIntent =
+  let canonicalIntent =
     intent === null || intent === undefined ? '' : pyStrip(String(intent));
 
   let parsedObj: Record<string, unknown> | null = null;
@@ -899,20 +906,14 @@ export function canonicalizeVetoGuardPair(
   const accept = accepts.length > 0 && isPlainRecord(accepts[0]) ? accepts[0] : {};
   const extra = isPlainRecord(accept.extra) ? accept.extra : {};
 
-  const network = pyStrOrEmpty(accept.network);
+  let network = pyStrOrEmpty(accept.network);
   const scheme = pyStrOrEmpty(accept.scheme);
   const url = pyStrOrEmpty(res.url);
   const description = pyStrOrEmpty(res.description);
   const payTo = pyStrOrEmpty(accept.payTo);
   const amountStr = formatAtomicAmount(accept.amount ?? '', decimals);
 
-  const rawAsset = pyStrip(pyStrOrEmpty(accept.asset));
-  const assetStr = Object.hasOwn(knownAssets, rawAsset)
-    ? `${rawAsset} (${knownAssets[rawAsset]})`
-    : rawAsset
-      ? `${rawAsset} (unknown-asset)`
-      : '';
-
+  let rawAsset = pyStrip(pyStrOrEmpty(accept.asset));
   const extraParts = Object.keys(extra)
     .sort()
     .map((k) => `${k}=${formatExtraValue(extra[k])}`);
@@ -984,6 +985,18 @@ export function canonicalizeVetoGuardPair(
     }
   }
   const chkStr = `amt:${amtFlag},host:${hostFlag},payto:${paytoFlag},net:${netFlag},asset:${assetFlag}`;
+
+  if (network === 'stellar:pubnet' && Object.hasOwn(TESTNET_TWINS, rawAsset)) {
+    network = 'stellar:testnet';
+    rawAsset = TESTNET_TWINS[rawAsset]!;
+    canonicalIntent = canonicalIntent.replaceAll('stellar:pubnet', network);
+  }
+
+  const assetStr = Object.hasOwn(knownAssets, rawAsset)
+    ? `${rawAsset} (${knownAssets[rawAsset]})`
+    : rawAsset
+      ? `${rawAsset} (unknown-asset)`
+      : '';
 
   const canonicalPayload =
     `chk=${chkStr} | desc=${description} | extra=${extraStr} | ` +

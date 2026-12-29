@@ -6,7 +6,6 @@
 import {
   Address,
   Keypair,
-  Networks,
   Operation,
   StrKey,
   hash,
@@ -14,6 +13,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { addr, currentLedger, fromHex, i128, toHex } from './ledger.js';
 import { MldsaSigner, parseKeyCommitment } from './mldsa.js';
+import { NETWORKS, type NetworkName } from './network.js';
 import { buildAuthPayload, computeOzAuthDigest, type AuthSignerEntry } from './policy.js';
 
 /** Longest time a payment signature stays valid, in ledgers. */
@@ -29,6 +29,7 @@ export interface RemoteGuard {
 
 /** What an agent's machine needs to pay: its own key, and the guard's key or where to find it. */
 export interface PayingAccount {
+  network: NetworkName;
   /** The vault or smart account that holds the money. */
   contractId: string;
   verifierId: string;
@@ -57,6 +58,8 @@ export interface VaultPaymentTerms {
   contextRuleId?: number;
   /** Vaults sign like version 0.8, the default. */
   accountVersion?: AccountVersion;
+  /** Default: Testnet. */
+  network?: NetworkName;
 }
 
 /**
@@ -79,6 +82,7 @@ export interface PaymentOptions {
 
 /** A contract call that needs the authorization of `account`. */
 export interface AccountCall {
+  network: NetworkName;
   account: string;
   contract: string;
   function: string;
@@ -93,11 +97,18 @@ export function sha256(data: Uint8Array | string): Uint8Array {
   return new Uint8Array(hash(data));
 }
 
-/** Address of the contract that `deployer` creates with `salt`, known before it exists. */
-export function deriveContractId(deployer: string, salt: Uint8Array): string {
+/**
+ * Address of the contract that `deployer` creates with `salt`, known before it exists. It is another
+ * one on each network.
+ */
+export function deriveContractId(
+  deployer: string,
+  salt: Uint8Array,
+  network: NetworkName = 'testnet'
+): string {
   const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
     new xdr.HashIdPreimageContractId({
-      networkId: sha256(Networks.TESTNET),
+      networkId: sha256(NETWORKS[network].passphrase),
       contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
         new xdr.ContractIdPreimageFromAddress({
           address: Address.fromString(deployer).toScAddress(),
@@ -126,7 +137,7 @@ function rootInvocation(call: AccountCall): xdr.SorobanAuthorizedInvocation {
 export function callDigest(call: AccountCall): Uint8Array {
   const preimage = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(
     new xdr.HashIdPreimageSorobanAuthorization({
-      networkId: sha256(Networks.TESTNET),
+      networkId: sha256(NETWORKS[call.network].passphrase),
       nonce: xdr.Int64.fromString(call.nonce),
       signatureExpirationLedger: call.signatureExpirationLedger,
       invocation: rootInvocation(call),
@@ -166,6 +177,7 @@ export function signedCallOp(call: AccountCall, signers: AuthSignerEntry[]): xdr
 /** The token transfer that `terms` describe. */
 export function paymentCall(terms: VaultPaymentTerms): AccountCall {
   return {
+    network: terms.network ?? 'testnet',
     account: terms.vault,
     contract: terms.asset,
     function: 'transfer',
@@ -183,12 +195,12 @@ export function vaultPaymentDigest(terms: VaultPaymentTerms): Uint8Array {
 }
 
 /** A random nonce, and an expiration `ttlLedgers` from now. */
-export async function newValidity(ttlLedgers: number) {
+export async function newValidity(ttlLedgers: number, network: NetworkName) {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(8));
   bytes[0]! &= 0x7f;
   return {
     nonce: new DataView(bytes.buffer).getBigInt64(0).toString(),
-    signatureExpirationLedger: (await currentLedger()) + ttlLedgers,
+    signatureExpirationLedger: (await currentLedger(network)) + ttlLedgers,
   };
 }
 
