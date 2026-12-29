@@ -38,7 +38,8 @@ export function configFor(client: Client, env: Record<string, string>): Config {
       const options = pairs.map(([name, value]) => ` --env ${name}=${value}`).join('');
       return {
         where: 'Run this in a terminal',
-        text: `claude mcp add${options} --transport stdio veto402 -- ${COMMAND}`,
+        // PowerShell swallows dashes without quotes if npm installed Claude Code.
+        text: `claude mcp add${options} --transport stdio veto402 "--" ${COMMAND}`,
       };
     }
     case 'codex': {

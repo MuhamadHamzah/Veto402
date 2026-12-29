@@ -2,7 +2,7 @@
 
 MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar, from an OpenZeppelin wallet or a [Veto402](https://github.com/MuhamadHamzah/Veto402) vault. You write in one sentence what the agent may buy. A local AI guard signs only payments that fit, and the contract refuses all others and everything over your limits.
 
-**[Documentation](https://documentation.veto402.tech/guides/connect-agent)** · [Tools and settings](https://documentation.veto402.tech/reference/mcp)
+**[Documentation](https://docs.veto402.tech/guides/connect-agent)** · [Tools and settings](https://docs.veto402.tech/reference/mcp)
 
 > It uses Stellar Testnet unless you [choose Mainnet](#use-real-money). Nobody has audited the contracts yet, so keep the amounts on Mainnet small.
 

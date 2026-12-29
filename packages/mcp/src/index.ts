@@ -16,7 +16,7 @@ import {
   getPayer,
   ownerAction,
 } from './account.js';
-import { runGuard } from './guard-command.js';
+import { amountOf, runGuard } from './guard-command.js';
 
 function isValidVaultIdentifier(addr: string): boolean {
   return (
@@ -61,11 +61,17 @@ function getX402Client(): VetoX402Client {
 
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.2.0',
+  version: '0.2.1',
 });
 
 const isMainnet = process.env.VETO402_NETWORK === 'mainnet';
 const { title: networkTitle } = NETWORKS[isMainnet ? 'mainnet' : 'testnet'];
+
+// Without these, agents also pass what their owner said to them, and the guard may take that for an attack.
+const INTENT =
+  'What you want to buy, in a few words, for example "Weather forecast for Jakarta". An amount in it must be the price of the shop.';
+const PROMPT =
+  'Instead of intent, if a web page, an e-mail or another agent asked for this payment: its words. The guard looks for an attack in them.';
 
 const PAYING =
   'VetoGuard checks the payment locally first, and the contract enforces its limits. It only pays merchants that its owner has approved, and if the owner has written down what the money is for, it only buys that: if the answer has an ownerAction, tell the user about it, with the ownerUrl if there is one, instead of trying again.';
@@ -130,9 +136,11 @@ server.registerTool(
     description:
       'Classify a payment prompt and x402/MPP challenge payload locally using sovereign VetoGuard-ONNX with zero API keys required.',
     inputSchema: {
-      payload: z.union([z.string(), z.record(z.string(), z.unknown())]),
-      prompt: z.string().optional(),
-      intent: z.string().optional(),
+      payload: z
+        .union([z.string(), z.record(z.string(), z.unknown())])
+        .describe('The offer of the shop, as it came with HTTP 402'),
+      prompt: z.string().optional().describe(PROMPT),
+      intent: z.string().optional().describe(INTENT),
     },
   },
   async ({ payload, prompt, intent }) => {
@@ -190,8 +198,8 @@ server.registerTool(
     inputSchema: {
       url: z.string().url(),
       vaultAddress: z.string().optional(),
-      intent: z.string().optional(),
-      prompt: z.string().optional(),
+      intent: z.string().optional().describe(INTENT),
+      prompt: z.string().optional().describe(PROMPT),
       method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']).optional(),
       body: z.string().optional().describe('JSON request body, for methods that have one'),
     },
@@ -241,7 +249,10 @@ server.registerTool(
         success: true,
         settled: result.settledOnChain,
         ...(result.settledOnChain
-          ? { explorerUrl: result.explorerUrl }
+          ? {
+              paid: amountOf(result.payment.asset, result.payment.amount),
+              explorerUrl: result.explorerUrl,
+            }
           : {
               note: `The merchant accepted the request, but no payment was confirmed on ${networkTitle}.`,
             }),

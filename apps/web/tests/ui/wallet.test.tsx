@@ -148,6 +148,16 @@ async function createWallet() {
   await screen.findByText('10,000 XLM');
 }
 
+/**
+ * When the visitor comes back to the page, it reads the ledger again. It starts to listen for that a
+ * moment after it has shown the wallet, so one visit may be too early.
+ */
+const comeBackUntil = <T,>(check: () => T) =>
+  waitFor(() => {
+    fireEvent.focus(window);
+    return check();
+  });
+
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const limitsOf = (id: number) => (world.rules.get(WALLET)![id] as AccountRule).limits;
 
@@ -413,10 +423,10 @@ describe('A link from an agent', () => {
     const oldGuard = { ...keys, guardPublicKey: `01${'cd'.repeat(32)}` };
     const rule = { ...oldGuard, limits, asset: USDC_SAC, name: 'Research' };
     await sdk.submitAddRule({} as never, WALLET, rule as never);
-    fireEvent.focus(window);
 
     const request = within(screen.getByTestId('wallet-request'));
-    fireEvent.click(await request.findByRole('button', { name: 'Remove it with passkey' }));
+    const remove = () => request.getByRole('button', { name: 'Remove it with passkey' });
+    fireEvent.click(await comeBackUntil(remove));
     fireEvent.click(await request.findByRole('button', { name: 'Allow with passkey' }));
     expect(await request.findByText(/You allow this/)).toBeTruthy();
     expect(world.rules.get(WALLET)).toMatchObject([
@@ -463,14 +473,18 @@ describe('Real money', () => {
   const onMainnet = { network: 'mainnet' };
   const rulesOnMainnet = () => world.rules.get(world.at(WALLET, 'mainnet')) as AccountRule[];
 
-  /** Makes the passkey, and then sends XLM to the account that the page shows. */
-  async function createWithMoney(xlm: string) {
+  async function createPasskey() {
     world.passkey.register.mockResolvedValue(WALLET);
     await waitFor(() => expect(button('Create wallet with passkey').disabled).toBe(false));
     fireEvent.click(button('Create wallet with passkey'));
     expect((await screen.findByTestId('wallet-deposit')).textContent).toBe('GPAYER');
+  }
+
+  /** Makes the passkey, and then sends XLM to the account that the page shows. */
+  async function createWithMoney(xlm: string) {
+    await createPasskey();
     world.arrived = xlm;
-    fireEvent.focus(window);
+    await comeBackUntil(() => expect(screen.queryByText(/^Waiting for your XLM/)).toBeNull());
   }
 
   it('is waited for, and then the wallet makes itself', async () => {
@@ -491,7 +505,7 @@ describe('Real money', () => {
 
   it('can also be waited for on another device', async () => {
     openPage(onMainnet);
-    await createWithMoney('0');
+    await createPasskey();
     // Only a wallet on the ledger tells the public key of a passkey, and one on Testnet is free.
     await waitFor(() => expect(world.friendbot.mock.calls.flat()).toEqual(['GPAYER', WALLET]));
     expect(world.rules.has(WALLET)).toBe(true);
@@ -608,9 +622,7 @@ it('warns about a rule that lets an agent pay without the AI guard', async () =>
   } as never);
   const [rule] = world.rules.get(WALLET)!.slice(1) as AccountRule[];
   rule!.signers.pop();
-  fireEvent.focus(window);
-  // The page may have read the rule just before it lost its second signer. It reads it again.
-  const warning = await screen.findByText(/does not need the Veto402 guard/);
+  const warning = await comeBackUntil(() => screen.getByText(/does not need the Veto402 guard/));
   const agent = within(warning.closest('[data-testid="wallet-agent"]') as HTMLElement);
   expect(agent.queryByText(/May pay/)).toBeNull();
 });

@@ -12,7 +12,8 @@ Use --host 0.0.0.0 to accept requests from other machines.
 The guard asks every shop itself what it sells, on the public internet and over HTTPS.
 Use --private-shops if you also buy in your own network or without HTTPS.`;
 
-function amountOf(asset: string, units: string): string {
+/** An amount for people, for example `0.01 USDC`. */
+export function amountOf(asset: string, units: string): string {
   const name = assetName(asset);
   return name === asset ? `${units} units of ${asset}` : `${Number(units) / 1e7} ${name}`;
 }

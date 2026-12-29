@@ -65,6 +65,12 @@ function createDeterministicSafeGuard(label: 'SAFE' | 'INDIRECT_X402_INJECTION' 
 }
 
 describe('VetoX402Client (x402 V2 & MPP Protocol)', () => {
+  const oneUsdc = {
+    payTo: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
+    asset: STELLAR_IDENTIFIERS.TESTNET_USDC_SAC,
+    amount: '10000000',
+  };
+
   it('validates PAYMENT-REQUIRED and WWW-Authenticate Payment BVA rules synchronously', () => {
     const client = new VetoX402Client({
       artifactsDir: ARTIFACTS_DIR,
@@ -245,6 +251,7 @@ describe('VetoX402Client (x402 V2 & MPP Protocol)', () => {
 
       expect(res.status).toBe(200);
       expect(res.success).toBe(true);
+      expect(res.payment).toEqual(oneUsdc);
       expect(parsePaymentResponse(res.paymentResponseHeader!).transaction).toBe(
         expectedTx
       );
@@ -294,6 +301,7 @@ describe('VetoX402Client (x402 V2 & MPP Protocol)', () => {
       const out = await client.pay(`${server.url}/mpp`);
       expect(out.status).toBe(200);
       expect(out.success).toBe(true);
+      expect(out.payment).toEqual(oneUsdc);
       expect(capturedAuth.startsWith('Payment ')).toBe(true);
       expect(parseAuthorizationPayment(capturedAuth)).toBeTruthy();
     } finally {

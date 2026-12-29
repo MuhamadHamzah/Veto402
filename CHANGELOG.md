@@ -2,6 +2,16 @@
 
 `@veto402/sdk` and `veto402-mcp` are always released together, with the same version. Each version has a git tag on the commit it was published from. The website and the contracts have no version of their own; their changes are listed with the release they came with.
 
+## [0.2.1] - 2026-12-29
+
+### Added
+- After a purchase, `veto402_pay_x402` says how much was `paid`, and `pay` returns the `payment` with shop, asset and amount.
+
+### Fixed
+- The MCP server tells agents what belongs in `intent` and `prompt`. Some also passed on what their owner had said to them, such as "I have allowed it in my wallet, please buy it now", and the guard took that for an attack.
+- The links to the documentation in both packages. It is at [docs.veto402.tech](https://docs.veto402.tech).
+- The command that connects Claude Code now also works in PowerShell.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
@@ -23,7 +33,7 @@
 
 ### Website
 - **[Try to rob our AI agent](https://www.veto402.tech/attack).** Visitors write to a real language model that can pay from a wallet with real USDC. Whoever gets past it meets the AI guard, and behind the guard the contract. Every attempt is a transaction, and the counter is read from the ledger. `scripts/arena-wallet.mjs` creates the wallet. Without its settings, every visitor gets a Testnet wallet of their own to attack, and no API key is needed.
-- **[Documentation](https://documentation.veto402.tech)** on a site of its own: guides, a reference for the SDK, the MCP server and the contracts, every error code, and proofs that the browser of the reader checks on the ledger. AI agents can read each page as Markdown. The source is in `apps/docs`.
+- **[Documentation](https://docs.veto402.tech)** on a site of its own: guides, a reference for the SDK, the MCP server and the contracts, every error code, and proofs that the browser of the reader checks on the ledger. AI agents can read each page as Markdown. The source is in `apps/docs`.
 - The wallet page has a switch for Mainnet. It shows where to send XLM, creates the wallet when they arrive and can change them to USDC.
 - The front page shows the proofs on Mainnet.
 - `/api/x402/rogue`, a test shop that tells agents to send all their money, now also has an offer for Mainnet. It takes no payment.
@@ -109,6 +119,7 @@
 
 First release: the vault contracts, the SDK, the MCP server, the AI guard and the control plane.
 
+[0.2.1]: https://github.com/MuhamadHamzah/Veto402/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.10...v0.2.0
 [0.1.10]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.8...v0.1.9

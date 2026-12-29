@@ -102,6 +102,13 @@ export interface OnChainOutcome {
   explorerUrl?: string;
 }
 
+/** What was signed, with the amount in the smallest unit of the asset. */
+export interface SignedPayment {
+  payTo: string;
+  asset: string;
+  amount: string;
+}
+
 export interface PayX402Result extends OnChainOutcome {
   status: number;
   success: boolean;
@@ -110,6 +117,7 @@ export interface PayX402Result extends OnChainOutcome {
   settlement?: SettlementResponseV2;
   /** Why the merchant or its facilitator refused the payment, if they said so. */
   errorReason?: string;
+  payment: SignedPayment;
   transaction?: string;
   network?: string;
   payer?: string;
@@ -125,6 +133,7 @@ export interface PayMppResult extends OnChainOutcome {
   receipt?: Record<string, unknown>;
   /** Why the merchant refused the payment, if it said so. */
   errorReason?: string;
+  payment: SignedPayment;
   transaction?: string;
   authorizationHeader: string;
   risk: CheckRiskResult;
@@ -612,6 +621,7 @@ export class VetoX402Client {
       paymentResponseHeader,
       settlement,
       errorReason: ok ? undefined : refusal,
+      payment: { payTo: accept.payTo, asset: accept.asset, amount: accept.amount },
       transaction:
         settlement?.transaction ??
         (typeof data === 'object' &&
@@ -721,6 +731,7 @@ export class VetoX402Client {
         : answerLost
           ? ANSWER_LOST
           : refusalReason(settleRes, data),
+      payment: { payTo: accept.payTo, asset: accept.asset, amount: accept.amount },
       transaction:
         typeof receipt?.transaction === 'string'
           ? receipt.transaction
