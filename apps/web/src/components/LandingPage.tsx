@@ -8,6 +8,7 @@ import {
   Stack,
   Terminal,
 } from '@phosphor-icons/react/dist/ssr';
+import { DOCS } from '@/lib/links';
 import { SystemArchitectureExplainer } from './SystemArchitectureExplainer';
 import { VetoMachine3D } from './VetoMachine3D';
 import { CircuitBridge } from './CircuitBridge';
@@ -15,9 +16,52 @@ import { PipelineStageMachines } from './PipelineStageMachines';
 import { PurposeDemo } from './PurposeDemo';
 import { CopyCommand, ScrollProgressBar, ScrollReveal, SiteHeader } from './LandingMotion';
 import { CountUpTicker, LiveSdkTerminal, SpotlightCard, StandardsTicker } from './LandingInteractive';
+import { HeroProof } from './HeroProof';
 import { SiteFooter } from './SiteFooter';
 
-const TESTNET_CONTRACTS = [
+type Contract = { name: string; role: string; id: string };
+type Proof = { label: string; hash: string; refused?: boolean };
+
+/** Written by scripts/launch-mainnet.mjs and scripts/mainnet-proof.mjs, see docs/mainnet.json. */
+const MAINNET_CONTRACTS: Contract[] = [
+  {
+    name: 'veto-policy',
+    role: 'The owner\'s sentence, the approved shops and the limits, for every wallet',
+    id: 'CAEGMCX54GCVN3ZTKQEELYCA43OJXRS3ZVZW4ULMR2M5NMAFPR6VNMSU',
+  },
+  {
+    name: 'veto-mldsa-verifier',
+    role: 'Checks the AI guard\'s post-quantum signature',
+    id: 'CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO',
+  },
+  {
+    name: 'The first wallet',
+    role: 'OpenZeppelin\'s smart account, unchanged. It holds the money',
+    id: 'CA327RJUUQTUSBYS5ANBXHNLDFHHUO24QYJS4U3LRUGWGIYB2662R2T5',
+  },
+];
+
+const PURCHASE_TX = '1ff5218340591cd387f6830f55553cb6616ca990c274b9e89ee6342375e911fc';
+
+const MAINNET_TXS: Proof[] = [
+  {
+    label: 'The owner wrote “Weather data”, but the agent wants something else. The guard does not sign',
+    hash: '329a6ba3b421df5bda7c50008091c2b7d358ba688ccd16454b3ec45e4e6d606b',
+    refused: true,
+  },
+  {
+    label: 'The owner writes what the agent may buy at stellar.org\'s x402 demo',
+    hash: 'ad1a7ec14adbf53c23b2e724fcac1a3617e94e4417bea4bd0a8d0221650e94c7',
+  },
+  { label: 'The agent buys it there with real USDC', hash: PURCHASE_TX },
+  {
+    label: 'Theft of all the money, signed by the agent and the AI guard',
+    hash: 'e981ce7f57a0ca8a24d7580e2b2a92a841cdb111ecead18bc22409d16a97e639',
+    refused: true,
+  },
+];
+
+const TESTNET_CONTRACTS: Contract[] = [
   {
     name: 'veto-policy',
     role: 'The rule for an OpenZeppelin wallet you already have',
@@ -43,7 +87,7 @@ const TESTNET_CONTRACTS = [
 const WAYS_TO_USE = [
   {
     title: 'A new wallet',
-    text: 'Made with your fingerprint in about 15 seconds. There is no seed phrase and nothing to install.',
+    text: 'Made with your fingerprint, for free test money or for real USDC. There is no seed phrase and nothing to install.',
     points: [
       'OpenZeppelin\'s smart account, unchanged',
       'Only shops you approved, with a limit per payment and per day',
@@ -65,7 +109,7 @@ const WAYS_TO_USE = [
   },
   {
     title: 'A Veto402 vault',
-    text: 'A contract made for agents, with the same two checks, for when you need more control.',
+    text: 'A contract made for agents, with the same two checks, for when you need more control. On Testnet only.',
     points: [
       'A person approves larger payments with a passkey',
       'Each agent gets its own budget',
@@ -78,110 +122,180 @@ const WAYS_TO_USE = [
 
 const THEFT_TX = 'f13a0687bd6ad4baf8a8403c44e600a2f0dc21e9d638340dcc429aa22db2d6f8';
 
-const TESTNET_TXS = [
+const TESTNET_TXS: Proof[] = [
   {
     label: 'The owner writes what the agent may buy at stellar.org\'s x402 demo',
     hash: '37d4f22769b9d9179f8ad12fe59faa52ad008e33180df83d94ed49b7ebde3184',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'The agent buys it there, through the official facilitator',
     hash: 'c4b4c0668b275122e95ee2aa8fabd04ea5410dbecde555ccc2fc4c44217e30ee',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'Trading signals from an approved shop, when the owner wrote “Weather data”',
     hash: '72e43b4bbdcb31a99109807d2236479926d4fd7db86e543053f32dc217b4f993',
-    status: 'FAILED',
-    tone: 'err' as const,
+    refused: true,
   },
   {
     label: 'The agent\'s key alone, as if it were stolen, tries to pay an approved shop',
     hash: 'e6f1c6be022c36a7d08e7303bc877f51e77409626751a6999439eee521f5f2ee',
-    status: 'FAILED',
-    tone: 'err' as const,
+    refused: true,
   },
   {
     label: 'An agent with a Veto402 vault pays the same x402 demo in test USDC',
     hash: 'd3de639b5c58f58441ea3e0e0db747cbccc8653ca55a56f052a4595b3991e74c',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'The same shop, paid from a wallet that was made with a passkey on this site',
     hash: '10c1b03bd9650dd139cd3fbe0c32e2adbbab0eab9120791180fec891547bdeb7',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'A wallet made with Stellar\'s Smart Account Kit pays under Veto402, through x402.org',
     hash: 'cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'An OpenZeppelin wallet pays under Veto402, through OpenZeppelin\'s own facilitator',
     hash: '50b9e7d7e2ec7268c794511ac7af574a127044a72bf7364f8d6219c3aff521b0',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'Theft of 1,000 XLM from an OpenZeppelin wallet, signed by the agent and the AI guard',
     hash: 'ec406a428609825d5fa43abb054b32b3fc9c728ddb968b633103ce0d9694342f',
-    status: 'FAILED',
-    tone: 'err' as const,
+    refused: true,
   },
   {
     label: 'Theft of 5 XLM from a Veto402 vault, signed by the agent and the AI guard',
     hash: THEFT_TX,
-    status: 'FAILED',
-    tone: 'err' as const,
+    refused: true,
   },
   {
     label: 'Payment sent without the AI co-signature',
     hash: '9f0fcf3c4e1653e09397d5a29949f709478cff55ce94988f309bdf2b266c045f',
-    status: 'FAILED',
-    tone: 'err' as const,
+    refused: true,
   },
   {
     label: 'Fleet Deploy (v1 vault)',
     hash: '33d958187263efa5fa00941a638de27d951cbe59e4b4d68949788174c1b58437',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'Approved x402 Payment (ML-DSA-44 co-sig)',
     hash: '6f6a83a3621c7c10932298b9a4c93fc40fbd50191c388a8a7254ab483759d8b8',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'Larger payment approved by a person with a passkey (ML-DSA-44 co-sig)',
     hash: '1e754cff021b614257a9417ad79766bf0b461ec8b988545d33bfbbd42de582c5',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'Sub-Budget Muxed (W... CAP-84)',
     hash: '86a0fc0e7d4ff401d57e0b3106a68c421cbed97c992283463e4b0c3b5d95f7ac',
-    status: 'SUCCESS',
-    tone: 'ok' as const,
   },
   {
     label: 'Fleet Upgrade (CAP-85 v1 → v2)',
     hash: '8812687ff5a13923cc7f7ed813e3634978e8bdf46f1ba3523317394561332eb5',
-    status: 'SUCCESS',
-    tone: 'pq' as const,
   },
   {
     label: 'Quantum Kill-Switch (veto402:killswitch:v1)',
     hash: 'c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658',
-    status: 'SUCCESS',
-    tone: 'pq' as const,
   },
 ];
+
+/** The contracts and transactions on one network, each with a link to a public explorer. */
+function Proofs({
+  title,
+  text,
+  explorer,
+  contracts,
+  transactions,
+}: {
+  title: string;
+  text: string;
+  explorer: 'public' | 'testnet';
+  contracts: Contract[];
+  transactions: Proof[];
+}) {
+  const link = (kind: 'contract' | 'tx', id: string) => ({
+    href: `https://stellar.expert/explorer/${explorer}/${kind}/${id}`,
+    target: '_blank',
+    rel: 'noreferrer',
+  });
+  return (
+    <div className="mt-12">
+      <h3 className="veto-display text-xl text-white sm:text-2xl">{title}</h3>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{text}</p>
+      <div
+        className={`mt-5 grid grid-cols-1 gap-3 ${
+          contracts.length === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'
+        }`}
+      >
+        {contracts.map((c, idx) => (
+          <ScrollReveal key={c.id} delay={idx * 70}>
+            <SpotlightCard glowColor="rgba(167, 139, 250, 0.16)" className="h-full">
+              <a {...link('contract', c.id)} className="block h-full p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[15px] font-semibold text-white">{c.name}</span>
+                  <ArrowUpRight
+                    size={15}
+                    weight="duotone"
+                    className="text-[rgba(235,235,245,0.45)] transition-colors group-hover:text-white"
+                  />
+                </div>
+                <div className="mt-1.5 text-xs leading-relaxed text-muted">{c.role}</div>
+                <div className="mt-3 truncate font-mono text-[11px] text-[#a78bfa]">{c.id}</div>
+              </a>
+            </SpotlightCard>
+          </ScrollReveal>
+        ))}
+      </div>
+
+      <ScrollReveal delay={160}>
+        <div className="veto-panel mt-3">
+          <table className="block w-full border-collapse text-left text-[13px] md:table">
+            <thead className="hidden md:table-header-group">
+              <tr className="border-b border-white/[0.08] text-xs text-muted">
+                <th className="px-5 py-3.5 font-medium">What it proves</th>
+                <th className="px-5 py-3.5 font-medium">Transaction</th>
+                <th className="px-5 py-3.5 font-medium">Result</th>
+                <th className="px-5 py-3.5 text-right font-medium">Explorer</th>
+              </tr>
+            </thead>
+            <tbody className="block divide-y divide-white/[0.05] md:table-row-group">
+              {transactions.map(({ label, hash, refused }) => (
+                <tr
+                  key={hash}
+                  className="grid grid-cols-[1fr_auto] items-center gap-y-2 px-5 py-3.5 transition-colors hover:bg-white/[0.025] md:table-row"
+                >
+                  <td className="col-span-2 text-white md:px-5 md:py-3.5">{label}</td>
+                  <td className="hidden px-5 py-3.5 font-mono text-xs text-muted md:table-cell">
+                    {hash.slice(0, 14)}...{hash.slice(-10)}
+                  </td>
+                  <td className="md:px-5 md:py-3.5">
+                    <span
+                      className={`whitespace-nowrap rounded-[3px] border px-2 py-0.5 font-mono text-[11px] ${
+                        refused
+                          ? 'border-[#ff453a]/35 bg-[#ff453a]/10 text-[#ff453a]'
+                          : 'border-[#30d158]/35 bg-[#30d158]/10 text-[#30d158]'
+                      }`}
+                    >
+                      {refused ? 'FAILED, as intended' : 'SUCCESS'}
+                    </span>
+                  </td>
+                  <td className="text-right md:px-5 md:py-3.5">
+                    <a
+                      {...link('tx', hash)}
+                      className="inline-flex items-center gap-1 text-[#38bdf8] hover:underline"
+                    >
+                      Inspect
+                      <ArrowUpRight size={13} weight="duotone" />
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </ScrollReveal>
+    </div>
+  );
+}
 
 export function LandingPage() {
   return (
@@ -205,7 +319,7 @@ export function LandingPage() {
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link href="/attack" className="veto-btn px-6 py-3.5 text-sm">
-              Try to break it
+              Trick our AI
               <ArrowRight size={16} weight="bold" />
             </Link>
             <Link
@@ -216,6 +330,7 @@ export function LandingPage() {
               Create a wallet
             </Link>
           </div>
+          <HeroProof purchaseUrl={`https://stellar.expert/explorer/public/tx/${PURCHASE_TX}`} />
         </div>
 
         <div
@@ -247,7 +362,7 @@ export function LandingPage() {
                 Write your own rule and test it
               </h2>
               <p className="max-w-xl text-base leading-relaxed text-muted">
-                Other wallets limit how much an agent may pay, and to whom. This one also knows what the
+                Most wallets limit how much an agent may pay, and to whom. This one also knows what the
                 money is for. Change the sentence and watch what the AI guard signs.
               </p>
             </div>
@@ -328,11 +443,12 @@ export function LandingPage() {
                   Proof transactions
                 </div>
                 <div className="veto-display mt-2 text-3xl text-white sm:text-[40px]">
-                  <CountUpTicker target={TESTNET_TXS.length} />
+                  <CountUpTicker target={MAINNET_TXS.length + TESTNET_TXS.length} />
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  On Stellar Testnet. {TESTNET_TXS.filter((tx) => tx.status === 'FAILED').length} of them
-                  are refusals, as intended
+                  {MAINNET_TXS.length} on Stellar Mainnet, the others on Testnet.{' '}
+                  {[...MAINNET_TXS, ...TESTNET_TXS].filter((tx) => tx.refused).length} are refusals, as
+                  intended
                 </div>
               </div>
             </div>
@@ -513,7 +629,11 @@ env.crypto().ml_dsa_65_verify(
                   The vault pays only the merchants you approve, with a key that your agent never sees.{' '}
                   <Link href="/owner" className="text-[#38bdf8] hover:underline">
                     Create your owner key
-                  </Link>
+                  </Link>{' '}
+                  or{' '}
+                  <a href={DOCS} className="text-[#38bdf8] hover:underline">
+                    read the documentation
+                  </a>
                 </p>
               </SpotlightCard>
             </ScrollReveal>
@@ -521,98 +641,28 @@ env.crypto().ml_dsa_65_verify(
         </div>
       </section>
 
-      {/* Band 4: Live Stellar Testnet Proofs */}
-      <section
-        id="proofs"
-        className="relative scroll-mt-16 border-t border-line"
-      >
+      {/* Band 4: Proofs */}
+      <section id="proofs" className="relative scroll-mt-16 border-t border-line">
         <div className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6 lg:py-28">
           <ScrollReveal>
             <h2 className="veto-display max-w-3xl text-3xl leading-[1.08] text-white sm:text-[44px]">
-              Check every claim on Stellar Testnet
+              Check every claim on Stellar
             </h2>
           </ScrollReveal>
-
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {TESTNET_CONTRACTS.map((c, idx) => (
-              <ScrollReveal key={c.id} delay={idx * 70}>
-                <SpotlightCard
-                  glowColor="rgba(167, 139, 250, 0.16)"
-                  className="h-full"
-                >
-                  <a
-                    href={`https://stellar.expert/explorer/testnet/contract/${c.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block h-full p-5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[15px] font-semibold text-white">{c.name}</span>
-                      <ArrowUpRight
-                        size={15}
-                        weight="duotone"
-                        className="text-[rgba(235,235,245,0.45)] transition-colors group-hover:text-white"
-                      />
-                    </div>
-                    <div className="mt-1.5 text-xs leading-relaxed text-muted">{c.role}</div>
-                    <div className="mt-3 truncate font-mono text-[11px] text-[#a78bfa]">{c.id}</div>
-                  </a>
-                </SpotlightCard>
-              </ScrollReveal>
-            ))}
-          </div>
-
-          <ScrollReveal delay={160}>
-            <div className="mt-6 veto-panel">
-              <table className="block w-full border-collapse text-left text-[13px] md:table">
-                <thead className="hidden md:table-header-group">
-                  <tr className="border-b border-white/[0.08] text-xs text-muted">
-                    <th className="px-5 py-3.5 font-medium">What it proves</th>
-                    <th className="px-5 py-3.5 font-medium">Transaction</th>
-                    <th className="px-5 py-3.5 font-medium">Result</th>
-                    <th className="px-5 py-3.5 text-right font-medium">Explorer</th>
-                  </tr>
-                </thead>
-                <tbody className="block divide-y divide-white/[0.05] md:table-row-group">
-                  {TESTNET_TXS.map((tx) => (
-                    <tr
-                      key={tx.hash}
-                      className="grid grid-cols-[1fr_auto] items-center gap-y-2 px-5 py-3.5 transition-colors hover:bg-white/[0.025] md:table-row"
-                    >
-                      <td className="col-span-2 text-white md:px-5 md:py-3.5">{tx.label}</td>
-                      <td className="hidden px-5 py-3.5 font-mono text-xs text-muted md:table-cell">
-                        {tx.hash.slice(0, 14)}...{tx.hash.slice(-10)}
-                      </td>
-                      <td className="md:px-5 md:py-3.5">
-                        <span
-                          className={`whitespace-nowrap rounded-[3px] border px-2 py-0.5 font-mono text-[11px] ${
-                            tx.tone === 'ok'
-                              ? 'border-[#30d158]/35 bg-[#30d158]/10 text-[#30d158]'
-                              : tx.tone === 'err'
-                                ? 'border-[#ff453a]/35 bg-[#ff453a]/10 text-[#ff453a]'
-                                : 'border-[#a78bfa]/35 bg-[#a78bfa]/10 text-[#a78bfa]'
-                          }`}
-                        >
-                          {tx.tone === 'err' ? 'FAILED, as intended' : tx.status}
-                        </span>
-                      </td>
-                      <td className="text-right md:px-5 md:py-3.5">
-                        <a
-                          href={`https://stellar.expert/explorer/testnet/tx/${tx.hash}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[#38bdf8] hover:underline"
-                        >
-                          Inspect
-                          <ArrowUpRight size={13} weight="duotone" />
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </ScrollReveal>
+          <Proofs
+            title="On Mainnet, with real money"
+            text="Our two contracts hold no money and nobody can change them. They have not been audited yet, so keep the amounts small."
+            explorer="public"
+            contracts={MAINNET_CONTRACTS}
+            transactions={MAINNET_TXS}
+          />
+          <Proofs
+            title="On Testnet"
+            text="The vaults and the control plane run here, with free test money."
+            explorer="testnet"
+            contracts={TESTNET_CONTRACTS}
+            transactions={TESTNET_TXS}
+          />
         </div>
       </section>
 

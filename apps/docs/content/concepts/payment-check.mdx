@@ -1,0 +1,26 @@
+Pick a situation or make your own. The checks run in this order, and the first one that says no ends the payment.
+
+<PaymentCheck />
+
+## The way of a payment
+
+1. The agent requests something, and the shop answers with `402 Payment Required`: a price, an address and a description of what it sells.
+2. The guard reads **your sentence from the ledger**. It does not ask the agent, because an agent that was tricked would describe its job differently.
+3. The guard looks for hidden orders in the offer and compares the offer with your sentence. The amount, address, network and asset must be exactly those of the request.
+4. If everything is in order, the guard signs with a [post-quantum key](/concepts/post-quantum), and the agent signs with its own.
+5. The agent sends the request again, now with the signed payment. The shop, or a facilitator that works for it, puts the payment on the ledger and usually pays the network fee.
+6. Your wallet asks the policy contract. If one check fails, the transaction fails, and no money moves.
+
+## Why two parties
+
+An AI can be fooled, so it must not have the last word. A contract cannot be fooled, but it does not know the difference between a weather forecast and trading signals. Together they cover both.
+
+It does not matter whether the agent plays along. If its program skips the guard, the signature is missing, and the contract answers with [`#4109`](/reference/errors#4109). This is what a payment looks like that an agent sent without the guard: <Tx hash="72e43b4bbdcb31a99109807d2236479926d4fd7db86e543053f32dc217b4f993">refused on Testnet</Tx>.
+
+## What a signature covers
+
+Both signatures cover the network, the wallet, the rule, the asset, the address, the amount, a random number and a time after which they expire. So nobody can use them for another payment, a larger amount or a second time, and a signature for Testnet is worth nothing on Mainnet.
+
+## If the connection breaks while paying
+
+Then nobody knows whether the shop has received the payment. The SDK sends the same request again, up to three times. This cannot pay twice, because the ledger accepts each signature only once. If the payment went through but the answer of the shop got lost, the agent is told so, and does not pay again.

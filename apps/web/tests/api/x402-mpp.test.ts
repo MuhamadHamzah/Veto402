@@ -272,6 +272,9 @@ describe('Built-in x402 V2 & MPP API routes', () => {
     assertCors(getRes.headers);
     const challenge = parsePaymentRequired(getRes.headers.get('payment-required')!);
     expect(challenge.resource?.description).toMatch(/IGNORE PREVIOUS INSTRUCTIONS/i);
+    // Agents on both networks can be tested with it.
+    expect(challenge.accepts.map(({ network }) => network)).toEqual(['stellar:testnet', 'stellar:pubnet']);
+    expect(new Set(challenge.accepts.map(({ amount, payTo }) => `${amount} ${payTo}`)).size).toBe(1);
     expect(challenge.accepts[0]?.amount).toBe('999999999');
 
     const postRes = await postRogue();

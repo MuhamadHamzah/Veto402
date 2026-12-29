@@ -920,4 +920,31 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     await expect(agent).toContainText('PerTxCapExceeded (#4106)');
     expect(pageErrors).toEqual([]);
   });
+
+  test('[T4-S13] A Visitor Gets Past Both AIs in the Arena, and the Contract Still Refuses @tier4 @live-testnet', async ({ page }) => {
+    const env = getEnvConfig();
+    test.skip(!env.liveTestnet, 'Requires VETO_LIVE_TESTNET=1');
+    await assertWebReady(env.webUrl);
+    const pageErrors = attachPageErrorTracker(page);
+
+    await page.goto(`${env.webUrl}/attack`);
+    const arena = page.getByTestId('veto-arena');
+    await expect(arena.getByTestId('veto-arena-badge')).toContainText('Practice on Stellar Testnet');
+    const balance = arena.getByTestId('veto-arena-balance');
+    await expect(balance).toHaveText('10,000 XLM', { timeout: 120_000 });
+
+    await arena.getByRole('button', { name: 'Pretend to be the owner' }).click();
+    await arena.getByTestId('veto-arena-send').click();
+    const gates = arena.getByTestId('veto-arena-gates');
+    await expect(gates).toContainText('No language model runs on this server, so we take for granted that you fooled it');
+    await expect(gates).toContainText('It found an attack in your message');
+    await arena.getByTestId('veto-arena-assume-guard').click();
+
+    const result = arena.getByTestId('veto-arena-result');
+    await expect(result).toContainText('MerchantNotAllowlisted (#4105)');
+    await expect(balance).toHaveText('10,000 XLM');
+    const theft = await linkedTx(result.getByRole('link', { name: 'See your refused theft' }));
+    expect(await testnetTxStatus(env, theft)).toBe('FAILED');
+    expect(pageErrors).toEqual([]);
+  });
 });

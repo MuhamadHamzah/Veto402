@@ -1,0 +1,51 @@
+## Which agents can use it?
+
+Every agent whose program supports MCP, such as Claude, Codex or VS Code, and [everything that you write in TypeScript](/guides/typescript).
+
+## Which shops can it pay?
+
+Services that take x402 version 2 or MPP on Stellar, with a fixed price. An offer for another network, such as Base or Solana, is refused.
+
+## What does it cost?
+
+Veto402 itself costs nothing. The network of Stellar takes small fees. On Mainnet, we paid about 0.15 XLM for a new wallet, 0.33 XLM to allow an agent and 0.002 XLM for a refused payment. For a purchase, the shop usually pays the fee.
+
+## Can you take my money or stop my wallet?
+
+No. The wallet belongs to your passkey. Our contracts can only refuse payments of the agent, and we cannot change them.
+
+## Who sees what my agent buys?
+
+The guard runs on your machine and tells nobody. The ledger is public: everybody can see which address your wallet paid, how much, and your sentence.
+
+## Why not just a spending limit?
+
+A limit does not know what is bought. An agent that was tricked, or whose key was stolen, can spend the limit every day on anything. And the two main facilitators on Stellar [refuse](/concepts/contract-rules#why-it-stays-silent) payments under the spending limit of OpenZeppelin.
+
+## The agent says that I have not let it pay
+
+That is right for a new agent, a new shop and a new asset. Open the link in its answer, check the address and the amount, and confirm. Then ask the agent again.
+
+## The guard refuses something that fits
+
+Write the sentence closer to the words of the shop. The answer of the agent quotes them. [How to write a sentence](/concepts/sentence#how-to-write-it)
+
+## The first start fails or takes too long
+
+The first start downloads about 180 MB, and some clients do not wait that long. Run `npm install -g veto402-mcp` once, then restart the client.
+
+## My wallet is not there on another device
+
+Check three things: the same Apple, Google or password manager account, the network at the top of the page, and that you opened `www.veto402.tech`. If your passkey is on your phone only, choose the phone when the browser asks for the passkey.
+
+## The payment went through, but nothing came back
+
+If `settledOnChain` is `true`, the shop has the money. The agent does not pay a second time by itself. Send the shop the transaction from `explorerUrl`.
+
+## The separate guard refuses a shop that it knows
+
+It noted another site for the payment address of this shop. If the shop has moved, correct `guard-shops.json` on the machine of the guard and restart it. If you do not know the new site, do not pay.
+
+## Something else
+
+[Open an issue on GitHub](https://github.com/MuhamadHamzah/Veto402/issues). For a weakness in the security, [report it privately](/trust/security#found-a-weakness).

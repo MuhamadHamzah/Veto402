@@ -3,10 +3,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+/** Where the seeds and the notes of the guard are kept. */
+export const homeFolder = () => process.env.VETO402_HOME ?? join(homedir(), '.veto402');
+
 /** Reads a secret seed from the environment or `~/.veto402`, creating the file on first use. */
 export function loadSeed(name: string, fromEnv: string | undefined): string {
   if (fromEnv) return fromEnv;
-  const dir = process.env.VETO402_HOME ?? join(homedir(), '.veto402');
+  const dir = homeFolder();
   const file = join(dir, name);
   try {
     const saved = readFileSync(file, 'utf8').trim();

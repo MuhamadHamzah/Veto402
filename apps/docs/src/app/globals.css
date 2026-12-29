@@ -1,0 +1,649 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #050706;
+  --panel: #0a0d0c;
+  --raised: #101513;
+  --line: rgba(214, 228, 221, 0.11);
+  --line-strong: rgba(214, 228, 221, 0.24);
+  --silver: #e8edeb;
+  --text: #c2ccc7;
+  --muted: #98a39e;
+  --emerald: #30d158;
+  --red: #ff453a;
+  --violet: #a78bfa;
+  --header: 64px;
+
+  --code-foreground: #d5ddd9;
+  --code-token-constant: #ffd0a1;
+  --code-token-string: #8ee7ab;
+  --code-token-comment: #7d8a84;
+  --code-token-keyword: #a9c7ff;
+  --code-token-parameter: #d5ddd9;
+  --code-token-function: #ffffff;
+  --code-token-string-expression: #8ee7ab;
+  --code-token-punctuation: #98a39e;
+  --code-token-link: #8ee7ab;
+}
+
+@theme {
+  --color-canvas: #050706;
+  --color-panel: #0a0d0c;
+  --color-raised: #101513;
+  --color-line: rgba(214, 228, 221, 0.11);
+  --color-line-strong: rgba(214, 228, 221, 0.24);
+  --color-silver: #e8edeb;
+  --color-text: #c2ccc7;
+  --color-muted: #98a39e;
+  --color-emerald: #30d158;
+  --color-red: #ff453a;
+  --color-violet: #a78bfa;
+  --font-display: var(--font-archivo), var(--font-inter), sans-serif;
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, Menlo, Consolas, monospace;
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-padding-top: calc(var(--header) + 28px);
+  }
+  html,
+  body {
+    background-color: var(--canvas);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+::selection {
+  background: var(--emerald);
+  color: #03130a;
+}
+
+@layer base {
+  :where(a, button, input, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--emerald);
+    outline-offset: 3px;
+  }
+}
+
+@supports (-webkit-touch-callout: none) {
+  input {
+    font-size: 16px !important; /* iOS zooms into a field with smaller text */
+  }
+}
+
+/* --- The brand: brushed silver, emerald, and the cut corners of the logo --- */
+.display {
+  font-family: var(--font-display);
+  font-stretch: 114%;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.silver-text {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  background-image: linear-gradient(178deg, #ffffff 25%, #a9b4af 88%);
+}
+
+.cut {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 48px;
+  padding: 0 24px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #07110c;
+  background: linear-gradient(178deg, #ffffff 0%, #c4cecb 100%);
+}
+
+.button:hover {
+  background: linear-gradient(178deg, #8df5af 0%, #30d158 100%);
+}
+
+.button:focus-visible {
+  outline-color: #07110c;
+  outline-offset: -5px;
+}
+
+.button-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 48px;
+  padding: 0 22px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--silver);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+.button-quiet:hover {
+  border-color: rgba(214, 228, 221, 0.5);
+}
+
+/* --- Text of a page. Parts with a design of their own are in `.not-doc`. --- */
+.doc {
+  font-size: 1.03rem;
+  line-height: 1.75;
+}
+
+:is(.doc, .doc-part, .step-body) > * + * {
+  margin-top: 1.25em;
+}
+
+.doc > .not-doc,
+.doc > .not-doc + *,
+.doc > .code,
+.doc > .code + *,
+.doc > .doc-table,
+.doc > .doc-table + *,
+.doc > .tabs,
+.doc > .tabs + * {
+  margin-top: 1.75em;
+}
+
+.doc :is(h2, h3):not(.not-doc *) {
+  font-family: var(--font-display);
+  color: #fff;
+  text-wrap: balance;
+}
+
+.doc > h2 {
+  margin-top: 2.6em;
+  font-size: 1.62rem;
+  font-weight: 640;
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.doc > h3 {
+  margin-top: 2em;
+  font-size: 1.16rem;
+  font-weight: 620;
+  font-stretch: 104%;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.doc > :is(h2, h3) + * {
+  margin-top: 0.75em;
+}
+
+.doc strong:not(.not-doc *) {
+  color: #fff;
+  font-weight: 600;
+}
+
+.doc :is(p, li, td, dd) a:not([class], .not-doc *) {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: rgba(48, 209, 88, 0.6);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.doc :is(p, li, td, dd) a:not([class], .not-doc *):hover {
+  color: var(--emerald);
+}
+
+.doc :is(ul, ol):not(.steps, .not-doc *) {
+  padding-left: 1.35em;
+}
+
+.doc ul:not(.not-doc *) {
+  list-style: none;
+}
+
+.doc ul:not(.not-doc *) > li {
+  position: relative;
+}
+
+.doc ul:not(.not-doc *) > li::before {
+  content: "";
+  position: absolute;
+  left: -1.2em;
+  top: 0.72em;
+  width: 6px;
+  height: 6px;
+  background: var(--muted);
+  transform: rotate(45deg);
+}
+
+.doc ol:not(.steps, .not-doc *) {
+  list-style: decimal;
+}
+
+.doc ol:not(.not-doc *) > li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.doc :not(.steps, .not-doc *) > li + li {
+  margin-top: 0.45em;
+}
+
+.doc li:not(.not-doc *, .steps > li) > :is(p, figure, div) + *,
+.doc li:not(.not-doc *) > :is(ul, ol) {
+  margin-top: 0.6em;
+}
+
+.doc :not(pre, .not-doc *) > code {
+  padding: 0.14em 0.4em;
+  border-radius: 4px;
+  background: rgba(214, 228, 221, 0.09);
+  color: #e6edea;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+.doc .doc-table td > code {
+  overflow-wrap: break-word;
+}
+
+.doc a > code {
+  color: inherit;
+}
+
+.doc-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.doc-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+
+.doc-table th {
+  padding: 11px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--silver);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.doc-table td {
+  padding: 11px 16px;
+  vertical-align: top;
+  min-width: 8.5rem;
+}
+
+.doc-table tr + tr > td {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 639px) {
+  .doc-table table {
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .doc-table :is(th, td) {
+    padding: 10px 11px;
+    white-space: normal;
+  }
+
+  .doc-table td {
+    min-width: 5.8rem;
+  }
+}
+
+/* --- Steps in order --- */
+.steps {
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps > li {
+  position: relative;
+  padding: 2px 0 2.4rem 3.4rem;
+  counter-increment: step;
+}
+
+.steps > li:last-child {
+  padding-bottom: 0;
+}
+
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  background: #1a211e;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 16.5px;
+  top: 44px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.doc .step-title {
+  font-size: 1.12rem;
+  font-weight: 620;
+  font-stretch: 104%;
+  line-height: 1.5;
+}
+
+.step-body {
+  margin-top: 0.4em;
+}
+
+/* --- Fields --- */
+.field {
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--canvas);
+  color: var(--silver);
+  transition: border-color 0.15s;
+}
+
+.field::placeholder {
+  color: var(--muted);
+}
+
+.field:focus {
+  border-color: var(--emerald);
+  outline: none;
+}
+
+.range {
+  --part: 0%;
+  height: 24px;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 3px;
+  background: linear-gradient(90deg, var(--silver) var(--part), #2a322f var(--part));
+}
+
+.range::-moz-range-track {
+  height: 3px;
+  background: linear-gradient(90deg, var(--silver) var(--part), #2a322f var(--part));
+}
+
+.range::-webkit-slider-thumb {
+  width: 15px;
+  height: 15px;
+  margin-top: -6px;
+  appearance: none;
+  rotate: 45deg;
+  background: #fff;
+}
+
+.range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 0;
+  rotate: 45deg;
+  background: #fff;
+}
+
+/* --- Code --- */
+.code pre {
+  overflow-x: auto;
+  padding: 16px 18px 18px;
+  font-family: var(--font-mono);
+  font-size: 0.845rem;
+  line-height: 1.72;
+  background: none !important;
+  color: var(--code-foreground);
+  tab-size: 2;
+}
+
+.code.unnamed pre {
+  padding-right: 52px;
+}
+
+.code.wraps code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The rest of a long line stands further in, so that it does not look like the next one. */
+.code.wraps .line {
+  min-height: 1lh;
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
+.code pre:focus-visible {
+  outline-offset: -2px;
+}
+
+/* --- Search and menu --- */
+dialog {
+  opacity: 0;
+  transition:
+    opacity 0.18s ease-out,
+    translate 0.32s var(--ease-settle),
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+
+dialog.search {
+  translate: 0 -10px;
+}
+
+dialog.menu {
+  translate: 40px 0;
+}
+
+dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+  }
+  dialog.search[open] {
+    translate: 0 -10px;
+  }
+  dialog.menu[open] {
+    translate: 40px 0;
+  }
+}
+
+dialog::backdrop {
+  background: rgba(3, 5, 4, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+/* --- Moving between pages --- */
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes slide {
+  from { translate: 0 var(--from); }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.leave) {
+  --from: 0;
+  animation: 110ms ease-in both reverse fade;
+}
+
+::view-transition-new(.arrive) {
+  --from: 26px;
+  animation:
+    260ms ease-out 90ms both fade,
+    520ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both slide;
+}
+
+/* The header stays where it is. */
+::view-transition-group(site-header) {
+  z-index: 100;
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-group(.title) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- Things that appear --- */
+.rise {
+  animation: rise 0.8s var(--ease-settle) var(--after, 0ms) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 5% entry 60%;
+  }
+
+  .turning {
+    animation: turn linear both;
+    animation-timeline: view();
+  }
+}
+
+@keyframes turn {
+  from { transform: rotate(-70deg); }
+  to { transform: rotate(70deg); }
+}
+
+/* Below the gate, which is above the text on narrow screens. Same numbers as in `Gate.target`. */
+@media (width < 1024px) {
+  .hero {
+    padding-top: calc(118px + min(72vw, 360px) * 1.08);
+  }
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* --- Scrollbars, as on veto402.tech --- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 13px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: #050706;
+  border-left: 1px solid var(--line);
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: #46504b padding-box;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  min-height: 56px;
+  border: 3px solid transparent;
+  border-left-width: 4px;
+  background: linear-gradient(180deg, #cfd8d4 0%, #69756f 100%) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #30d158 padding-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #69756f transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-loaded] {
+    scroll-behavior: smooth;
+  }
+}

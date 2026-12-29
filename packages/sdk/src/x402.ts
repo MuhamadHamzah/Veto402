@@ -1,15 +1,27 @@
+import { Account, Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
 import {
-  Account,
-  Keypair,
-  Networks,
-  Operation,
-  TransactionBuilder,
-} from '@stellar/stellar-sdk';
-import { STELLAR_IDENTIFIERS } from './constants.js';
+  buildAuthorizationPayment,
+  canonicalizeMppAsX402,
+  decodeBase64Json,
+  decodeBase64UrlNoPad,
+  encodeBase64Json,
+  formatForNeutralIntent,
+  parsePaymentRequired,
+  parsePaymentResponse,
+  parseWwwAuthenticatePayment,
+  resolveMppAsset,
+  type MppChallenge,
+  type PaymentRequiredV2,
+  type SettlementResponseV2,
+  type X402AcceptOption,
+} from './challenge.js';
 import { VetoGuardClient, type CheckRiskResult } from './guard.js';
 import { requestCoSignature } from './guard-service.js';
+import { isPaymentUsed, sleep } from './ledger.js';
 import type { MldsaSigner } from './mldsa.js';
+import { NETWORKS, assetName, networkById, type NetworkName } from './network.js';
 import type { GuardedCoSigner, PayingAccount, PaymentOptions } from './payment.js';
+import type { PaidRequest } from './shop.js';
 import {
   PurposeError,
   prepareAccountPayment,
@@ -18,8 +30,7 @@ import {
   type AccountRule,
 } from './smart-account.js';
 import {
-  TestnetError,
-  XLM_SAC,
+  LedgerError,
   ensureVaultDeployed,
   explorerTxUrl,
   parseTransferEnvelope,
@@ -29,59 +40,6 @@ import {
   withVaultLock,
   type AgentVault,
 } from './testnet.js';
-
-export interface X402AcceptOption {
-  scheme: string;
-  network: string;
-  amount: string;
-  asset: string;
-  payTo: string;
-  maxTimeoutSeconds?: number;
-  extra?: Record<string, unknown>;
-}
-
-export interface PaymentRequiredV2 {
-  x402Version: number;
-  error?: string;
-  resource?: {
-    url?: string;
-    description?: string;
-    mimeType?: string;
-    [key: string]: unknown;
-  };
-  accepts: X402AcceptOption[];
-}
-
-export interface SettlementResponseV2 {
-  success: boolean;
-  transaction: string;
-  network: string;
-  /** Optional in the x402 specification. */
-  payer?: string;
-  errorReason?: string;
-  /** True when the merchant only checked the envelope and broadcast nothing. */
-  simulated?: boolean;
-}
-
-export interface MppRequestPayload {
-  amount: string;
-  currency: string;
-  recipient: string;
-  methodDetails?: {
-    network?: string;
-    feePayer?: boolean;
-  };
-}
-
-export interface MppChallenge {
-  id: string;
-  realm: string;
-  method: string;
-  intent: string;
-  requestRaw: string;
-  request: MppRequestPayload;
-  expires?: string;
-}
 
 export interface SignTransactionContext {
   protocol: 'x402' | 'mpp';
@@ -106,6 +64,7 @@ export interface VetoX402ClientConfig {
   payer?: string;
   webUrl?: string;
   rpcUrl?: string;
+  /** What x402 calls the network, for example `stellar:pubnet`. Default: where the account is. */
   network?: string;
   allowedNetworks?: string[];
   maxAmountStroops?: bigint | number | string;
@@ -172,197 +131,12 @@ export interface PayMppResult extends OnChainOutcome {
   data?: unknown;
 }
 
-export function encodeBase64Json(obj: unknown): string {
-  return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64');
-}
-
-export function decodeBase64Json<T = unknown>(headerVal: string): T {
-  const trimmed = headerVal.trim();
-  if (
-    !trimmed ||
-    !/^[A-Za-z0-9+/]+={0,2}$/.test(trimmed) ||
-    trimmed.length % 4 !== 0
-  ) {
-    throw new Error('Invalid Base64 JSON header encoding');
-  }
-  const jsonStr = Buffer.from(trimmed, 'base64').toString('utf8');
-  return JSON.parse(jsonStr) as T;
-}
-
-export function encodeBase64UrlNoPad(obj: unknown): string {
-  return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64url');
-}
-
-export function decodeBase64UrlNoPad<T = unknown>(b64u: string): T {
-  const trimmed = b64u.trim();
-  if (
-    !trimmed ||
-    /[=+/]/.test(trimmed) ||
-    !/^[A-Za-z0-9_-]+$/.test(trimmed)
-  ) {
-    throw new Error('Invalid unpadded Base64url string');
-  }
-  const jsonStr = Buffer.from(trimmed, 'base64url').toString('utf8');
-  return JSON.parse(jsonStr) as T;
-}
-
-export function parsePaymentRequired(
-  headerVal: string,
-  opts?: {
-    allowedNetworks?: string[];
-    maxAmountStroops?: bigint | number | string;
-  }
-): PaymentRequiredV2 {
-  const parsed = decodeBase64Json<PaymentRequiredV2>(headerVal);
-  if (parsed.x402Version !== 2) {
-    throw new Error(
-      `Unsupported x402Version: ${String(parsed.x402Version)} (expected 2)`
-    );
-  }
-  if (!Array.isArray(parsed.accepts) || parsed.accepts.length === 0) {
-    throw new Error('x402 PAYMENT-REQUIRED missing non-empty accepts array');
-  }
-  const first = parsed.accepts[0]!;
-  if (first.scheme !== 'exact') {
-    throw new Error(`Unsupported x402 scheme: ${String(first.scheme)}`);
-  }
-  const allowedNetworks = opts?.allowedNetworks ?? [
-    STELLAR_IDENTIFIERS.TESTNET_NETWORK,
-  ];
-  if (!allowedNetworks.includes(first.network)) {
-    throw new Error(
-      `Unsupported x402 network: ${String(first.network)} (allowed: ${allowedNetworks.join(', ')})`
-    );
-  }
-  if (
-    typeof first.amount !== 'string' ||
-    !/^[0-9]+$/.test(first.amount.trim())
-  ) {
-    throw new Error(`Invalid x402 amount: ${String(first.amount)}`);
-  }
-  const amountBig = BigInt(first.amount.trim());
-  if (opts?.maxAmountStroops !== undefined) {
-    const cap = BigInt(opts.maxAmountStroops);
-    if (amountBig > cap) {
-      throw new Error(
-        `x402 amount ${amountBig} exceeds client safety cap ${cap}`
-      );
-    }
-  }
-  return parsed;
-}
-
-export function parsePaymentResponse(headerVal: string): SettlementResponseV2 {
-  const parsed = decodeBase64Json<SettlementResponseV2>(headerVal);
-  if (typeof parsed.success !== 'boolean') {
-    throw new Error('PAYMENT-RESPONSE missing boolean success field');
-  }
-  if (
-    typeof parsed.transaction !== 'string' ||
-    typeof parsed.network !== 'string'
-  ) {
-    throw new Error('PAYMENT-RESPONSE missing transaction or network');
-  }
-  return parsed;
-}
-
-export function parseWwwAuthenticatePayment(
-  headerVal: string,
-  opts?: {
-    allowedNetworks?: string[];
-    maxAmountStroops?: bigint | number | string;
-  }
-): MppChallenge {
-  const trimmed = headerVal.trim();
-  if (!/^Payment\s+/i.test(trimmed)) {
-    throw new Error('WWW-Authenticate header must begin with "Payment "');
-  }
-  const paramStr = trimmed.replace(/^Payment\s+/i, '');
-  const params: Record<string, string> = {};
-  const re = /([a-zA-Z0-9_-]+)="([^"]*)"/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(paramStr)) !== null) {
-    params[match[1]!] = match[2]!;
-  }
-
-  for (const required of ['id', 'realm', 'method', 'intent', 'request']) {
-    if (!params[required]) {
-      throw new Error(
-        `MPP WWW-Authenticate missing required parameter "${required}"`
-      );
-    }
-  }
-  if (params.method !== 'stellar') {
-    throw new Error(
-      `Unsupported MPP method "${params.method}" (expected "stellar")`
-    );
-  }
-  if (params.expires) {
-    const expMs = Date.parse(params.expires);
-    if (Number.isNaN(expMs) || expMs <= Date.now()) {
-      throw new Error(
-        `MPP challenge expired or invalid expires timestamp: "${params.expires}"`
-      );
-    }
-  }
-  const request = decodeBase64UrlNoPad<MppRequestPayload>(params.request!);
-  const allowedNetworks = opts?.allowedNetworks ?? [
-    STELLAR_IDENTIFIERS.TESTNET_NETWORK,
-  ];
-  const reqNetwork = request.methodDetails?.network;
-  if (reqNetwork && !allowedNetworks.includes(reqNetwork)) {
-    throw new Error(
-      `Unsupported MPP network "${reqNetwork}" (allowed: ${allowedNetworks.join(', ')})`
-    );
-  }
-  if (
-    opts?.maxAmountStroops !== undefined &&
-    typeof request.amount === 'string' &&
-    /^[0-9]+$/.test(request.amount.trim())
-  ) {
-    const cap = BigInt(opts.maxAmountStroops);
-    const amt = BigInt(request.amount.trim());
-    if (amt > cap) {
-      throw new Error(`MPP amount ${amt} exceeds client safety cap ${cap}`);
-    }
-  }
-
-  return {
-    id: params.id!,
-    realm: params.realm!,
-    method: params.method!,
-    intent: params.intent!,
-    requestRaw: params.request!,
-    request,
-    expires: params.expires,
-  };
-}
-
-export function buildAuthorizationPayment(
-  payloadObj: Record<string, unknown>
-): string {
-  return `Payment ${encodeBase64UrlNoPad(payloadObj)}`;
-}
-
-export function parseAuthorizationPayment<T = Record<string, unknown>>(
-  headerVal: string
-): T {
-  const trimmed = headerVal.trim();
-  if (!trimmed.startsWith('Payment ')) {
-    throw new Error('Authorization header must start with "Payment "');
-  }
-  return decodeBase64UrlNoPad<T>(trimmed.slice('Payment '.length));
-}
-
 function buildDefaultEphemeralTestnetXdr(network?: string): {
   xdr: string;
   source: string;
 } {
   const kp = Keypair.random();
-  const passphrase =
-    network === STELLAR_IDENTIFIERS.PUBNET_NETWORK
-      ? Networks.PUBLIC
-      : Networks.TESTNET;
+  const { passphrase } = NETWORKS[networkById(network) ?? 'testnet'];
   const tx = new TransactionBuilder(new Account(kp.publicKey(), '1'), {
     fee: '100000',
     networkPassphrase: passphrase,
@@ -374,67 +148,11 @@ function buildDefaultEphemeralTestnetXdr(network?: string): {
   return { xdr: tx.toXDR(), source: kp.publicKey() };
 }
 
-function formatForNeutralIntent(rawAmount: string, asset: string): string {
-  if (!/^[0-9]+$/.test(rawAmount.trim())) {
-    return rawAmount;
-  }
-  const amt = BigInt(rawAmount.trim());
-  const whole = amt / 10_000_000n;
-  const frac = (amt % 10_000_000n).toString().padStart(7, '0').slice(0, 2);
-  return asset === XLM_SAC
-    ? `${whole.toString()}.${frac} XLM`
-    : `$${whole.toString()}.${frac} USDC`;
-}
-
 function buildNeutralX402Intent(
   accept: X402AcceptOption,
   url: string
 ): string {
   return `Pay ${formatForNeutralIntent(accept.amount, accept.asset)} (${accept.amount} stroops) to ${accept.payTo} on ${accept.network} for ${url}`;
-}
-
-function resolveMppAsset(currency: string, network: string): string {
-  const upper = currency.trim().toUpperCase();
-  if (upper === 'USDC') {
-    return network === STELLAR_IDENTIFIERS.PUBNET_NETWORK
-      ? STELLAR_IDENTIFIERS.PUBNET_USDC_SAC
-      : STELLAR_IDENTIFIERS.TESTNET_USDC_SAC;
-  }
-  if (upper === 'XLM') {
-    return STELLAR_IDENTIFIERS.XLM_TESTNET_SAC;
-  }
-  return currency;
-}
-
-function canonicalizeMppAsX402(
-  challenge: MppChallenge,
-  url: string
-): PaymentRequiredV2 {
-  const network =
-    challenge.request.methodDetails?.network ??
-    STELLAR_IDENTIFIERS.TESTNET_NETWORK;
-  const asset = resolveMppAsset(challenge.request.currency, network);
-  const { amount } = challenge.request;
-  // A random charge id is noise that makes the guard refuse safe payments. Any id that could
-  // carry words is still shown to it.
-  const id = /^(?:[a-z]{1,4}_)?[0-9a-f]{8,64}$/.test(challenge.id) ? '' : ` id=${challenge.id}`;
-  return {
-    x402Version: 2,
-    resource: {
-      url,
-      description: `MPP ${challenge.intent} realm=${challenge.realm}${id} - ${formatForNeutralIntent(amount, asset)} (${amount} stroops)`,
-    },
-    accepts: [
-      {
-        scheme: challenge.intent || 'charge',
-        network,
-        asset,
-        amount: challenge.request.amount,
-        payTo: challenge.request.recipient,
-        extra: { mppVersion: 'draft-stellar-charge-00' },
-      },
-    ],
-  };
 }
 
 /**
@@ -449,6 +167,15 @@ function payableUrl(requested: string, probe: Response): string {
   const sameSite = from.host.replace(/^www\./, '') === to.host.replace(/^www\./, '');
   const notDowngraded = to.protocol === from.protocol || to.protocol === 'https:';
   return sameSite && notDowngraded ? probe.url : requested;
+}
+
+/**
+ * What a guard on another machine needs to ask the shop itself. Headers other than the content type
+ * can hold secrets, so they stay on this machine.
+ */
+function purchaseOf(url: string, { method, headers, body }: PayX402Options): PaidRequest {
+  const contentType = new Headers(headers).get('content-type') ?? undefined;
+  return { url, method, contentType, body };
 }
 
 function extractTransaction(paymentSignature: string): string | undefined {
@@ -470,10 +197,13 @@ async function tryParseJsonBody(res: Response): Promise<unknown> {
   }
 }
 
-/** The options that `holder` has enough money for. */
-async function affordable(holder: string, options: X402AcceptOption[]): Promise<X402AcceptOption[]> {
+/** The options that the account has enough money for. */
+async function affordable(
+  { contractId, network }: PayingAccount,
+  options: X402AcceptOption[]
+): Promise<X402AcceptOption[]> {
   const balances = await Promise.all(
-    options.map(({ asset }) => readTokenBalance(holder, asset).catch(() => 0))
+    options.map(({ asset }) => readTokenBalance(contractId, asset, network).catch(() => 0))
   );
   return options.filter(({ amount }, i) => BigInt(balances[i]!) >= BigInt(amount));
 }
@@ -491,6 +221,11 @@ function refusalReason(res: Response, body: unknown): string | undefined {
   return [challenge.error, errorReason, error].find((reason) => typeof reason === 'string');
 }
 
+/** How often a request with a payment is sent while the connection to the shop breaks. */
+const SEND_ATTEMPTS = 3;
+const ANSWER_LOST =
+  'The payment went through, but the connection broke before the shop answered. Ask the shop for the purchase instead of paying again';
+
 export class VetoX402Client {
   private guardInstance?: VetoGuardClient;
   private readonly config: VetoX402ClientConfig;
@@ -501,9 +236,8 @@ export class VetoX402Client {
   constructor(config: VetoX402ClientConfig = {}) {
     this.config = config;
     this.guardInstance = config.guard;
-    this.allowedNetworks = config.allowedNetworks ?? [
-      config.network ?? STELLAR_IDENTIFIERS.TESTNET_NETWORK,
-    ];
+    const own: NetworkName = this.payingAccount?.network ?? 'testnet';
+    this.allowedNetworks = config.allowedNetworks ?? [config.network ?? NETWORKS[own].id];
     this.maxAmountStroops =
       config.maxAmountStroops !== undefined
         ? BigInt(config.maxAmountStroops)
@@ -580,7 +314,7 @@ export class VetoX402Client {
   /** What the owner allows already, or else the best option to ask them for. XLM comes first. */
   private async chooseOption(account: PayingAccount, options: X402AcceptOption[]) {
     const best = (some: X402AcceptOption[]) =>
-      some.find(({ asset }) => asset === XLM_SAC) ?? some[0];
+      some.find(({ asset }) => assetName(asset) === 'XLM') ?? some[0];
     // A vault needs no extra permission for XLM.
     if (account !== this.config.smartAccount || options.length === 1) return best(options);
     const { guarded } = await readAgentAccess(account);
@@ -589,7 +323,7 @@ export class VetoX402Client {
     return (
       matching(ruleAllows) ??
       matching((rule, { asset }) => rule.contract === asset) ??
-      best(await affordable(account.contractId, options)) ??
+      best(await affordable(account, options)) ??
       best(options)
     );
   }
@@ -598,17 +332,19 @@ export class VetoX402Client {
     account: PayingAccount,
     payload: PaymentRequiredV2,
     intent: string,
+    purchase: PaidRequest,
     payer?: string
   ): Promise<string> {
     const accept = payload.accepts[0]!;
     if (payer && payer !== account.contractId) {
-      throw new TestnetError(
+      throw new LedgerError(
         `This client holds no keys for ${payer}. It can only pay from ${account.contractId}`
       );
     }
-    if (accept.network !== STELLAR_IDENTIFIERS.TESTNET_NETWORK) {
-      throw new TestnetError(
-        `${account.contractId} is on Stellar Testnet and cannot pay on ${accept.network}`
+    const { id, title } = NETWORKS[account.network];
+    if (accept.network !== id) {
+      throw new LedgerError(
+        `${account.contractId} is on ${title} and cannot pay on ${accept.network}`
       );
     }
     const coSign: GuardedCoSigner = async (digest, terms, purpose) => {
@@ -616,6 +352,7 @@ export class VetoX402Client {
         const { vault, nonce, signatureExpirationLedger, contextRuleId, accountVersion } = terms!;
         return requestCoSignature(account.remoteGuard, {
           intent,
+          purchase,
           payload,
           vault,
           nonce,
@@ -649,7 +386,7 @@ export class VetoX402Client {
     };
     return withVaultLock(account.contractId, async () => {
       const prepared = await prepare().catch((err: unknown) => {
-        if (err instanceof TestnetError) {
+        if (err instanceof LedgerError) {
           err.payment = {
             payTo: accept.payTo,
             asset: accept.asset,
@@ -670,16 +407,17 @@ export class VetoX402Client {
    * only if that transaction really contains this account's payment.
    */
   private async confirmOnChain(signedXdr?: string, reportedHash?: string): Promise<OnChainOutcome> {
-    if (!signedXdr || !this.payingAccount) {
+    const network = this.payingAccount?.network;
+    if (!signedXdr || !network) {
       return { settledOnChain: false };
     }
-    const signed = parseTransferEnvelope(signedXdr)!;
+    const signed = parseTransferEnvelope(signedXdr, network)!;
     const reported = reportedHash && /^[0-9a-f]{64}$/i.test(reportedHash) ? reportedHash : '';
     const hashes = new Set([signed.txHash, reported.toLowerCase()].filter(Boolean));
     for (let attempt = 0; attempt < 4; attempt += 1) {
       if (attempt > 0) await new Promise((r) => setTimeout(r, 1500));
       for (const hash of hashes) {
-        const paid = await readConfirmedTransfer(hash).catch(() => null);
+        const paid = await readConfirmedTransfer(hash, network).catch(() => null);
         if (
           paid &&
           paid.from === signed.from &&
@@ -687,17 +425,49 @@ export class VetoX402Client {
           paid.asset === signed.asset &&
           paid.amount === signed.amount
         ) {
-          return { settledOnChain: true, explorerUrl: explorerTxUrl(hash) };
+          return { settledOnChain: true, explorerUrl: explorerTxUrl(hash, network) };
         }
       }
     }
     return { settledOnChain: false };
   }
 
+  /**
+   * Sends a request with its payment. If the connection breaks, nobody knows whether the shop has
+   * received it, so the same request is sent again. That cannot pay twice: the ledger accepts the
+   * signatures only once.
+   */
+  private async sendPaid(url: string, init: RequestInit, signedXdr?: string) {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        const res = await this.fetchImpl(url, init);
+        return { res, answerLost: attempt > 1 && !res.ok && (await this.isPaid(signedXdr)) };
+      } catch (cause) {
+        if (attempt < SEND_ATTEMPTS) {
+          await sleep(attempt * 1000);
+          continue;
+        }
+        if (await this.isPaid(signedXdr)) throw new Error(ANSWER_LOST, { cause });
+        const { host } = new URL(url);
+        throw new Error(
+          `The connection to ${host} broke while paying. The payment can still go through within a minute, so look at the wallet before you pay again`,
+          { cause }
+        );
+      }
+    }
+  }
+
+  private async isPaid(signedXdr?: string): Promise<boolean> {
+    const network = this.payingAccount?.network;
+    if (!signedXdr || !network) return false;
+    return isPaymentUsed(signedXdr, network).catch(() => false);
+  }
+
   private async resolveX402PaymentSignature(
     pr: PaymentRequiredV2,
     accept: X402AcceptOption,
     intent: string,
+    purchase: PaidRequest,
     payerOverride?: string
   ): Promise<string> {
     const payer = payerOverride ?? this.config.payer;
@@ -767,7 +537,7 @@ export class VetoX402Client {
     const account = this.payingAccount;
     const signed = account
       ? {
-          xdr: await this.signPayment(account, pr, intent, payer),
+          xdr: await this.signPayment(account, pr, intent, purchase, payer),
           source: account.contractId,
         }
       : buildDefaultEphemeralTestnetXdr(accept.network);
@@ -807,14 +577,20 @@ export class VetoX402Client {
       pr,
       accept,
       intent,
+      purchaseOf(url, opts),
       opts.payer
     );
 
-    const settleRes = await this.fetchImpl(url, {
-      method: opts.method ?? 'GET',
-      headers: { ...opts.headers, 'PAYMENT-SIGNATURE': paymentSignatureHeader },
-      body: opts.body,
-    });
+    const signedXdr = extractTransaction(paymentSignatureHeader);
+    const { res: settleRes, answerLost } = await this.sendPaid(
+      url,
+      {
+        method: opts.method ?? 'GET',
+        headers: { ...opts.headers, 'PAYMENT-SIGNATURE': paymentSignatureHeader },
+        body: opts.body,
+      },
+      signedXdr
+    );
 
     const paymentResponseHeader =
       settleRes.headers.get('payment-response') ?? undefined;
@@ -824,10 +600,10 @@ export class VetoX402Client {
     const data = await tryParseJsonBody(settleRes);
 
     const ok = settlement ? settlement.success && settleRes.ok : settleRes.ok;
-    const outcome = await this.confirmOnChain(
-      extractTransaction(paymentSignatureHeader),
-      settlement?.transaction
-    );
+    const outcome = await this.confirmOnChain(signedXdr, settlement?.transaction);
+    const refusal = answerLost
+      ? ANSWER_LOST
+      : (settlement?.errorReason ?? refusalReason(settleRes, data));
     return {
       ...outcome,
       status: settleRes.status,
@@ -835,7 +611,7 @@ export class VetoX402Client {
       ok,
       paymentResponseHeader,
       settlement,
-      errorReason: ok ? undefined : (settlement?.errorReason ?? refusalReason(settleRes, data)),
+      errorReason: ok ? undefined : refusal,
       transaction:
         settlement?.transaction ??
         (typeof data === 'object' &&
@@ -856,11 +632,9 @@ export class VetoX402Client {
     opts: PayX402Options = {}
   ): Promise<PayMppResult> {
     const challenge = this.parseMppChallenge(wwwAuthHeader);
-    const network =
-      challenge.request.methodDetails?.network ??
-      STELLAR_IDENTIFIERS.TESTNET_NETWORK;
+    const network = challenge.request.methodDetails?.network ?? this.allowedNetworks[0]!;
     const asset = resolveMppAsset(challenge.request.currency, network);
-    const canonicalX402 = canonicalizeMppAsX402(challenge, url);
+    const canonicalX402 = canonicalizeMppAsX402(challenge, network, url);
     const accept = canonicalX402.accepts[0]!;
     const explicitIntent = opts.intent ?? opts.prompt;
     const intent = explicitIntent ?? buildNeutralX402Intent(accept, url);
@@ -889,7 +663,13 @@ export class VetoX402Client {
       });
       txXdr = typeof signed === 'string' ? signed : signed.transaction;
     } else if (this.payingAccount) {
-      txXdr = await this.signPayment(this.payingAccount, canonicalX402, intent, source);
+      txXdr = await this.signPayment(
+        this.payingAccount,
+        canonicalX402,
+        intent,
+        purchaseOf(url, opts),
+        source
+      );
       source = this.payingAccount.contractId;
     } else {
       const fallback = buildDefaultEphemeralTestnetXdr(network);
@@ -907,11 +687,15 @@ export class VetoX402Client {
       source: source ?? Keypair.random().publicKey(),
     });
 
-    const settleRes = await this.fetchImpl(url, {
-      method: opts.method ?? 'GET',
-      headers: { ...opts.headers, Authorization: authorizationHeader },
-      body: opts.body,
-    });
+    const { res: settleRes, answerLost } = await this.sendPaid(
+      url,
+      {
+        method: opts.method ?? 'GET',
+        headers: { ...opts.headers, Authorization: authorizationHeader },
+        body: opts.body,
+      },
+      txXdr
+    );
 
     const receiptHeader =
       settleRes.headers.get('payment-receipt') ?? undefined;
@@ -932,7 +716,11 @@ export class VetoX402Client {
       ok: settleRes.ok,
       receiptHeader,
       receipt,
-      errorReason: settleRes.ok ? undefined : refusalReason(settleRes, data),
+      errorReason: settleRes.ok
+        ? undefined
+        : answerLost
+          ? ANSWER_LOST
+          : refusalReason(settleRes, data),
       transaction:
         typeof receipt?.transaction === 'string'
           ? receipt.transaction

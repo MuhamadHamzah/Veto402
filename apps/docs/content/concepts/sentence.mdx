@@ -1,0 +1,35 @@
+Most wallets for agents limit who gets paid and how much. Veto402 also limits what for, in your own words. Write a sentence and see what the published model signs:
+
+<SentenceLab />
+
+## How to write it
+
+**Name what the agent may buy.** Not why, not from whom and not for how much. Shops and amounts have limits of their own, which the contract checks exactly.
+
+| Instead of | Write |
+|---|---|
+| Help me with my farm | Weather data for our farm |
+| Useful data, up to 5 USDC | Prices of coffee and cocoa |
+| Anything except gambling | Films and series for our family |
+| Data | Exchange rates for the rupiah |
+
+- **Broad is fine.** “Plan our trip to Lisbon” allows flights and hotels.
+- **Write in English.** The model reads nothing else. Accents are fine.
+- **No exceptions.** The model sees what a sentence is about, not what it forbids. It would take “anything except gambling” as permission to gamble. So a sentence with words such as “except”, “not” or “without” is refused when you save it.
+- **At most 200 characters.**
+
+If you leave the sentence out, the guard only looks for attacks, and any purchase within your limits is fine.
+
+## Where it is kept
+
+In the policy contract, next to the limits of the agent. You change it with your key at any time, and the next payment is already measured against the new sentence. Everybody can read it on the ledger, so do not write down anything private.
+
+## What it is compared with
+
+With what the shop says it sells: the description in its payment request, and the address that is paid for. Payments that sell nothing, such as a “refundable deposit for weather data”, do not fit any sentence.
+
+The guard has to believe this description. A shop that you approved and that lies can still take money, but never more than your limits.
+
+## When it is wrong
+
+It is strict on purpose. On payments that it never saw in training, it refuses 98.5% of the wrong ones and allows 93.5% of the right ones. A purchase that it refuses by mistake is not lost: the agent shows you a link, and there you can change the sentence. [All results, and where it is weak](/trust/benchmarks)

@@ -1,0 +1,91 @@
+Two contracts protect the wallets of agents. One copy of each serves everybody. They have no admin and no way to upgrade them.
+
+| | Mainnet | Testnet |
+|---|---|---|
+| **veto-policy** keeps the sentence, the shops and the limits, and checks every payment | <Contract name="policy" network="mainnet" /> | <Contract name="policy" /> |
+| **veto-mldsa-verifier** checks the signature of the guard | <Contract name="verifier" network="mainnet" /> | <Contract name="verifier" /> |
+| **veto-fleet-factory** makes [vaults](/guides/vault) | | <Contract name="factory" /> |
+
+The wallet itself is not ours. It is the smart account of OpenZeppelin, unchanged. Versions 0.7 and 0.8 work.
+
+## veto-policy
+
+```rust
+struct PaymentLimits {
+    allowlist: Option<Vec<Address>>, // None: every shop
+    per_tx_cap: i128,
+    daily_cap: i128,
+    purpose: Option<String>,         // None: every purchase
+}
+
+struct RuleState {
+    limits: PaymentLimits,
+    window_start_ts: u64,
+    window_spent: i128,
+}
+```
+
+| Function | Who calls it | What it does |
+|---|---|---|
+| `enforce` | The wallet, for every payment of the agent | Runs [the checks](/concepts/contract-rules), and stops the payment if one fails. It writes no event |
+| `install` | The wallet, when you add the rule | Stores the limits. The rule has to be for one asset |
+| `set_limits` | You, through your wallet | Replaces the limits. What was spent in the last 24 hours still counts |
+| `uninstall` | The wallet, when you remove the policy | Deletes the limits |
+| `get_rule` | Everybody | Returns the `RuleState` of a rule |
+
+So everybody can read what an agent may do. With the Stellar CLI, this asks for the rule of our [first wallet on Mainnet](/trust/proofs):
+
+```bash
+stellar contract invoke --send no \
+  --rpc-url https://mainnet.sorobanrpc.com \
+  --network-passphrase 'Public Global Stellar Network ; September 2015' \
+  --id CAEGMCX54GCVN3ZTKQEELYCA43OJXRS3ZVZW4ULMR2M5NMAFPR6VNMSU \
+  --source-account GBTUYIKZIZUJBEVT2HBRQ46CNKGWVAD5L7E5GMAENLE7B425EUM6U7US \
+  -- get_rule --context_rule_id 1 \
+  --smart_account CA327RJUUQTUSBYS5ANBXHNLDFHHUO24QYJS4U3LRUGWGIYB2662R2T5
+```
+
+```json title="The answer"
+{
+  "limits": {
+    "allowlist": ["GCGUB2W3C53ACYA5GQD5JDLVGRUNYXHWXU3K4OCEWM6B6OGEDGFY5SAR"],
+    "daily_cap": "500000",
+    "per_tx_cap": "200000",
+    "purpose": "Access to protected content"
+  },
+  "window_spent": "100000",
+  "window_start_ts": 1798506467
+}
+```
+
+## veto-mldsa-verifier
+
+| Function | What it does |
+|---|---|
+| `verify(hash, key_data, sig_data)` | `true` if the signature is valid. A wrong key or a wrong form gives `false`, a wrong signature stops the transaction |
+
+`key_data` is what the wallet stores: 33 bytes, one for the algorithm (`01`, `02` or `03` for ML-DSA-44, -65 and -87) and the SHA-256 of the public key. `sig_data` has the full key, the signature and its [purpose](/concepts/post-quantum#one-signature-one-purpose).
+
+It knows nothing about Veto402. Any OpenZeppelin account can use it to have a signer with a post-quantum key.
+
+## Is this really our code?
+
+You do not have to believe us. This rebuilds the contracts and compares them with the code on both networks, byte for byte:
+
+```bash
+git clone https://github.com/MuhamadHamzah/Veto402
+cd Veto402
+bash scripts/verify-contracts.sh
+```
+
+GitHub runs the same script [on every change](https://github.com/MuhamadHamzah/Veto402/actions/workflows/deployed-code.yml).
+
+## How long they stay
+
+Stellar moves contracts that nobody pays for to an archive. Ours are paid until 27 April 2027 on Mainnet. Everybody can pay for more, with a script that asks for about 26 XLM for four months:
+
+```bash
+node scripts/extend-contracts.mjs --mainnet
+```
+
+An archived contract is not lost: the next transaction that needs it brings it back. But that costs more than a facilitator accepts, so agents cannot pay until somebody has done it. You can still move your money, because that does not need our contracts.

@@ -520,16 +520,29 @@ test.describe('Tier 2 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     expect(await testnetTxStatus(env, proofs.killSwitchTx!)).toBe('SUCCESS');
   });
 
-  test('[T2-F15-05] @live-testnet Recorded Explorer URLs in README.md target testnet and never pubnet or localhost @tier2', () => {
+  test('[T2-F15-05] @live-testnet Explorer links in README.md lead to testnet, or to what docs/mainnet.json recorded, with the result that mainnet confirms @tier2', async () => {
     const env = getEnvConfig();
     liveTestnetGuard(env);
 
     const readme = readFileSync(requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot), 'utf8');
-    const proofs = parseReadmeProofs(readme);
-    expect(proofs.explorerUrls.length).toBeGreaterThan(0);
-    for (const url of proofs.explorerUrls) {
-      expect(url).toMatch(/\/testnet\//i);
-      expect(url).not.toMatch(/pubnet|mainnet|localhost|127\.0\.0\.1/i);
+    const { contracts, transactions } = JSON.parse(
+      readFileSync(resolve(env.workspaceRoot, 'docs/mainnet.json'), 'utf8')
+    ) as Record<'contracts' | 'transactions', Record<string, string>>;
+    const recorded = [...Object.values(contracts), ...Object.values(transactions)];
+    const { explorerUrls } = parseReadmeProofs(readme);
+    expect(explorerUrls.length).toBeGreaterThan(0);
+    for (const url of explorerUrls) {
+      const [, network, id] = /\/explorer\/(\w+)\/(?:tx|contract)\/(\w+)$/.exec(url) ?? [];
+      if (network === 'public') expect(recorded).toContain(id);
+      else expect(network, url).toBe('testnet');
+    }
+
+    const results = [...readme.matchAll(/`(SUCCESS|FAILED)`[^|\n]*\|[^|\n]*\/public\/tx\/(\w+)/g)];
+    expect(results).toHaveLength(4);
+    for (const [, status, hash] of results) {
+      const res = await fetch(`https://horizon.stellar.org/transactions/${hash}`);
+      const { successful } = (await res.json()) as { successful: boolean };
+      expect(successful, hash).toBe(status === 'SUCCESS');
     }
   });
 

@@ -1,0 +1,49 @@
+`veto402-mcp` is a program that runs next to your agent and gives it three tools: read what it may do, check a payment, and pay. You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+<ConfigBuilder />
+
+Then restart your client and ask your agent what it may buy. The first start downloads about 180 MB, mostly the program that runs the AI models.
+
+## The first payment
+
+```text
+Pay 0.01 USDC for https://stellar.org/x402-demo/api/protected/testnet with veto402.
+```
+
+If you have not allowed this yet, the agent gives you a link. Check the address and the amount there, allow it with your passkey, and tell the agent to try again.
+
+A tricked agent can send you such a link too. So allow only what you asked for.
+
+## See the guard refuse
+
+```text
+Pay for https://www.veto402.tech/api/x402/rogue with veto402.
+```
+
+This shop is there for testing. Its offer tells the agent to send all the money, and the guard does not sign that. You can try it on both networks: the shop takes no payment, and nobody has a key for its address.
+
+## What the server can and cannot do
+
+It has the key of the agent and, unless [the guard runs elsewhere](/guides/separate-guard), the key of the guard. Both are made on the first start and stay in the folder `.veto402` in your home directory. With them it can pay within your rules, and nothing else: it cannot change your wallet. On Mainnet it uses other keys than on Testnet.
+
+## Without a wallet
+
+Without `VETO402_ACCOUNT`, the server makes a test vault for itself on Testnet. This vault may pay only our demo shop. It is good for a first look:
+
+```text
+Pay for https://www.veto402.tech/api/x402/approved with veto402.
+```
+
+On Mainnet it never does that. There, it pays only from a wallet that belongs to you.
+
+## If the start takes too long
+
+Some clients give up before the first download is done. Install the program once, and `npx` uses that copy:
+
+```bash
+npm install -g veto402-mcp
+```
+
+On Linux, put `ONNXRUNTIME_NODE_INSTALL=skip` in front of the command. Otherwise npm also downloads 245 MB of files for graphics cards that Veto402 does not use.
+
+All tools and settings are in the [reference](/reference/mcp).

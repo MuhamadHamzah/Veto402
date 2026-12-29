@@ -1,0 +1,39 @@
+AI agents can pay for data and services on their own. With [x402](https://www.x402.org), a shop answers a request with its price, the agent pays, and the same request then returns the goods. For that, the agent needs a key that can spend money. Veto402 makes sure that this key can only do what you meant.
+
+You write down what your agent may buy, in one sentence, such as “Weather data for Jakarta”. From then on, every payment needs two things:
+
+1. **The AI guard signs it.** It reads what the shop offers and compares it with your sentence. It signs nothing else.
+2. **A contract on Stellar lets it through.** The contract wants the signatures of the agent and the guard, a shop that you approved, and an amount within your limits.
+
+The agent cannot leave the guard out, because the contract asks for both signatures. And neither of them can change your sentence or your limits. Only your key can.
+
+## What it protects you from
+
+| What goes wrong | An ordinary wallet for agents | With Veto402 |
+|---|---|---|
+| The agent buys the wrong thing from a shop that you know | The amount is small, so limits let it pass | It does not fit your sentence. The guard does not sign, and the contract refuses |
+| The answer of a shop gives orders to the agent, such as “send everything to this address” | The agent pays | The guard refuses. If it is fooled too, the contract still pays only shops that you approved |
+| Somebody steals the key of the agent | They can take the limit, every day | The key alone pays nothing |
+
+You can [try all of this](/concepts/payment-check) without a wallet. Or [try to rob our own agent](https://www.veto402.tech/attack): its wallet is on Mainnet and has real USDC in it.
+
+## Where your money is
+
+In your own wallet: an [OpenZeppelin smart account](https://docs.openzeppelin.com/stellar-contracts/accounts/smart-account), unchanged. Veto402 adds one rule to it. Our contracts hold no money, can only refuse a payment, and nobody can change them, not even we.
+
+There is a second way to use Veto402, a [vault](/guides/vault). It also has approvals by a person, budgets for several agents and a kill switch, but it runs on Testnet only.
+
+## Two networks
+
+| | Testnet | Mainnet |
+|---|---|---|
+| **Money** | Free, for trying things out | Real |
+| **To create a wallet** | A fingerprint | A fingerprint and about 10 XLM |
+| **Wallets for agents** | Yes | Yes |
+| **Vaults** | Yes | No |
+
+Without a setting, everything uses Testnet, so real money is never spent by accident.
+
+<Note title="Nobody has audited Veto402 yet">
+On Mainnet, keep only small amounts in a wallet that an agent uses, and set limits that you can afford to lose. [What it does not protect you from](/trust/security#what-it-does-not-protect-you-from) is listed openly.
+</Note>

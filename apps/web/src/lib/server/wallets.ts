@@ -75,7 +75,12 @@ function deriveWallet(session: string, kind: WalletKind) {
   });
   const rule = guardRule({
     ...agentKeys({ seed }),
-    limits: { merchants: [DEMO_MERCHANT], perTxCap: '10000000', dailyCap: '50000000' },
+    limits: {
+      purpose: 'Weather data for Jakarta',
+      merchants: [DEMO_MERCHANT],
+      perTxCap: '10000000',
+      dailyCap: '50000000',
+    },
   });
   const agentAlone = {
     ...rule,
@@ -94,14 +99,14 @@ async function ensureCreated({ owner, salt, account, rule }: Wallet): Promise<vo
     const snapshot = await readSmartAccount(account.contractId);
     if (snapshot?.rules.some(({ name }) => name === rule.name)) return;
     try {
+      let filled: Promise<void> | undefined;
       if (!snapshot) {
-        await Promise.all([
-          fundWithFriendbot(owner.publicKey()),
-          fundWithFriendbot(account.contractId),
-        ]);
+        await fundWithFriendbot(owner.publicKey());
         await createSmartAccount(owner, salt);
+        // Only one request can create the wallet, so nobody fills it twice.
+        filled = fundWithFriendbot(account.contractId);
       }
-      await submitAddRule(owner, account.contractId, rule);
+      await Promise.all([submitAddRule(owner, account.contractId, rule), filled]);
       return;
     } catch (err) {
       if (attempt === 3) throw err;
@@ -123,6 +128,13 @@ async function withWallet<T>(
     return work(wallet);
   });
   return { ...result, address, balance: await readTokenBalance(address, XLM_SAC) };
+}
+
+/** The keys of the visitor's wallet with Veto402. Creates the wallet unless it exists. */
+export async function openOwnWallet(session: string): Promise<{ account: PayingAccount; payer: Keypair }> {
+  const wallet = deriveWallet(session, 'protected');
+  await withVaultLock(wallet.account.contractId, () => ensureCreated(wallet));
+  return { account: wallet.account, payer: wallet.owner };
 }
 
 export function openDemoWallet(session: string, kind: WalletKind): Promise<DemoWallet> {

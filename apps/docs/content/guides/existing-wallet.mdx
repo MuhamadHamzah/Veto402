@@ -1,0 +1,69 @@
+If you have an OpenZeppelin smart account, for example one from Stellar's [Smart Account Kit](https://github.com/stellar/smart-account-kit), it only needs one more rule. The wallet keeps its address, its code and your passkey, and you can remove the rule at any time.
+
+<Steps>
+<Step title="Get the two public keys">
+Give your agent the address of your wallet, as shown in [Connect your agent](/guides/connect-agent), and ask it for its policy. It shows two public keys: its own and the one of its guard. In your own program, you get them from the seed of the agent:
+
+```ts
+import { agentKeys } from '@veto402/sdk/smart-account';
+
+const seed = process.env.AGENT_SEED!;
+const { agentPublicKey, guardPublicKey } = agentKeys({ seed });
+```
+</Step>
+<Step title="Add the rule">
+You do this as the owner, where your passkey works. With Smart Account Kit:
+
+```ts title="allow-agent.ts"
+import { guardRule } from '@veto402/sdk/smart-account';
+
+const { contextType, name, signers, policies } = guardRule({
+  agentPublicKey,
+  guardPublicKey,
+  limits: {
+    purpose: 'Weather data for Jakarta', // what the agent may buy
+    merchants: ['G...'], // the addresses of the shops
+    perTxCap: '10000000', // 1 XLM
+    dailyCap: '50000000', // 5 XLM
+  },
+  network: 'mainnet', // left out: Testnet
+});
+
+const tx = await kit.rules.add(contextType, name, signers, policies);
+await kit.signAndSubmitAdmin(tx); // you confirm with your passkey
+```
+</Step>
+<Step title="Ask your agent to pay">
+It pays from your wallet, under this rule only.
+</Step>
+</Steps>
+
+## Another asset
+
+The rule above is for XLM. For USDC, add a second one with `asset`:
+
+```ts
+import { NETWORKS, guardRule } from '@veto402/sdk/smart-account';
+
+guardRule({
+  agentPublicKey,
+  guardPublicKey,
+  limits,
+  network: 'mainnet',
+  asset: NETWORKS.mainnet.usdc,
+});
+```
+
+## Any shop
+
+`merchants: 'any'` leaves the list of shops out. Your sentence and the guard still decide what is bought, but if the guard is fooled, only the limits hold the money back. Set them low.
+
+## Change or remove it
+
+Call `set_limits` on the policy contract with your wallet, the number of the rule and the new limits, or remove the rule in your wallet and add a new one. `submitSetLimits` and `submitRemoveRule` in the SDK do both for owners that implement `AccountOwner`.
+
+## Other rules for the same agent
+
+If your agent also has a rule that lets it pay without the guard, that rule makes this one pointless. Our MCP server and SDK notice that and refuse to pay until you remove it.
+
+<Tx hash="d8e6358491503ad04605d093572a94b114ed22c2d9269eda52852ae92b4e2e73">This owner</Tx> added the rule to a wallet from Smart Account Kit, and <Tx hash="cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96">this agent</Tx> then paid from it.

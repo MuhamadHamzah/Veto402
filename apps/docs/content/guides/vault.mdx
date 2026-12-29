@@ -1,0 +1,43 @@
+A vault is a contract of our own. It does more than a wallet with a rule, but it runs on **Testnet only**, and it has no sentence: its guard looks for attacks, not for whether a purchase fits.
+
+| | A wallet with our rule | A vault |
+|---|---|---|
+| Where it runs | Mainnet and Testnet | Testnet |
+| You write what the agent may buy | Yes | No |
+| Guard, approved shops, limits | Yes | Yes, and a pause between payments |
+| A person approves larger payments | No | Yes, with a passkey |
+| Several agents | One rule for each | A budget with its own address for each |
+| Owner key survives a quantum computer | No | Yes |
+| Kill switch | No | Yes |
+
+You can try all of it in the [control plane](https://www.veto402.tech/app), which makes a vault for you.
+
+## Open one for your agent
+
+<Steps>
+<Step title="Create the owner key">
+Open [veto402.tech/owner](https://www.veto402.tech/owner). The key is made in your browser and never leaves it. Download the backup.
+</Step>
+<Step title="Connect the agent">
+Copy the configuration from that page. It has your public key as `VETO402_OWNER_KEY`, and the agent opens a new vault that belongs to it.
+</Step>
+<Step title="Approve shops">
+If the vault refuses a payment, the agent gives you a link to the owner page. There you approve the shop and set a limit for each asset. XLM has one from the start, all others are refused until you set one.
+</Step>
+</Steps>
+
+## Three levels
+
+| Who | Signs with | Can |
+|---|---|---|
+| The agent and the guard | Ed25519 and ML-DSA-44 | Pay approved shops within the limits |
+| A person and the guard | Passkey and ML-DSA-44 | Approve one larger payment that the agent asked for |
+| The owner | ML-DSA-65 or -87 | Approve shops, set limits and budgets, use the kill switch |
+
+## Budgets
+
+A vault can give parts of its money to several agents. Each budget has an address that starts with `W`, its own agent, its own balance and its own limit. The rest of the vault cannot spend what is reserved for a budget.
+
+## The kill switch
+
+One signature of the owner freezes the vault for good: every other key loses its rights, and all money of the asset that the owner names moves to an address that the owner chose. <Tx hash="c10f8ba62d901729e2721d1ae49d1a2296cdc2622f4f787862d93a6769751658">This transaction</Tx> did it.

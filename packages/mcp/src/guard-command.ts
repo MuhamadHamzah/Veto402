@@ -1,17 +1,39 @@
 import { createHash } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { parseArgs } from 'node:util';
-import { MldsaSigner, USDC_SAC, XLM_SAC, createGuardService } from '@veto402/sdk';
+import { MldsaSigner, assetName, createGuardService, type GuardDecision } from '@veto402/sdk';
 import { loadSeed } from './seed.js';
+import { openShopBook } from './shops.js';
 
-const USAGE = `Usage: veto402-mcp guard [--host 127.0.0.1] [--port 4402]
+const USAGE = `Usage: veto402-mcp guard [--host 127.0.0.1] [--port 4402] [--private-shops]
 
 Runs the risk guard on its own, so that its key is not on the agent's machine.
-Use --host 0.0.0.0 to accept requests from other machines.`;
+Use --host 0.0.0.0 to accept requests from other machines.
+The guard asks every shop itself what it sells, on the public internet and over HTTPS.
+Use --private-shops if you also buy in your own network or without HTTPS.`;
 
 function amountOf(asset: string, units: string): string {
-  const symbol = asset === XLM_SAC ? 'XLM' : asset === USDC_SAC ? 'USDC' : null;
-  return symbol ? `${Number(units) / 1e7} ${symbol}` : `${units} units of ${asset}`;
+  const name = assetName(asset);
+  return name === asset ? `${units} units of ${asset}` : `${Number(units) / 1e7} ${name}`;
+}
+
+/** Quotes a text that somebody else wrote, so that it cannot control the terminal. */
+function quote(text: string): string {
+  const plain = text.replace(/\p{C}+/gu, ' ');
+  return JSON.stringify(plain.length > 100 ? `${plain.slice(0, 100)}…` : plain);
+}
+
+export function describeDecision(decision: GuardDecision): string {
+  const { allowed, label, amount, asset, payTo, vault, network, site, item, claimed, reason } =
+    decision;
+  return [
+    allowed ? 'SIGNED ' : 'REFUSED',
+    ...(label ? [label] : []),
+    `${amountOf(asset, amount)} on ${network} to ${payTo} from ${vault}`,
+    ...(item && site ? [`for ${quote(item)} at ${site}`] : []),
+    ...(claimed ? [`which the agent called ${quote(claimed)}`] : []),
+    ...(reason ? [`because: ${reason}`] : []),
+  ].join(' ');
 }
 
 /**
@@ -33,6 +55,7 @@ export function runGuard(args: string[]): void {
     options: {
       host: { type: 'string', default: '127.0.0.1' },
       port: { type: 'string', default: '4402' },
+      'private-shops': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -50,12 +73,13 @@ export function runGuard(args: string[]): void {
     'ML-DSA-44',
     new Uint8Array(createHash('sha256').update(`${seed}:guard`).digest())
   );
+  const shops = openShopBook();
   const service = createGuardService({
     signer,
-    onDecision: ({ allowed, label, amount, asset, payTo, vault }) =>
-      console.log(
-        `${new Date().toISOString()} ${allowed ? 'SIGNED ' : 'REFUSED'} ${label} ${amountOf(asset, amount)} to ${payTo} from ${vault}`
-      ),
+    shops,
+    allowPrivateShops: values['private-shops'],
+    onDecision: (decision) =>
+      console.log(`${new Date().toISOString()} ${describeDecision(decision)}`),
   });
   service.on('error', (err) => {
     console.error(`[veto402 guard] ${err.message}`);
@@ -71,6 +95,9 @@ On the agent's machine, add these to the "env" of veto402-mcp:
 
   "VETO402_GUARD_URL": "http://${first}:${actualPort}",
   "VETO402_GUARD_KEY": "${Buffer.from(signer.getCommitment()).toString('hex')}"
+
+When the guard signs for a shop for the first time, it notes which site belongs to the shop's address:
+${shops.file}
 ${others.length > 0 ? `\nIf the agent's machine cannot reach ${first}, use one of: ${others.join(', ')}\n` : ''}`);
   });
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {

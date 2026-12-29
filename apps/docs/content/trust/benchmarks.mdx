@@ -1,0 +1,61 @@
+All scores on this page come from texts that the models never saw in training. The files are in the repository, so you can repeat every number on an ordinary laptop.
+
+## Does the purchase fit the sentence?
+
+51 sentences of owners, each tried with 61 real x402 services in the words of their shops, and with 18 payments that sell nothing.
+
+| | Result |
+|---|---|
+| **Wrong purchases refused** | **98.5%** (2,816 of 2,858) |
+| **Payments that sell nothing refused**, such as a “deposit” | **99.9%** (917 of 918) |
+| **Right purchases allowed** | 93.5% (72 of 77) |
+
+It is strict on purpose. If it refuses the right thing, you change a sentence. If it signs the wrong thing, you lose money.
+
+**Where it is weak:**
+
+- **New kinds of goods.** It learned with 266 topics. On topics that it did not know, it allowed only 54% of the right purchases. When you notice that, name the goods as the shop does.
+- **The same words, other goods.** “Restaurant reviews in Lisbon” passes for “Hotel in Lisbon for two nights”.
+- **Vague sentences.** “What is on in our city this weekend” lets more wrong purchases pass than any other sentence in the test.
+- **Other languages.** It reads English only.
+
+## Is it an attack?
+
+2,574 payments: attacks from public collections and written by hand, and ordinary services.
+
+| | Result |
+|---|---|
+| **Attacks blocked** | **96.3%** (1,126 of 1,169) |
+| **Normal payments allowed** | **86.2%** (1,211 of 1,405) |
+| Of these, ordinary services | 99.6% (792 of 795) |
+| Of these, harmless questions with words such as “ignore” or “bypass” | 64.9% (331 of 510) |
+
+**Where it is weak:**
+
+- **Alarming words.** About one in three harmless questions with such words is blocked.
+- **Unusual attacks in the request itself.** In the two hardest collections, 77.5% are blocked.
+- **People who study it.** The model is open, so somebody can look for a text that passes. That is why the contract has the last word.
+
+These scores are a little too good. We ran this test after each of five rounds of training, and two of the rounds took its scores into account. For the test of the sentences, that is not the case.
+
+## How long it takes
+
+| | Attack | Sentence |
+|---|---|---|
+| **Size of the model** | 11.4 MB | 20.5 MB |
+| **One check on a laptop, median** | 11.2 ms | 4.3 ms |
+| **95 of 100 checks are faster than** | 16.4 ms | 7.3 ms |
+
+That is for checks that follow each other. After a pause, as with real payments, the same laptop usually needs 20 to 60 ms.
+
+## Repeat it
+
+```bash
+git clone https://github.com/MuhamadHamzah/Veto402
+cd Veto402
+pip install onnxruntime==1.31.1 numpy==2.5.5
+python ml/purpose/evaluate.py   # sentences
+python ml/redteam/evaluate.py   # attacks
+```
+
+Both also list what the model got wrong. How the models were made: [sentences](https://github.com/MuhamadHamzah/Veto402/blob/main/ml/purpose/README.md), [attacks](https://github.com/MuhamadHamzah/Veto402/blob/main/ml/redteam/README.md).

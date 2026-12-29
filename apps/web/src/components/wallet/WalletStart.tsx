@@ -1,8 +1,11 @@
 import { Fingerprint } from 'lucide-react';
-import { shortAddress } from '@/lib/format';
+import type { NetworkName } from '@veto402/sdk/smart-account';
+import { formatXlm, shortAddress } from '@/lib/format';
 import { quietButton } from '../ui';
+import { Deposit } from './Deposit';
+import { RealMoney } from './RealMoney';
 import { WalletStar } from './WalletStar';
-import { NEW_WALLET_STEPS, type Activity } from './useWallet';
+import { newWalletSteps, type Activity } from './useWallet';
 
 const STEPS = [
   {
@@ -15,7 +18,7 @@ const STEPS = [
   },
   {
     title: 'Your agent pays',
-    text: 'Ours, Claude, Cursor or any other MCP client. If someone tricks it, the wallet refuses.',
+    text: 'Claude, Cursor, any other MCP client, or our demo on Testnet. If someone tricks it, the wallet refuses.',
   },
 ];
 
@@ -41,7 +44,13 @@ function Emblem({ activity, address }: { activity?: Activity; address?: string }
   );
 }
 
-function Progress({ activity: { text, hint, done } }: { activity: Activity }) {
+function Progress({
+  activity: { text, hint, done },
+  steps,
+}: {
+  activity: Activity;
+  steps: number;
+}) {
   return (
     <div role="status" className="mt-7 text-center">
       <div key={text} className="veto-hero-enter min-h-[106px]">
@@ -50,7 +59,7 @@ function Progress({ activity: { text, hint, done } }: { activity: Activity }) {
       </div>
       {done !== undefined && (
         <div aria-hidden="true" className="mx-auto mt-4 flex max-w-[200px] gap-1.5">
-          {Array.from({ length: NEW_WALLET_STEPS }, (_, step) => (
+          {Array.from({ length: steps }, (_, step) => (
             <span
               key={step}
               className={`h-[3px] flex-1 rounded-full ${step > done ? 'bg-line' : 'bg-emerald'} ${
@@ -64,21 +73,50 @@ function Progress({ activity: { text, hint, done } }: { activity: Activity }) {
   );
 }
 
+/** Money that a wallet on Mainnet waits for. It is made by itself as soon as there is enough. */
+function FirstDeposit({ wallet, to, arrived }: { wallet: string; to: string; arrived?: string }) {
+  return (
+    <>
+      <WalletStar address={wallet} className="mx-auto h-16 w-16" />
+      <h2 className="veto-display mt-5 text-center text-[22px] leading-tight text-white">
+        Your key is ready. Now give its wallet some money.
+      </h2>
+      <p className="mt-3 mb-5">
+        Send XLM to this address, from an exchange or another wallet. 10 XLM are enough to try it, and
+        no memo is needed. When they arrive, your wallet is created by itself. That costs about 0.2 XLM,
+        and the rest is yours.
+      </p>
+      <Deposit address={to} />
+      <p role="status" className="mt-5 flex items-start gap-2.5 text-silver">
+        <span aria-hidden="true" className="veto-pulse-soft mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald" />
+        {arrived && arrived !== '0'
+          ? `${formatXlm(arrived)} arrived. The network keeps the first 1 XLM, and a wallet needs at least 1 more.`
+          : 'Waiting for your XLM. You can close this page and come back to it in this browser.'}
+      </p>
+    </>
+  );
+}
+
 /** The page before a wallet is open: makes a new one, or finds the one that a passkey belongs to. */
 export function WalletStart({
+  network,
   ready,
   known,
   address,
+  deposit,
   activity,
   askedFor,
   onCreate,
   onOpen,
 }: {
+  network: NetworkName;
   ready: boolean;
   /** Whether this browser has a passkey whose wallet could not be opened yet. */
   known: boolean;
   /** Address of the wallet that is being made or opened, as soon as it is known. */
   address?: string;
+  /** Where to send the money that the wallet needs before it can be made, and what is there. */
+  deposit?: { to: string; arrived?: string };
   activity?: Activity;
   /** Address of the wallet that an agent wants to pay from. */
   askedFor?: string;
@@ -86,6 +124,7 @@ export function WalletStart({
   onOpen: () => void;
 }) {
   const canUsePasskeys = !ready || typeof PublicKeyCredential !== 'undefined';
+  const isReal = network === 'mainnet';
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
       <section className="flex min-h-[380px] flex-col justify-center rounded-[6px] border border-line bg-panel p-6 text-[13px] leading-relaxed text-muted sm:p-8">
@@ -96,10 +135,13 @@ export function WalletStart({
             wallet to answer.
           </p>
         )}
-        <Emblem activity={activity} address={address} />
-        {activity ? (
-          <Progress activity={activity} />
+        {!activity && deposit && address ? (
+          <FirstDeposit wallet={address} {...deposit} />
         ) : (
+          <Emblem activity={activity} address={address} />
+        )}
+        {activity && <Progress activity={activity} steps={newWalletSteps(network)} />}
+        {!activity && !deposit && (
           <>
             {known && (
               <p className="mt-6">Your passkey is ready, but we could not open its wallet yet.</p>
@@ -124,13 +166,16 @@ export function WalletStart({
             </button>
             <p className="mt-5 text-xs">
               {canUsePasskeys
-                ? 'On Stellar Testnet, with free test money. You confirm with your fingerprint, face or device PIN.'
+                ? `On Stellar ${isReal ? 'Mainnet' : 'Testnet, with free test money'}. You confirm with your fingerprint, face or device PIN.`
                 : 'This browser has no passkeys. Open this page in Chrome, Safari, Edge or Firefox on a device with a screen lock.'}
             </p>
           </>
         )}
+        {isReal && !activity && <RealMoney className="mt-5" />}
       </section>
-      <ol className="grid gap-px overflow-hidden rounded-[6px] border border-line bg-line">
+      <ol
+        className={`grid gap-px overflow-hidden rounded-[6px] border border-line bg-line ${deposit ? 'self-start' : ''}`}
+      >
         {STEPS.map(({ title, text }, i) => (
           <li key={title} className="flex gap-4 bg-panel p-5">
             <span className="veto-display w-5 shrink-0 text-2xl leading-none text-emerald">{i + 1}</span>

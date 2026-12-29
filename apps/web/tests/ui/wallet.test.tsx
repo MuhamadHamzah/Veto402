@@ -1,66 +1,92 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
-import type { AccountRule, AgentKeys, PaymentLimits } from '@veto402/sdk/smart-account';
+import type {
+  AccountRule,
+  AgentKeys,
+  NetworkName,
+  PaymentLimits,
+} from '@veto402/sdk/smart-account';
 import * as sdk from '@veto402/sdk/smart-account';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WalletApp } from '@/components/wallet/WalletApp';
 import { WalletStar } from '@/components/wallet/WalletStar';
 
-const { DEMO_MERCHANT, TESTNET_POLICY_ID, TESTNET_VERIFIER_ID, USDC_SAC, XLM_SAC } = sdk;
-const ED25519 = sdk.OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID;
+const { DEMO_MERCHANT, USDC_SAC, XLM_SAC } = sdk;
+const { mainnet } = sdk.NETWORKS;
 
 /** jsdom lacks this event, and React would then listen to an old name of it. */
 vi.hoisted(() => Object.assign(globalThis, { AnimationEvent: class extends Event {} }));
 
-/** What Stellar Testnet and the person's device would do. */
+/** What Stellar and the person's device would do. */
 const world = vi.hoisted(() => ({
   passkey: { register: vi.fn(), find: vi.fn() },
+  /** By the address of the wallet. Those on Mainnet have `@mainnet` behind it. */
   rules: new Map<string, unknown[]>(),
   usdc: '0',
   friendbot: vi.fn(),
   ledger: vi.fn(),
+  /** Real XLM at the account that pays the network fees. */
+  arrived: null as string | null,
+  exchange: vi.fn(),
+  transfer: vi.fn(),
+  at: (wallet: string, network = 'testnet') => (network === 'mainnet' ? `${wallet}@mainnet` : wallet),
 }));
 
 vi.mock('@veto402/sdk/passkey', () => {
-  const owner = (contractId: string) => ({
+  const owner = (contractId: string, network?: string): object => ({
     contractId,
+    network,
     salt: contractId,
     payer: { publicKey: () => 'GPAYER' },
     toJSON: () => ({ contractId }),
+    on: (other: string) => owner(contractId, other),
   });
   return {
     PasskeyOwner: {
-      register: async (name: string) => owner(await world.passkey.register(name)),
-      find: async () => owner(await world.passkey.find()),
-      fromJSON: (saved: { contractId: string }) => owner(saved.contractId),
+      register: async (name: string, network: string) =>
+        owner(await world.passkey.register(name), network),
+      find: async (network: string) => owner(await world.passkey.find(), network),
+      fromJSON: (saved: { contractId: string }, network: string) => owner(saved.contractId, network),
     },
   };
 });
 
 vi.mock('@veto402/sdk/smart-account', async (original) => {
   const real = await original<typeof sdk>();
-  type Owner = { contractId: string };
-  type NewRule = AgentKeys & { limits: PaymentLimits; asset: string; name: string };
-  const rulesOf = (wallet: string) => world.rules.get(wallet) as AccountRule[];
+  type Owner = { contractId: string; network?: NetworkName };
+  type NewRule = Parameters<typeof real.guardRule>[0] & { asset: string; name: string };
+  const rulesOf = (wallet: string, { network }: Owner) =>
+    world.rules.get(world.at(wallet, network)) as AccountRule[];
   const tx = { txHash: 'f'.repeat(64) };
   return {
     ...real,
-    readSmartAccount: async (contractId: string) =>
-      world.rules.has(contractId)
-        ? { contractId, version: '0.8', rules: [...rulesOf(contractId)] }
-        : null,
-    readTokenBalance: async (_: string, asset: string) =>
-      asset === real.USDC_SAC ? world.usdc : '100000000000',
+    readSmartAccount: async (contractId: string, network: NetworkName) => {
+      const rules = world.rules.get(world.at(contractId, network));
+      return rules ? { network, contractId, version: '0.8', rules: [...rules] } : null;
+    },
+    readTokenBalance: async (_: string, asset: string, network: NetworkName) =>
+      asset === real.NETWORKS[network].usdc ? world.usdc : network === 'mainnet' ? '0' : '100000000000',
     fundWithFriendbot: world.friendbot,
+    readSpendableXlm: async (_: string, network: NetworkName) =>
+      network === 'mainnet' ? world.arrived : null,
+    quoteUsdc: async (xlm: string) => String(BigInt(xlm) / 10n),
+    buyUsdc: async (...order: unknown[]) => {
+      world.usdc = await world.exchange(...order);
+      return { ...tx, usdc: world.usdc };
+    },
+    submitTransfer: async (...order: unknown[]) => {
+      await world.transfer(...order);
+      return tx;
+    },
     sendTestUsdc: async () => {
       world.usdc = '50000000';
       return tx;
     },
-    createSmartAccount: async ({ contractId }: Owner) => {
+    createSmartAccount: async ({ contractId, network }: Owner) => {
       await world.ledger();
-      world.rules.set(contractId, [
+      world.rules.set(world.at(contractId, network), [
         { id: 0, name: 'multisig', contract: null, signers: [], policies: [] },
       ]);
       return tx;
@@ -69,30 +95,32 @@ vi.mock('@veto402/sdk/smart-account', async (original) => {
       real.guardRule(rule);
       return rule;
     },
-    submitAddRule: async (_: Owner, wallet: string, rule: NewRule) => {
+    submitAddRule: async (owner: Owner, wallet: string, rule: NewRule) => {
       const agent = Buffer.from(StrKey.decodeEd25519PublicKey(rule.agentPublicKey));
-      rulesOf(wallet).push({
-        id: rulesOf(wallet).length,
+      const contracts = real.NETWORKS[rule.network ?? 'testnet'];
+      rulesOf(wallet, owner).push({
+        id: rulesOf(wallet, owner).length,
         name: rule.name,
         contract: rule.asset,
         signers: [
-          { address: ED25519, key: agent.toString('hex') },
-          { address: TESTNET_VERIFIER_ID, key: rule.guardPublicKey },
+          { address: contracts.ed25519VerifierId, key: agent.toString('hex') },
+          { address: contracts.guardVerifierId, key: rule.guardPublicKey },
         ],
-        policies: [TESTNET_POLICY_ID],
+        policies: [contracts.policyId],
         limits: { ...rule.limits, spentInWindow: '0' },
       });
       return tx;
     },
-    submitSetLimits: async (_: Owner, wallet: string, id: number, limits: PaymentLimits) => {
-      const rules = rulesOf(wallet).map((rule) =>
+    submitSetLimits: async (owner: Owner, wallet: string, id: number, limits: PaymentLimits) => {
+      const rules = rulesOf(wallet, owner).map((rule) =>
         rule.id === id ? { ...rule, limits: { ...limits, spentInWindow: '0' } } : rule
       );
-      world.rules.set(wallet, rules);
+      world.rules.set(world.at(wallet, owner.network), rules);
       return tx;
     },
-    submitRemoveRule: async (_: Owner, wallet: string, id: number) => {
-      world.rules.set(wallet, rulesOf(wallet).filter((rule) => rule.id !== id));
+    submitRemoveRule: async (owner: Owner, wallet: string, id: number) => {
+      const rules = rulesOf(wallet, owner).filter((rule) => rule.id !== id);
+      world.rules.set(world.at(wallet, owner.network), rules);
       return tx;
     },
   };
@@ -128,6 +156,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   world.rules.clear();
   world.usdc = '0';
+  world.arrived = null;
   world.friendbot.mockResolvedValue(undefined);
   world.ledger.mockResolvedValue(undefined);
   answers = { keys: demoKeys, prepare: { ready: true } };
@@ -430,6 +459,142 @@ describe('A link from an agent', () => {
   });
 });
 
+describe('Real money', () => {
+  const onMainnet = { network: 'mainnet' };
+  const rulesOnMainnet = () => world.rules.get(world.at(WALLET, 'mainnet')) as AccountRule[];
+
+  /** Makes the passkey, and then sends XLM to the account that the page shows. */
+  async function createWithMoney(xlm: string) {
+    world.passkey.register.mockResolvedValue(WALLET);
+    await waitFor(() => expect(button('Create wallet with passkey').disabled).toBe(false));
+    fireEvent.click(button('Create wallet with passkey'));
+    expect((await screen.findByTestId('wallet-deposit')).textContent).toBe('GPAYER');
+    world.arrived = xlm;
+    fireEvent.focus(window);
+  }
+
+  it('is waited for, and then the wallet makes itself', async () => {
+    openPage(onMainnet);
+    expect(screen.getByText(/This is real money/)).toBeTruthy();
+    await createWithMoney('5000000');
+    expect(await screen.findByText(/0.5 XLM arrived. .* needs at least 1 more/)).toBeTruthy();
+    expect(rulesOnMainnet()).toBeUndefined();
+    cleanup();
+
+    // The person comes back later, and the rest of the money has arrived.
+    world.arrived = '90000000';
+    openPage(onMainnet);
+    expect((await screen.findByTestId('wallet-balance')).textContent).toBe('0 USDC');
+    expect(world.passkey.register).toHaveBeenCalledOnce();
+    expect(rulesOnMainnet()).toHaveLength(1);
+  });
+
+  it('can also be waited for on another device', async () => {
+    openPage(onMainnet);
+    await createWithMoney('0');
+    // Only a wallet on the ledger tells the public key of a passkey, and one on Testnet is free.
+    await waitFor(() => expect(world.friendbot.mock.calls.flat()).toEqual(['GPAYER', WALLET]));
+    expect(world.rules.has(WALLET)).toBe(true);
+    expect(rulesOnMainnet()).toBeUndefined();
+    cleanup();
+
+    localStorage.clear();
+    world.arrived = '90000000';
+    world.passkey.find.mockResolvedValue(WALLET);
+    openPage(onMainnet);
+    await waitFor(() => expect(button(/open it with my passkey/).disabled).toBe(false));
+    fireEvent.click(button(/open it with my passkey/));
+    expect((await screen.findByTestId('wallet-balance')).textContent).toBe('0 USDC');
+    expect(rulesOnMainnet()).toHaveLength(1);
+  });
+
+  it('goes into the wallet as USDC, at the price that the page showed', async () => {
+    openPage(onMainnet);
+    await createWithMoney('90000000');
+    const sum = (await screen.findByLabelText('XLM to add')) as HTMLInputElement;
+    expect(sum.value).toBe('7'); // 2 XLM stay for network fees.
+    await screen.findByRole('button', { name: 'Add as USDC, about 0.7 USDC' });
+
+    fireEvent.change(sum, { target: { value: '8' } });
+    fireEvent.click(button(/^Add as USDC/));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/at most 7 XLM/);
+    expect(world.exchange).not.toHaveBeenCalled();
+
+    world.exchange.mockResolvedValue('5010000');
+    fireEvent.change(sum, { target: { value: '5' } });
+    fireEvent.click(button(/^Add as USDC/));
+    expect(await screen.findAllByText('Added 0.501 USDC.')).toBeTruthy();
+    const order = { xlm: '50000000', minUsdc: '4950000' };
+    expect(world.exchange).toHaveBeenCalledWith(expect.anything(), WALLET, order, 'mainnet');
+    expect(screen.getByTestId('wallet-balance').textContent).toBe('0.501 USDC');
+
+    fireEvent.click(button('Add as XLM'));
+    await waitFor(() => expect(world.transfer).toHaveBeenCalledOnce());
+    const transfer = { payTo: WALLET, asset: mainnet.xlm, amount: '70000000' };
+    expect(world.transfer).toHaveBeenCalledWith(expect.anything(), transfer, 'mainnet');
+  });
+
+  it('has a wallet of its own, for the same passkey', async () => {
+    openPage();
+    await createWallet();
+    expect(button(/^Testnet/).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button(/^Mainnet/));
+    await screen.findByTestId('wallet-deposit');
+    expect(window.location.search).toBe('?network=mainnet');
+    expect(screen.queryByText('Created the wallet.')).toBeNull();
+    cleanup();
+
+    // The page remembers the choice, but links from agents on Testnet do not name their network.
+    openPage();
+    await screen.findByTestId('wallet-deposit');
+    cleanup();
+    openPage({ wallet: WALLET });
+    await screen.findByText('10,000 XLM');
+    expect(world.passkey.register).toHaveBeenCalledOnce();
+  });
+
+  it('is only for agents of the person, not for our demo agent', async () => {
+    const asked = vi.spyOn(globalThis, 'fetch');
+    openPage(onMainnet);
+    await createWithMoney('90000000');
+    expect(await screen.findByText('Connect your own agent')).toBeTruthy();
+    const config = screen.getByText(/VETO402_ACCOUNT/).textContent;
+    expect(config).toContain('"VETO402_NETWORK": "mainnet"');
+    expect(screen.getByText(/stellar\.org/).textContent).toContain('0.01 USDC');
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('can be spent by an agent that the person allows, with the contracts of Mainnet', async () => {
+    const keys = newKeys();
+    const merchant = Keypair.random().publicKey();
+    openPage({
+      ...onMainnet,
+      wallet: WALLET,
+      agent: keys.agentPublicKey,
+      guard: keys.guardPublicKey,
+      merchant,
+      asset: mainnet.usdc,
+      amount: '100000',
+      site: 'stellar.org',
+    });
+    await createWithMoney('90000000');
+    const request = within(await screen.findByTestId('wallet-request'));
+    expect(request.getByText('0.01 USDC')).toBeTruthy();
+    expect(request.getByText(/Add some under/)).toBeTruthy();
+    expect(request.queryByRole('button', { name: /test USDC/ })).toBeNull();
+    fireEvent.click(request.getByRole('button', { name: 'Allow with passkey' }));
+    expect(await request.findByText(/You allow this/)).toBeTruthy();
+    expect(rulesOnMainnet()[1]).toMatchObject({
+      contract: mainnet.usdc,
+      policies: [mainnet.policyId],
+      limits: { merchants: [merchant], perTxCap: '100000', dailyCap: '1000000' },
+    });
+    fireEvent.click(request.getByRole('button', { name: 'OK' }));
+    expect(window.location.search).toBe('?network=mainnet');
+    expect(world.rules.get(WALLET)).toHaveLength(1); // On Testnet, only the owner's own rule.
+  });
+});
+
 it('warns about a rule that lets an agent pay without the AI guard', async () => {
   openPage();
   await createWallet();
@@ -444,7 +609,8 @@ it('warns about a rule that lets an agent pay without the AI guard', async () =>
   const [rule] = world.rules.get(WALLET)!.slice(1) as AccountRule[];
   rule!.signers.pop();
   fireEvent.focus(window);
-  const agent = within(await screen.findByTestId('wallet-agent'));
-  expect(agent.getByText(/does not need the Veto402 guard/)).toBeTruthy();
+  // The page may have read the rule just before it lost its second signer. It reads it again.
+  const warning = await screen.findByText(/does not need the Veto402 guard/);
+  const agent = within(warning.closest('[data-testid="wallet-agent"]') as HTMLElement);
   expect(agent.queryByText(/May pay/)).toBeNull();
 });

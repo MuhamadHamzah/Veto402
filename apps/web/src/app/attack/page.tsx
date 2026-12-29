@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { AttackPage } from '@/components/AttackPage';
 
-const title = 'One attack, two wallets · Veto402';
+const title = 'Trick this AI agent · Veto402';
 const description =
-  'Trick an AI agent into stealing from two real wallets on Stellar Testnet. Only the one without Veto402 loses its money.';
+  'Talk an AI agent out of the money in a real wallet on Stellar. If you fool it and its guard, the contract still refuses.';
 
 export const metadata: Metadata = {
   title,

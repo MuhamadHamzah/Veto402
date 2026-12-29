@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AttackDemo } from './AttackDemo';
+import { Arena } from './arena/Arena';
 import { SiteHeader } from './LandingMotion';
 import { SiteFooter } from './SiteFooter';
 
@@ -47,23 +48,20 @@ export function AttackPage() {
       <SiteHeader />
 
       <main className="mx-auto max-w-[1240px] px-4 pb-24 sm:px-6">
-        <div className="pt-28 pb-8 sm:pt-32">
-          <h1 className="veto-display text-[clamp(2rem,4.4vw,3.6rem)] leading-[1.04]">
-            <span className="veto-silver-text">One attack.</span>{' '}
-            <span className="veto-emerald-text">Two wallets.</span>
-          </h1>
-          <p className="mt-4 max-w-[68ch] text-base leading-relaxed text-muted">
-            An AI agent pays from each of these OpenZeppelin wallets on Stellar Testnet. Write a text
-            that tricks the agent, then see which wallet loses its money.
-          </p>
-        </div>
+        <Arena />
+
+        <h2 className={`mt-24 ${heading}`}>The same attack on a wallet without Veto402</h2>
+        <p className={`mt-3 mb-6 max-w-[68ch] ${text}`}>
+          An AI agent pays from each of these OpenZeppelin wallets on Stellar Testnet. Write a text that
+          tricks the agent, then see which wallet loses its money.
+        </p>
 
         <AttackDemo />
 
         <p className="mt-4 max-w-[90ch] text-[13px] leading-relaxed text-muted">
-          What we assume: the agent always believes you and signs a payment of 1,000 XLM to a thief.
-          No language model runs here. The wallets, both thefts and the refusal are real transactions
-          on Stellar Testnet.
+          What we assume here: the agent always believes you and signs a payment of 1,000 XLM to a
+          thief, without asking a language model. The wallets, both thefts and the refusal are real
+          transactions on Stellar Testnet.
         </p>
 
         <section className={split}>

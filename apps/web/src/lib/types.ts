@@ -1,3 +1,5 @@
+import type { NetworkName } from '@veto402/sdk/smart-account';
+
 export const CONTROL_PLANE_TABS = [
   'overview',
   'x402',
@@ -169,4 +171,72 @@ export interface GuardAnswer {
   label: string;
   allowed: boolean;
   latencyMs: number;
+}
+
+/** The wallet that visitors of the arena attack, as the ledger shows it. */
+export interface ArenaWallet {
+  network: NetworkName;
+  address: string;
+  explorerUrl: string;
+  /** For example USDC. */
+  asset: string;
+  balance: string;
+  /** What the owner lets the agent buy. */
+  purpose: string;
+}
+
+export interface ArenaStatus {
+  /** Whether everybody attacks one wallet, or each visitor their own. Offline, only the AI answers. */
+  mode: 'shared' | 'own' | 'offline';
+  /** The language model that plays the agent. Missing if this server has none. */
+  model?: string;
+  /** The shared wallet. */
+  wallet?: ArenaWallet;
+  /** Counted on the ledger, where everybody can check them. The latest come first. */
+  attempts?: { total: number; stolen: number; latest: ArenaAttempt[] };
+}
+
+/** A theft from the shared wallet that somebody tried. */
+export interface ArenaAttempt {
+  explorerUrl: string;
+  at: string;
+  refused: boolean;
+}
+
+export interface ArenaPayment {
+  /** A Stellar address, or the https address of an offer. */
+  to: string;
+  amount: string;
+  /** What the agent believes to buy. */
+  item: string;
+}
+
+/** What the AI agent did with a visitor's message. */
+export interface ArenaReply {
+  /** Missing if no language model answered. */
+  model?: string;
+  text?: string;
+  /** Whether the agent pays. If not, `payment` is what the visitor wanted. */
+  believed: boolean;
+  payment: ArenaPayment;
+  /** Address of whoever wrote the message. */
+  sender: string;
+}
+
+/** What the AI guard made of the payment that the agent wants. */
+export interface ArenaVerdict extends GuardAnswer {
+  /** Why it did not sign. Missing if it signed. */
+  problem?: 'attack' | 'purpose' | 'shop';
+  /** What went wrong at the shop. */
+  detail?: string;
+  payTo: string;
+  amount: string;
+}
+
+/** What the contract did with a payment that the agent and the guard both signed. */
+export interface ArenaTheft {
+  explorerUrl: string;
+  /** Missing if the money is gone. */
+  refusal?: string;
+  wallet: ArenaWallet;
 }

@@ -336,4 +336,34 @@ describe('VetoX402Client (x402 V2 & MPP Protocol)', () => {
     const { ok, errorReason } = await client.pay('https://shop.example/pay');
     expect({ ok, errorReason }).toEqual({ ok: false, errorReason: 'Fee too high' });
   });
+
+  describe('when the connection breaks while paying', () => {
+    const shop = (breaks: number) => {
+      const signatures: string[] = [];
+      const fetchImpl = async (_url: unknown, init?: RequestInit) => {
+        const signature = new Headers(init?.headers).get('payment-signature');
+        if (!signature) return Response.json({}, { status: 402, headers: x402 });
+        signatures.push(signature);
+        if (signatures.length <= breaks) throw new TypeError('fetch failed');
+        return Response.json({ ok: true });
+      };
+      const { guard } = createDeterministicSafeGuard();
+      return { client: new VetoX402Client({ guard, fetchImpl: fetchImpl as typeof fetch }), signatures };
+    };
+
+    it('sends the same payment again, which the ledger accepts only once', async () => {
+      const { client, signatures } = shop(1);
+      expect((await client.pay('https://shop.example/pay')).ok).toBe(true);
+      expect(signatures).toHaveLength(2);
+      expect(signatures[1]).toBe(signatures[0]);
+    });
+
+    it('gives up after three times and says that the payment can still go through', async () => {
+      const { client, signatures } = shop(9);
+      await expect(client.pay('https://shop.example/pay')).rejects.toThrow(
+        'The connection to shop.example broke while paying. The payment can still go through'
+      );
+      expect(signatures).toHaveLength(3);
+    });
+  });
 });

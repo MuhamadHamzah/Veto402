@@ -1,0 +1,72 @@
+By default, the machine of your agent has two keys: that of the agent and that of the guard. Whoever takes over this machine can sign with both and skip the checks. Your shops and limits still hold, but your sentence does not.
+
+If the guard runs on another machine, its key is not there to take.
+
+<Steps>
+<Step title="Start the guard">
+On the other machine, which needs Node.js as well:
+
+```bash
+npx veto402-mcp guard --host 0.0.0.0
+```
+
+It prints two settings. They are not secret.
+
+```text
+"VETO402_GUARD_URL": "http://192.168.1.20:4402",
+"VETO402_GUARD_KEY": "01..."
+```
+</Step>
+<Step title="Tell the agent">
+Add both settings to the configuration of `veto402-mcp` on the machine of the agent, next to `VETO402_ACCOUNT`, and restart your client.
+</Step>
+<Step title="Approve the new guard">
+Ask the agent to pay. With a wallet from our page, it answers with a link where you allow the agent with this guard. In any other wallet, [add the rule](/guides/existing-wallet) with the key of this guard, and remove the old one.
+</Step>
+</Steps>
+
+## What it does
+
+- It asks the shop itself what it sells and what it charges, over HTTPS. If the agent lies about the purchase, the guard still judges the real one.
+- It reads your sentence from the ledger.
+- It computes the hash of the payment itself. It never signs a hash that somebody sends.
+- When it signs for a shop for the first time, it notes which site belongs to the payment address of the shop. It then refuses other sites that name this address.
+- It prints every decision, signed or refused.
+- If you stop it, every payment stops.
+
+This is what it prints when an agent lies about a purchase:
+
+```text
+REFUSED OFF_PURPOSE 0.01 USDC on testnet to GCHEI4PQ… from CAX4RCJ4… for "Access to protected content" at stellar.org which the agent called "Weather data for Jakarta"
+```
+
+## What remains possible
+
+Somebody who controls the machine of the agent still has three ways around your sentence. Your limits hold in all of them.
+
+- The first time that the guard sees a payment address, it believes the site that the agent names.
+- An x402 payment does not say what it is for. At a shop that you approved, they can take another item with the same price.
+- If you allow all shops, they can open one that lies.
+
+## Your own shops
+
+The guard asks only shops on the public internet, so that nobody can reach into your network through it. If you also buy in that network or without HTTPS, start it with `--private-shops`.
+
+The sites are in `guard-shops.json`, in the folder `~/.veto402` of the guard. If a shop moves or has several sites, change the file and restart the guard.
+
+## The connection
+
+It is plain HTTP. Use a private network, a VPN or a proxy with HTTPS. `--port` changes the port, and without `--host` the guard only accepts requests from its own machine.
+
+In TypeScript, pass the guard to the account, or run it inside your own program:
+
+```ts
+import { createGuardService, openAgentAccount } from '@veto402/sdk';
+
+// The machine of the agent
+const guard = { url: 'https://guard.example', publicKey: '01...' };
+openAgentAccount({ contractId, seed, guard });
+
+// The other machine
+createGuardService({ signer, onDecision: console.log }).listen(4402);
+```

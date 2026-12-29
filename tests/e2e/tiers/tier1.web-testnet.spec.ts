@@ -603,15 +603,16 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     expect(proofs.vaultId).toBeTruthy();
   });
 
-  test('[T1-F15-02] @live-testnet RPC getLedgerEntries confirms deployed contracts exist on Stellar Testnet @tier1', async () => {
+  test('[T1-F15-02] @live-testnet RPC getLedgerEntries confirms every deployed contract on the network that README.md names @tier1', async () => {
     const env = getEnvConfig();
     liveTestnetGuard(env);
 
     const readmeText = readFileSync(requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot), 'utf8');
-    const proofs = parseReadmeProofs(readmeText);
-    expect(proofs.contractIds.length).toBeGreaterThanOrEqual(3);
+    const links = readmeText.matchAll(/\/explorer\/(testnet|public)\/contract\/(C[A-Z2-7]{55})/g);
+    const networks = new Map([...links].map(([, network, cid]) => [cid!, network]));
+    expect([...networks.values()].sort()).toEqual([...Array(3).fill('public'), ...Array(4).fill('testnet')]);
 
-    for (const cid of [proofs.verifierId!, proofs.factoryId!, proofs.vaultId!]) {
+    for (const [cid, network] of networks) {
       const contractLedgerKey = xdr.LedgerKey.contractData(
         new xdr.LedgerKeyContractData({
           contract: Address.fromString(cid).toScAddress(),
@@ -621,11 +622,11 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
       ).toXDR('base64');
 
       const data = await rpcCall<{ entries?: Array<{ xdr?: string }> }>(
-        env.testnetRpc,
+        network === 'public' ? 'https://mainnet.sorobanrpc.com' : env.testnetRpc,
         'getLedgerEntries',
         { keys: [contractLedgerKey] }
       );
-      expect(data.entries?.length ?? 0).toBeGreaterThan(0);
+      expect(data.entries, `${cid} on ${network}`).toHaveLength(1);
     }
   });
 

@@ -1,0 +1,25 @@
+A large enough quantum computer could compute a private key from most of today's public keys. Nobody has one yet, but keys that hold money should last. Stellar can check [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) signatures since Protocol 30, a standard that is made to survive that.
+
+## Which signature is which
+
+| Key | Kind | Survives a quantum computer |
+|---|---|---|
+| The guard | ML-DSA-44 | Yes |
+| The agent | Ed25519 | No |
+| The owner of a wallet | Passkey, P-256 | No |
+| The owner of a vault | ML-DSA-65 or -87 | Yes |
+| Who pays the network fee | Ed25519 | No |
+
+Every payment of an agent needs the guard, so somebody who could forge the key of the agent could still not pay. In a vault, the owner is protected as well: every way to take money out needs a post-quantum signature.
+
+What is not protected yet: in an OpenZeppelin wallet, the owner signs with a passkey, so whoever could forge that could do everything. And the network itself still signs transactions with Ed25519, which Stellar plans to change.
+
+## Large keys in a small wallet
+
+A public key of ML-DSA-44 has 1,312 bytes and its signature 2,420. An OpenZeppelin wallet stores keys of up to 256 bytes. So the wallet stores only 33 bytes: one for the algorithm and the SHA-256 of the key. The full key comes with each signature, and the contract `veto-mldsa-verifier` checks that it has the stored hash before it checks the signature.
+
+## One signature, one purpose
+
+Every post-quantum signature names what it is for. A signature that allows a payment starts from `veto402:risk-ok:v1`, one that changes a vault from `veto402:policy-update:v1`, and the kill switch from `veto402:killswitch:v1`. A signature for one can never be used for another.
+
+Veto402 follows the [post-quantum guide](https://github.com/stellar/stellar-dev-skill/tree/main/skills/stellar-post-quantum) of the Stellar Development Foundation.

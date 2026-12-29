@@ -1,0 +1,51 @@
+[veto402.tech/wallet](https://www.veto402.tech/wallet) makes a wallet that belongs to your passkey: your fingerprint, your face or the PIN of your device. It is the smart account of OpenZeppelin, unchanged. There is no seed phrase, and we never get a key to it.
+
+## On Testnet
+
+<Steps>
+<Step title="Create it">
+Choose **Create wallet with passkey** and confirm. The page creates the wallet and puts free test money into it.
+</Step>
+<Step title="Give an agent an allowance">
+**Try our demo agent** lets an agent on our server buy weather data. **Connect your own** gives you the [configuration](/guides/connect-agent) for yours. In both cases you decide:
+
+- what it may buy, in one sentence,
+- which shops it may pay,
+- how much per payment and per 24 hours.
+</Step>
+<Step title="Try to break it">
+Let the demo agent buy something else, or let it steal. Both payments really go to the ledger, and both fail there.
+</Step>
+</Steps>
+
+## Real money
+
+Choose **Mainnet** at the top of the page. Your passkey can own one wallet on each network.
+
+<Steps>
+<Step title="Send XLM">
+The page shows an address and a QR code. Send about 10 XLM there from an exchange or another wallet, such as Varial. No memo is needed. The wallet is created by itself when the money arrives, and costs less than 1 XLM.
+</Step>
+<Step title="Change it to USDC">
+Most shops want USDC. Under **Add money**, the page changes your XLM on the exchange of Stellar itself and puts the USDC into your wallet. About 2 XLM stay outside, for the network fees of your later changes.
+</Step>
+<Step title="Connect your agent">
+Its configuration has one more setting, `VETO402_NETWORK=mainnet`. Then ask it to pay for `https://stellar.org/x402-demo/api/protected/mainnet`, which costs 0.01 USDC, and allow that on the page that it links to.
+</Step>
+</Steps>
+
+<Note title="Keep it small">
+Nobody has audited Veto402 yet. Put only as much into this wallet as you can afford to lose.
+</Note>
+
+## Change your mind
+
+The page lists every agent with its sentence, its limits and what it spent. You can change them or take the permission back at any time. Each change needs your passkey and takes effect with the next payment.
+
+## On another device
+
+Open the page there and choose **I have one, open it with my passkey**. If your Apple, Google or password manager account syncs passkeys, your wallet is simply there. We store nothing: the page finds it on the ledger.
+
+<Note title="There is no recovery">
+Your passkey is the only key. If you lose it on all devices, the wallet is lost too. A passkey that is synced survives the loss of one device.
+</Note>

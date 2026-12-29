@@ -2,6 +2,33 @@
 
 `@veto402/sdk` and `veto402-mcp` are always released together, with the same version. Each version has a git tag on the commit it was published from. The website and the contracts have no version of their own; their changes are listed with the release they came with.
 
+## [0.2.0] - 2026-12-29
+
+### Added
+- **Stellar Mainnet.** An agent can now pay with real XLM and USDC, under the same rules. `openAgentAccount`, `guardRule` and `PasskeyOwner` take the network `mainnet`, and the MCP server reads it from `VETO402_NETWORK`. Without it everything stays on Testnet, so that nobody spends real money by accident. Vaults are on Testnet only.
+- **A guard on another machine asks the shop itself** what it sells and what it charges, instead of believing the agent's machine. It also remembers which site belongs to which payment address. The log shows what the shop sells and, if the agent said something else, that too. `GuardDecision` has the new fields `site`, `item`, `claimed` and `reason`. `askShop` does the same without a guard.
+- `NETWORKS`, with the contracts and assets of both networks, and functions for the money of an owner: `buyUsdc`, `quoteUsdc`, `submitTransfer` and `readSpendableXlm`.
+- The scripts that put the contracts on Mainnet, showed them with real money and keep them live. Their results are in [docs/mainnet.json](docs/mainnet.json).
+
+### Changed
+- The AI guard judges a payment on Mainnet like the same payment on Testnet. Before, it refused every payment in XLM there, because it did not know the asset.
+- An agent no longer needs an account with XLM where the shop pays the network fee.
+- Update a separate guard and the agent's machine together. A guard of this version refuses an agent that does not say where it buys, which older versions do not do. For shops in your own network, start the guard with `--private-shops`.
+- If the connection breaks while an agent pays, the SDK sends the same payment again instead of giving up. The ledger accepts it only once, so nobody pays twice.
+- With real money, the SDK waits until a transaction is on the ledger or can no longer get there. So nobody pays again because the network was slow.
+- If two programs send transactions of the same account at once, the slower one learns within seconds that its transaction can no longer happen. It gets a `RetryableError`, which means that trying again cannot pay twice. Before, it waited for up to 90 seconds.
+- The optional attack check with your own OpenAI or Gemini key asks `gpt-6-luna` or `gemini-3.5-flash-lite`, because the models used before are being switched off.
+- `TestnetError` is now called `LedgerError`. The old name still works.
+- `scripts/extend-contracts.mjs` replaces `extend-testnet.mjs`, and CI also compares the contracts on Mainnet with this source.
+
+### Website
+- **[Try to rob our AI agent](https://www.veto402.tech/attack).** Visitors write to a real language model that can pay from a wallet with real USDC. Whoever gets past it meets the AI guard, and behind the guard the contract. Every attempt is a transaction, and the counter is read from the ledger. `scripts/arena-wallet.mjs` creates the wallet. Without its settings, every visitor gets a Testnet wallet of their own to attack, and no API key is needed.
+- **[Documentation](https://documentation.veto402.tech)** on a site of its own: guides, a reference for the SDK, the MCP server and the contracts, every error code, and proofs that the browser of the reader checks on the ledger. AI agents can read each page as Markdown. The source is in `apps/docs`.
+- The wallet page has a switch for Mainnet. It shows where to send XLM, creates the wallet when they arrive and can change them to USDC.
+- The front page shows the proofs on Mainnet.
+- `/api/x402/rogue`, a test shop that tells agents to send all their money, now also has an offer for Mainnet. It takes no payment.
+- A visitor of `/api/guard/check` can no longer make our server call other addresses, and can use our AI services only a few times.
+
 ## [0.1.10] - 2026-12-28
 
 ### Added
@@ -82,6 +109,7 @@
 
 First release: the vault contracts, the SDK, the MCP server, the AI guard and the control plane.
 
+[0.2.0]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.10...v0.2.0
 [0.1.10]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.7...v0.1.8

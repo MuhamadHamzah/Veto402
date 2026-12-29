@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { hash, xdr } from '@stellar/stellar-sdk';
+import { StrKey, hash, xdr } from '@stellar/stellar-sdk';
 import { TESTNET_POLICY_ID, addr, dataKey } from '../../src/ledger.js';
+import { NETWORKS } from '../../src/network.js';
 
 /**
  * A Testnet account of OpenZeppelin's code, as the ledger returned it. Rule 0 is the owner's. For
@@ -49,6 +50,20 @@ export function withEmptyPurpose() {
   const entry = Buffer.from(recorded.entries[name]!, 'base64').toString('latin1');
   const empty = entry.replace('\0\0\0\x18Weather data for Jakarta', '\0\0\0\0');
   return { ...recorded.entries, [name]: Buffer.from(empty, 'latin1').toString('base64') };
+}
+
+/** The same entries, as if the account had been made on Mainnet: with the contracts that are there. */
+export function onMainnet(entries: Record<string, string>) {
+  const { testnet, mainnet } = NETWORKS;
+  const hex = (address: string) => Buffer.from(StrKey.decodeContract(address)).toString('hex');
+  const swap = (base64: string) => {
+    let bytes = Buffer.from(base64, 'base64').toString('hex');
+    for (const name of ['policyId', 'guardVerifierId', 'ed25519VerifierId', 'xlm'] as const) {
+      bytes = bytes.replaceAll(hex(testnet[name]), hex(mainnet[name]));
+    }
+    return Buffer.from(bytes, 'hex').toString('base64');
+  };
+  return Object.fromEntries(Object.entries(entries).map(([key, entry]) => [swap(key), swap(entry)]));
 }
 
 const accountCode = readFileSync(

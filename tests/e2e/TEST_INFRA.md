@@ -28,9 +28,9 @@ The Veto402 E2E suite (`tests/e2e/`) is an **opaque-box, requirement-driven veri
 | `tests/e2e/tiers/tier2.web-testnet.spec.ts` | Tier 2 (`@tier2`) | **27** | `T2-F12` (5), `T2-F13` (7), `T2-F15` (5), `T2-F17` (10) |
 | **Tier 2 Subtotal** | `@tier2` | **84** | **All 14 features >= 5 Tier 2 tests each** |
 | `tests/e2e/tiers/tier3.pairwise.spec.ts` | Tier 3 (`@tier3`) | **18** | `T3-P01` .. `T3-P18` (2-way pairwise combinations) |
-| `tests/e2e/tiers/tier4.scenarios.spec.ts` | Tier 4 (`@tier4`) | **12** | `T4-S1` .. `T4-S12` (realistic end-to-end scenarios) |
-| **Total Playwright Specs** | `@tier1`–`@tier4` | **200** | Across 8 `.spec.ts` files |
-| **Grand Total E2E Suite** | **Smoke + T1–T4** | **206** | **6 Vitest + 200 Playwright** |
+| `tests/e2e/tiers/tier4.scenarios.spec.ts` | Tier 4 (`@tier4`) | **13** | `T4-S1` .. `T4-S13` (realistic end-to-end scenarios) |
+| **Total Playwright Specs** | `@tier1`–`@tier4` | **201** | Across 8 `.spec.ts` files |
+| **Grand Total E2E Suite** | **Smoke + T1–T4** | **207** | **6 Vitest + 201 Playwright** |
 
 ---
 
@@ -169,7 +169,7 @@ To ensure seamless alignment when M3 (`packages/sdk`) and M4 (`apps/web`) are bu
 
 ---
 
-## 8. Real-World Application Scenarios (Tier 4 `T4-S1`–`T4-S12`)
+## 8. Real-World Application Scenarios (Tier 4 `T4-S1`–`T4-S13`)
 
 | ID | Scenario Title | Key Flow Verified |
 |---|---|---|
@@ -185,12 +185,13 @@ To ensure seamless alignment when M3 (`packages/sdk`) and M4 (`apps/web`) are bu
 | `T4-S10` | An Agent Pays from an Existing OpenZeppelin Wallet | MCP server with `VETO402_ACCOUNT`: refused without a rule, refused over the limit (`#4106`), paid after `set_limits`, and the policy tool shows the rule with what was spent |
 | `T4-S11` | A Passkey Wallet Gives an Agent an Allowance and Takes It Back | `/wallet` with a virtual fingerprint reader -> the agent's `ownerUrl` -> approval -> payment -> a second device with the same passkey removes the agent -> refused |
 | `T4-S12` | The Demo Agent Buys from a Passkey Wallet, but Cannot Steal from It | `/wallet`: purchase, theft refused with `#4105` on the ledger, and a lower limit refused with `#4106` |
+| `T4-S13` | A Visitor Gets Past Both AIs in the Arena | `/attack`: without a language model the agent counts as fooled, the guard finds the attack and does not sign, and the contract refuses the theft that both signed anyway (`#4105` on the ledger) |
 
 ---
 
 ## 9. Milestone Execution Gate Matrix
 
-- **Pre-M1–M5 (E2E Track Readiness)**: `pnpm --dir tests/e2e typecheck`, `pnpm --dir tests/e2e test:smoke` (6/6), and `node tests/e2e/run-e2e.mjs --list --json` (200 Playwright specs) MUST pass.
+- **Pre-M1–M5 (E2E Track Readiness)**: `pnpm --dir tests/e2e typecheck`, `pnpm --dir tests/e2e test:smoke` (6/6), and `node tests/e2e/run-e2e.mjs --list --json` (201 Playwright specs) MUST pass.
 - **M6 Phase 1 (Full E2E Execution)**:
   - Requires M1 (`contracts/` Wasm + WSL `cargo test`), M2 (`ml/artifacts/vetoguard_int8.onnx` + `parity_vectors.json`), M3 (`packages/sdk`, `packages/mcp`), M4 (`apps/web`, `scripts/start-local.mjs`), and M5 (`README.md`, `CONTRIBUTING.md`, Testnet proofs).
   - Run sequentially: Tier 1 -> Tier 2 -> Tier 3 -> Tier 4 (`--start-server --live-testnet`).

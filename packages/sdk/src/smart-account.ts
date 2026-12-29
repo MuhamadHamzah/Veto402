@@ -4,23 +4,21 @@
  * account checks on-chain. Must stay free of Node-only imports, because owners sign in browsers.
  */
 import {
+  Account,
   Address,
   Operation,
   StrKey,
   scvSortedMap,
   xdr,
   type Keypair,
+  type Transaction,
 } from '@stellar/stellar-sdk';
 import { DOMAIN_CONTEXTS, STELLAR_IDENTIFIERS } from './constants.js';
 import {
+  ACCOUNT_WASM_HASH,
   DEMO_MERCHANT,
-  OPENZEPPELIN_TESTNET,
-  TESTNET_POLICY_ID,
-  TESTNET_VERIFIER_ID,
-  TestnetError,
-  XLM_SAC,
+  LedgerError,
   addr,
-  assetName,
   dataKey,
   expiringEntries,
   extendLifetime,
@@ -29,6 +27,7 @@ import {
   fundWithFriendbot,
   i128,
   readInstance,
+  readSpendableXlm,
   readValues,
   server,
   simulateAndSign,
@@ -40,6 +39,7 @@ import {
   toHex,
   type SubmittedTx,
 } from './ledger.js';
+import { NETWORKS, assetName, type NetworkName } from './network.js';
 import {
   AUTH_TTL_LEDGERS,
   agentKey,
@@ -65,18 +65,25 @@ import type { AuthSignerEntry } from './policy.js';
 
 export {
   DEMO_MERCHANT,
+  LedgerError,
   OPENZEPPELIN_TESTNET,
+  RetryableError,
   TESTNET_POLICY_ID,
   TESTNET_VERIFIER_ID,
   TestnetError,
   USDC_SAC,
   XLM_SAC,
+  buyUsdc,
   explorerTxUrl,
   fundWithFriendbot,
+  quoteUsdc,
+  readSpendableXlm,
   readTokenBalance,
   sendTestUsdc,
+  submitTransfer,
   type SubmittedTx,
 } from './ledger.js';
+export { NETWORKS, networkById, type NetworkName, type StellarNetwork } from './network.js';
 
 /** An OpenZeppelin account creates this rule for its owner. It allows everything. */
 export const OWNER_RULE = 0;
@@ -85,6 +92,8 @@ const MAX_RULES = 200;
 const MAX_RULE_NAME_BYTES = 20;
 /** Longer than the 30 days that the account itself asks for, so that it has nothing to extend. */
 const LIFETIME_DAYS = 60;
+/** XLM that an account needs for network fees, in stroops. */
+const MIN_FEE_BALANCE = 1_000_000n;
 
 /** Longest sentence that says what an agent may buy. */
 export const MAX_PURPOSE_CHARS = 200;
@@ -131,6 +140,7 @@ export interface AccountRule {
 }
 
 export interface SmartAccountSnapshot {
+  network: NetworkName;
   contractId: string;
   version: AccountVersion;
   /** Rules that have not expired. */
@@ -147,15 +157,21 @@ const struct = (fields: Record<string, xdr.ScVal>) =>
 
 const accountKey = (account: string, name: string, id: number) =>
   dataKey(account, xdr.ScVal.scvVec([symbol(name), u32(id)]));
-const policyKey = (account: string, ruleId: number) =>
-  dataKey(TESTNET_POLICY_ID, xdr.ScVal.scvVec([symbol('Rule'), addr(account), u32(ruleId)]));
+const policyKey = (account: string, ruleId: number, network: NetworkName) =>
+  dataKey(
+    NETWORKS[network].policyId,
+    xdr.ScVal.scvVec([symbol('Rule'), addr(account), u32(ruleId)])
+  );
 
 const versions = new Map<string, AccountVersion>();
 
 /** Version 0.8 signs something else than 0.7. It also added this rule type to the contract. */
-async function readVersion(executable: xdr.ContractExecutable): Promise<AccountVersion> {
+async function readVersion(
+  executable: xdr.ContractExecutable,
+  network: NetworkName
+): Promise<AccountVersion> {
   if (executable.type !== 'contractExecutableWasm') {
-    throw new TestnetError('The code of this account cannot be read');
+    throw new LedgerError('The code of this account cannot be read');
   }
   const hash = toHex(executable.wasmHash.toXDR());
   let version = versions.get(hash);
@@ -163,9 +179,9 @@ async function readVersion(executable: xdr.ContractExecutable): Promise<AccountV
     const key = xdr.LedgerKey.contractCode(
       new xdr.LedgerKeyContractCode({ hash: executable.wasmHash })
     );
-    const code = (await server().getLedgerEntries(key)).entries[0]?.val;
+    const code = (await server(network).getLedgerEntries(key)).entries[0]?.val;
     if (code?.type !== 'contractCode') {
-      throw new TestnetError('The code of this account cannot be read');
+      throw new LedgerError('The code of this account cannot be read');
     }
     const text = new TextDecoder('latin1').decode(code.contractCode.code);
     const isNew = text.includes('CreateContractExternalRef');
@@ -176,20 +192,26 @@ async function readVersion(executable: xdr.ContractExecutable): Promise<AccountV
 }
 
 /** Reads the rules of an OpenZeppelin smart account. Returns null if there is no contract. */
-export async function readSmartAccount(contractId: string): Promise<SmartAccountSnapshot | null> {
-  const instance = await readInstance(contractId);
+export async function readSmartAccount(
+  contractId: string,
+  network: NetworkName = 'testnet'
+): Promise<SmartAccountSnapshot | null> {
+  const instance = await readInstance(contractId, network);
   if (!instance) return null;
   const nextId: unknown = instance.storage.get('NextId');
   if (typeof nextId !== 'number') {
-    throw new TestnetError(`${contractId} is not an OpenZeppelin smart account`);
+    throw new LedgerError(`${contractId} is not an OpenZeppelin smart account`);
   }
   if (nextId > MAX_RULES) {
-    throw new TestnetError(`${contractId} has had more than ${MAX_RULES} rules, too many to check`);
+    throw new LedgerError(`${contractId} has had more than ${MAX_RULES} rules, too many to check`);
   }
   const ruleIds = Array.from({ length: nextId }, (_, id) => id);
   const [version, entries] = await Promise.all([
-    readVersion(instance.executable),
-    readValues(ruleIds.map((id) => accountKey(contractId, 'ContextRuleData', id))),
+    readVersion(instance.executable, network),
+    readValues(
+      ruleIds.map((id) => accountKey(contractId, 'ContextRuleData', id)),
+      network
+    ),
   ]);
   const active = ruleIds
     .map((id) => ({ id, entry: entries[id] }))
@@ -197,18 +219,23 @@ export async function readSmartAccount(contractId: string): Promise<SmartAccount
 
   const load = async (name: string, field: string): Promise<Map<number, any>> => {
     const ids = [...new Set(active.flatMap(({ entry }) => entry[field] as number[]))];
-    const values = await readValues(ids.map((id) => accountKey(contractId, name, id)));
+    const values = await readValues(
+      ids.map((id) => accountKey(contractId, name, id)),
+      network
+    );
     return new Map(ids.map((id, i) => [id, values[i]]));
   };
   const [signers, policies, limits] = await Promise.all([
     load('SignerData', 'signer_ids'),
     load('PolicyData', 'policy_ids'),
     readValues(
-      active.map(({ id }) => policyKey(contractId, id))
+      active.map(({ id }) => policyKey(contractId, id, network)),
+      network
     ),
   ]);
 
   return {
+    network,
     contractId,
     version,
     rules: active.map(({ id, entry }, i) => {
@@ -239,10 +266,10 @@ export async function readSmartAccount(contractId: string): Promise<SmartAccount
 }
 
 /** Whether this is a Veto402 vault. A new one takes some seconds to reach every RPC server. */
-async function isVault(contractId: string): Promise<boolean> {
+async function isVault(contractId: string, network: NetworkName): Promise<boolean> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     if (attempt > 0) await sleep(1000);
-    const instance = await readInstance(contractId);
+    const instance = await readInstance(contractId, network);
     if (instance) return instance.storage.has('State');
   }
   return false;
@@ -253,16 +280,21 @@ async function isVault(contractId: string): Promise<boolean> {
  * purchase is fine. Throws if the limits cannot be read, because the ledger archives what nobody uses
  * for a month, and a sentence that is only archived still counts.
  */
-export async function readPurpose(account: string, ruleId: number): Promise<string | undefined> {
-  const [rule, state] = await readValues([
+export async function readPurpose(
+  account: string,
+  ruleId: number,
+  network: NetworkName = 'testnet'
+): Promise<string | undefined> {
+  const keys = [
     accountKey(account, 'ContextRuleData', ruleId),
-    policyKey(account, ruleId),
-  ]);
+    policyKey(account, ruleId, network),
+  ];
+  const [rule, state] = await readValues(keys, network);
   // An empty sentence allows nothing, because no purchase fits it.
   if (state) return state.limits.purpose == null ? undefined : String(state.limits.purpose);
   // Neither a rule without a policy nor a vault can have a sentence.
-  if (rule?.policy_ids.length === 0 || (await isVault(account))) return undefined;
-  throw new TestnetError(`The limits of rule ${ruleId} of this account cannot be read`);
+  if (rule?.policy_ids.length === 0 || (await isVault(account, network))) return undefined;
+  throw new LedgerError(`The limits of rule ${ruleId} of this account cannot be read`);
 }
 
 /** What an agent may do on an account. */
@@ -279,11 +311,12 @@ export function checkAgentAccess(
   guardPublicKey: string
 ): AgentAccess {
   const agentHex = toHex(StrKey.decodeEd25519PublicKey(agentPublicKey));
+  const { guardVerifierId, policyId } = NETWORKS[account.network];
   const isGuarded = ({ signers, policies }: AccountRule) =>
-    signers.some(({ address, key }) => address === TESTNET_VERIFIER_ID && key === guardPublicKey) &&
+    signers.some(({ address, key }) => address === guardVerifierId && key === guardPublicKey) &&
     // Every signer has to sign if a rule has no policy, or if it has ours. Any other policy may be
     // satisfied with the agent's signature alone.
-    (policies.length === 0 || policies.includes(TESTNET_POLICY_ID));
+    (policies.length === 0 || policies.includes(policyId));
   const forAgent = account.rules.filter(({ signers }) =>
     signers.some(({ address, key }) => address === agentPublicKey || key === agentHex)
   );
@@ -295,8 +328,8 @@ export function checkAgentAccess(
 
 /** G... address of the agent that `rule` is for, or undefined if it lists no Ed25519 key. */
 export function ruleAgent({ signers }: AccountRule): string | undefined {
-  const verifier = OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID;
-  const key = signers.find(({ address }) => address === verifier)?.key;
+  const verifiers = Object.values(NETWORKS).map(({ ed25519VerifierId }) => ed25519VerifierId);
+  const key = signers.find(({ address }) => verifiers.includes(address))?.key;
   return key && StrKey.encodeEd25519PublicKey(fromHex(key));
 }
 
@@ -328,13 +361,17 @@ export function openAgentAccount(opts: {
   contractId: string;
   seed: string;
   guard?: RemoteGuard;
+  /** Where the account is. Default: Testnet. */
+  network?: NetworkName;
 }): PayingAccount {
+  const network = opts.network ?? 'testnet';
   if (!StrKey.isValidContract(opts.contractId)) {
     throw new Error(`Invalid smart account address "${opts.contractId}": expected C...`);
   }
   return {
+    network,
     contractId: opts.contractId,
-    verifierId: TESTNET_VERIFIER_ID,
+    verifierId: NETWORKS[network].guardVerifierId,
     agentKeypair: agentKey(opts.seed),
     ...openGuard(opts.seed, opts.guard),
   };
@@ -358,10 +395,8 @@ export function agentKeys(opts: { seed: string; guard?: RemoteGuard }): AgentKey
 
 /** Reads what the agent and guard of `account` may do right now. */
 export async function readAgentAccess(account: PayingAccount) {
-  const snapshot = await readSmartAccount(account.contractId);
-  if (!snapshot) {
-    throw new TestnetError(`There is no contract at ${account.contractId} on Stellar Testnet`);
-  }
+  const snapshot = await readSmartAccount(account.contractId, account.network);
+  if (!snapshot) throw noContract(account.contractId, account.network);
   const { guarded, unguarded } = checkAgentAccess(
     snapshot,
     account.agentKeypair.publicKey(),
@@ -370,13 +405,16 @@ export async function readAgentAccess(account: PayingAccount) {
   return { version: snapshot.version, guarded, unguarded };
 }
 
+const noContract = (address: string, network: NetworkName) =>
+  new LedgerError(`There is no contract at ${address} on ${NETWORKS[network].title}`);
+
 type Access = Awaited<ReturnType<typeof readAgentAccess>>;
 
 /** The owner has to change the rules of the account before its agent can pay. */
-export class RuleError extends TestnetError {}
+export class RuleError extends LedgerError {}
 
 /** The payment is in order, but the owner allows the agent to buy something else. */
-export class PurposeError extends TestnetError {
+export class PurposeError extends LedgerError {
   constructor(readonly purpose: string) {
     super(`The owner lets this agent pay only for "${purpose}", and this purchase does not fit`);
   }
@@ -402,7 +440,7 @@ function agentSignature(account: PayingAccount, rule: AccountRule, digest: Uint8
   const keyData = account.agentKeypair.rawPublicKey();
   const key = toHex(keyData);
   const verifier = rule.signers.find((signer) => signer.key === key)?.address;
-  if (!verifier) throw new TestnetError('The rule has to list the agent as an Ed25519 key');
+  if (!verifier) throw new LedgerError('The rule has to list the agent as an Ed25519 key');
   return externalSignature(verifier, keyData, account.agentKeypair.sign(digest));
 }
 
@@ -422,19 +460,34 @@ async function newTerms(
   ttlLedgers: number
 ): Promise<VaultPaymentTerms> {
   return {
+    network: account.network,
     vault: account.contractId,
     ...payment,
     contextRuleId: rule.id,
     accountVersion,
-    ...(await newValidity(ttlLedgers)),
+    ...(await newValidity(ttlLedgers, account.network)),
   };
 }
 
-/** Free Testnet XLM for network fees. */
-async function ensureFunded(address: string): Promise<void> {
-  await server()
-    .getAccount(address)
-    .catch(() => fundWithFriendbot(address));
+/** Makes sure that an account can pay network fees. Only Testnet gives it free XLM for them. */
+async function ensureFunded(address: string, network: NetworkName): Promise<void> {
+  const xlm = await readSpendableXlm(address, network);
+  if (network === 'testnet') {
+    if (xlm === null) await fundWithFriendbot(address);
+  } else if (BigInt(xlm ?? 0) < MIN_FEE_BALANCE) {
+    throw new LedgerError(
+      `Nothing was paid, because ${address} has no XLM for the network fee on ${NETWORKS[network].title}. Send it 2 XLM`
+    );
+  }
+}
+
+/**
+ * What the agent may renew. The code of the contracts belongs to everyone who uses them, and on
+ * Mainnet it costs more to renew than an agent should ever spend by itself.
+ */
+function renewableEntries(tx: Transaction, network: NetworkName): xdr.LedgerKey[] {
+  const entries = expiringEntries(tx);
+  return network === 'testnet' ? entries : entries.filter(({ type }) => type === 'contractData');
 }
 
 /**
@@ -449,10 +502,13 @@ export async function prepareAccountPayment(
   coSign: GuardedCoSigner,
   opts: PaymentOptions = {}
 ): Promise<{ xdr: string } | null> {
-  const asset = opts.asset ?? XLM_SAC;
-  // Getting XLM for the fees takes seconds. It starts even if the owner has yet to allow the agent.
-  const funded = ensureFunded(account.agentKeypair.publicKey());
-  funded.catch(() => undefined); // Only a payment that gets as far as `await funded` needs it.
+  const { network, agentKeypair: agent } = account;
+  const asset = opts.asset ?? NETWORKS[network].xlm;
+  const srv = server(network);
+  // Whoever sponsors the fee sends the payment from an account of their own, so the agent's need not
+  // exist. Otherwise it needs XLM. Getting some on Testnet takes seconds, so that starts right away.
+  const funded = opts.feesSponsored ? undefined : ensureFunded(agent.publicKey(), network);
+  funded?.catch(() => undefined); // Only a payment that gets as far as `await funded` needs it.
   const access = await readAgentAccess(account);
   const rule = ruleFor(access, asset);
   await funded;
@@ -467,7 +523,8 @@ export async function prepareAccountPayment(
       agentSignature(account, rule, digest),
       guardSignature(account, riskSigData),
     ];
-    return simulateTx(server(), account.agentKeypair, signedCallOp(paymentCall(terms), signers), true);
+    const source = opts.feesSponsored ? new Account(agent.publicKey(), '0') : agent;
+    return simulateTx(srv, source, signedCallOp(paymentCall(terms), signers), true);
   };
 
   let tx = await sign();
@@ -475,16 +532,17 @@ export async function prepareAccountPayment(
   if (facilitatorFee(tx) > STELLAR_IDENTIFIERS.DEFAULT_X402_MAX_FEE_STROOPS) {
     // The account renews its storage when less than 29 days are left, and the payment has to pay
     // for that. Facilitators and merchants refuse such a fee, so the agent renews it first.
-    await extendLifetime(account.agentKeypair, expiringEntries(tx), LIFETIME_DAYS);
+    await ensureFunded(agent.publicKey(), network);
+    await extendLifetime(srv, agent, renewableEntries(tx, network), LIFETIME_DAYS);
     tx = await sign();
     if (!tx) return null;
   }
-  if (!opts.feesSponsored) tx.sign(account.agentKeypair);
+  if (!opts.feesSponsored) tx.sign(agent);
   return { xdr: tx.toXDR() };
 }
 
 /**
- * Tries to take XLM with every key that the agent's machine can use, as if both the agent and the
+ * Tries to take money with every key that the agent's machine can use, as if both the agent and the
  * AI guard had been fooled. With `agentKeyOnly` it leaves out the guard's signature, like someone who
  * has copied the agent's key. An account without Veto402 really loses the money. With it, the refusal
  * is sent to the ledger and `errorCode` is the policy's own reason. `source` pays the network fee.
@@ -494,14 +552,16 @@ export async function submitAccountTheft(
   thief: string,
   amount: string,
   source: Keypair = account.agentKeypair,
-  { agentKeyOnly = false } = {}
+  { agentKeyOnly = false, asset = NETWORKS[account.network].xlm } = {}
 ): Promise<SubmittedTx & { errorCode?: number }> {
+  const { network } = account;
+  const srv = server(network);
   const { version, guarded, unguarded } = await readAgentAccess(account);
-  const rule = [...unguarded, ...guarded].find(({ contract }) => contract === XLM_SAC);
-  if (!rule) throw new TestnetError('The agent may not use this account at all');
-  await ensureFunded(source.publicKey());
+  const rule = [...unguarded, ...guarded].find(({ contract }) => contract === asset);
+  if (!rule) throw new LedgerError('The agent may not use this account at all');
+  await ensureFunded(source.publicKey(), network);
   const transfer = async (payTo: string, units: string, withGuard: boolean) => {
-    const payment = { payTo, amount: units, asset: XLM_SAC };
+    const payment = { payTo, amount: units, asset };
     const terms = await newTerms(account, rule, version, payment, AUTH_TTL_LEDGERS);
     const digest = vaultPaymentDigest(terms);
     const signers = [agentSignature(account, rule, digest)];
@@ -514,15 +574,15 @@ export async function submitAccountTheft(
 
   const theft = await transfer(thief, amount, !agentKeyOnly);
   try {
-    const tx = await simulateTx(server(), source, theft, true);
+    const tx = await simulateTx(srv, source, theft, true);
     tx.sign(source);
-    return await submitAndConfirm(tx.toXDR());
+    return await submitAndConfirm(tx.toXDR(), 'SUCCESS', network);
   } catch (err) {
-    if (!(err instanceof TestnetError) || !err.contractCode) throw err;
+    if (!(err instanceof LedgerError) || !err.contractCode) throw err;
     const merchants = rule.limits?.merchants;
     const merchant = (Array.isArray(merchants) && merchants[0]) || DEMO_MERCHANT;
     const allowed = await transfer(merchant, '1', true);
-    return { ...(await submitRefused(source, theft, allowed)), errorCode: err.contractCode };
+    return { ...(await submitRefused(srv, source, theft, allowed)), errorCode: err.contractCode };
   }
 }
 
@@ -530,8 +590,13 @@ export async function submitAccountTheft(
 // The owner's side
 // ---------------------------------------------------------------------------
 
-/** Who may change an account. `Keypair` works as well, see `PasskeyOwner` for a passkey. */
+/**
+ * Who may change an account, and on which network it is. A `Keypair` works as well, but only on
+ * Testnet, see `keypairOwner`. For a passkey, see `PasskeyOwner`.
+ */
 export interface AccountOwner {
+  /** Default: Testnet. */
+  network?: NetworkName;
   /** Pays the network fees. It needs no rights on the account. */
   payer: Keypair;
   /** The contract that checks the owner's signature, and the key that it checks it with. */
@@ -540,16 +605,22 @@ export interface AccountOwner {
   sign(digest: Uint8Array): Uint8Array | Promise<Uint8Array>;
 }
 
-/** An Ed25519 owner pays the fees with the same key. */
-function asOwner(owner: Keypair | AccountOwner): AccountOwner {
-  if ('payer' in owner) return owner;
+/** An owner with an ordinary Stellar key, which pays the network fees as well. */
+export function keypairOwner(
+  keypair: Keypair,
+  network: NetworkName = 'testnet'
+): Required<AccountOwner> {
   return {
-    payer: owner,
-    verifier: OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID,
-    keyData: owner.rawPublicKey(),
-    sign: (digest) => owner.sign(digest),
+    network,
+    payer: keypair,
+    verifier: NETWORKS[network].ed25519VerifierId,
+    keyData: keypair.rawPublicKey(),
+    sign: (digest) => keypair.sign(digest),
   };
 }
+
+const asOwner = (owner: Keypair | AccountOwner) =>
+  'payer' in owner ? owner : keypairOwner(owner);
 
 /** The owner's sentence as the AI guard can read it. Throws if it cannot. */
 export function cleanPurpose(text: string): string {
@@ -604,8 +675,11 @@ export function guardRule(
     asset?: string;
     /** Shown to the owner. At most 20 bytes. */
     name?: string;
+    /** Where the account is. Default: Testnet. */
+    network?: NetworkName;
   }
 ): GuardRule {
+  const contracts = NETWORKS[opts.network ?? 'testnet'];
   const agent = StrKey.decodeEd25519PublicKey(opts.agentPublicKey);
   const guard = parsePublicKey(opts.guardPublicKey, 'guard', '01');
   const name = opts.name ?? 'Veto402 agent';
@@ -615,13 +689,13 @@ export function guardRule(
     );
   }
   return {
-    contextType: { tag: 'CallContract', values: [opts.asset ?? XLM_SAC] },
+    contextType: { tag: 'CallContract', values: [opts.asset ?? contracts.xlm] },
     name,
     signers: [
-      { tag: 'External', values: [OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID, agent] },
-      { tag: 'External', values: [TESTNET_VERIFIER_ID, guard] },
+      { tag: 'External', values: [contracts.ed25519VerifierId, agent] },
+      { tag: 'External', values: [contracts.guardVerifierId, guard] },
     ],
-    policies: new Map([[TESTNET_POLICY_ID, limitsScVal(opts.limits)]]),
+    policies: new Map([[contracts.policyId, limitsScVal(opts.limits)]]),
   };
 }
 
@@ -639,23 +713,26 @@ export async function submitOwnerCall(
   fn: string,
   args: xdr.ScVal[]
 ): Promise<SubmittedTx> {
-  const instance = await readInstance(account);
-  if (!instance) throw new TestnetError(`There is no contract at ${account} on Stellar Testnet`);
+  const signer = asOwner(owner);
+  const network = signer.network ?? 'testnet';
+  const instance = await readInstance(account, network);
+  if (!instance) throw noContract(account, network);
   const call: AccountCall = {
+    network,
     account,
     contract,
     function: fn,
     args,
     contextRuleId: OWNER_RULE,
-    accountVersion: await readVersion(instance.executable),
-    ...(await newValidity(AUTH_TTL_LEDGERS)),
+    accountVersion: await readVersion(instance.executable, network),
+    ...(await newValidity(AUTH_TTL_LEDGERS, network)),
   };
-  const signer = asOwner(owner);
   const sigData = await signer.sign(callDigest(call));
   const signature = externalSignature(signer.verifier, signer.keyData, sigData);
-  const tx = await simulateTx(server(), signer.payer, signedCallOp(call, [signature]), true);
+  const operation = signedCallOp(call, [signature]);
+  const tx = await simulateTx(server(network), signer.payer, operation, true);
   tx.sign(signer.payer);
-  return submitAndConfirm(tx.toXDR());
+  return submitAndConfirm(tx.toXDR(), 'SUCCESS', network);
 }
 
 /** Sends money from the account. The owner's rule has no limits. */
@@ -695,7 +772,8 @@ export function submitSetLimits(
   limits: PaymentLimits
 ): Promise<SubmittedTx> {
   const args = [addr(account), u32(ruleId), limitsScVal(limits)];
-  return submitOwnerCall(owner, account, TESTNET_POLICY_ID, 'set_limits', args);
+  const { policyId } = NETWORKS[asOwner(owner).network ?? 'testnet'];
+  return submitOwnerCall(owner, account, policyId, 'set_limits', args);
 }
 
 /** Removes a rule. An agent that has no other rule cannot pay any more. */
@@ -709,20 +787,20 @@ export async function submitRemoveRule(
 }
 
 /**
- * Creates an unmodified OpenZeppelin smart account on Testnet, at the address that
- * `deriveContractId` gives for `salt` and whoever pays the fees.
+ * Creates an unmodified OpenZeppelin smart account, at the address that `deriveContractId` gives for
+ * `salt` and whoever pays the fees.
  */
 export async function createSmartAccount(
   owner: Keypair | AccountOwner,
   salt: Uint8Array
 ): Promise<SubmittedTx & { contractId: string }> {
-  const { payer, verifier, keyData } = asOwner(owner);
+  const { network = 'testnet', payer, verifier, keyData } = asOwner(owner);
   const tx = await simulateAndSign(
-    server(),
+    server(network),
     payer,
     Operation.createCustomContract({
       address: Address.fromString(payer.publicKey()),
-      wasmHash: fromHex(OPENZEPPELIN_TESTNET.ACCOUNT_WASM_HASH),
+      wasmHash: fromHex(ACCOUNT_WASM_HASH),
       salt,
       constructorArgs: [
         xdr.ScVal.scvVec([externalSigner([verifier, keyData])]),
@@ -730,6 +808,6 @@ export async function createSmartAccount(
       ],
     })
   );
-  const confirmed = await submitAndConfirm(tx.toXDR());
-  return { ...confirmed, contractId: deriveContractId(payer.publicKey(), salt) };
+  const confirmed = await submitAndConfirm(tx.toXDR(), 'SUCCESS', network);
+  return { ...confirmed, contractId: deriveContractId(payer.publicKey(), salt, network) };
 }

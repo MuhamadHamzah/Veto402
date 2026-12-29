@@ -19,8 +19,9 @@ pnpm start      # runs scripts/start-local.mjs: builds if needed, then serves ht
 | `ml/` | The AI guard: dataset, training, INT8 export and benchmarks. `ml/redteam/` holds attacks that are never used for training, and `ml/purpose/` the model that compares an offer with the owner's sentence |
 | `packages/sdk/`, `packages/mcp/` | `@veto402/sdk` and `veto402-mcp` on npm |
 | `apps/web/` | Website, demos and the x402 and MPP endpoints (Next.js) |
+| `apps/docs/` | The documentation at documentation.veto402.tech (Next.js). The text is in `content/` |
 | `tests/e2e/` | End-to-end tests with Playwright and Vitest |
-| `scripts/` | Local start, Testnet deployment and checks |
+| `scripts/` | Local start, deployment and checks |
 
 ## Build and test
 
@@ -31,7 +32,8 @@ Run the checks for the part you changed. CI runs most of them again on every pul
 ```bash
 pnpm build
 pnpm test                               # the web app's tests need Node.js 22.22.2 or newer
-pnpm --filter @veto402/sdk typecheck    # also for veto402-mcp and @veto402/web
+pnpm --filter @veto402/sdk typecheck    # also for veto402-mcp, @veto402/web and @veto402/docs
+pnpm --filter @veto402/docs dev         # the documentation, at http://localhost:3100
 ```
 
 ### Contracts
@@ -43,7 +45,7 @@ cargo fmt --all --check
 stellar contract build                  # before the tests: one of them runs the compiled contracts
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-bash scripts/verify-contracts.sh        # compares the build with the code on Testnet
+bash scripts/verify-contracts.sh        # compares the build with the code on Mainnet and Testnet
 ```
 
 Doc comments (`///`) are part of the deployed code, so run the last command after every change in `contracts/`.
@@ -76,11 +78,24 @@ These need `pnpm build` first, pay with free Testnet XLM and need no key:
 
 ```bash
 node scripts/check-facilitator.mjs           # which OpenZeppelin rules x402 facilitators accept
-node scripts/extend-testnet.mjs              # keeps the public contracts live
+node scripts/extend-contracts.mjs            # keeps the public contracts live
 node scripts/deploy-contract.mjs veto_policy # new copy of a contract
 ```
 
-After a new deployment, change the ids in `packages/sdk/src/ledger.ts`, `README.md` and `apps/web/src/components/LandingPage.tsx`.
+After a new deployment, change the ids in `packages/sdk/src/network.ts`, `README.md`, `apps/web/src/components/LandingPage.tsx` and `apps/docs/src/lib/ledger.ts`.
+
+### Mainnet
+
+These spend real XLM, from an account that the first one makes. It asks for the money and shows where to send it. All but the last also have a rehearsal with free money, `--testnet`.
+
+```bash
+node scripts/launch-mainnet.mjs              # uploads the two contracts, about 27 XLM. Already done: see docs/mainnet.json
+node scripts/mainnet-proof.mjs               # a wallet, a purchase and two refusals, about 1 XLM
+node scripts/arena-wallet.mjs                # the wallet that visitors of /attack try to rob, 1 USDC and about 4 XLM
+node scripts/extend-contracts.mjs --mainnet  # keeps the contracts live, about 26 XLM for every four months
+```
+
+Stellar archives a contract when nobody has paid for its storage for some time. Anyone can pay, not only the person who made it.
 
 ## Rules that protect the owner's money
 
@@ -92,6 +107,7 @@ After a new deployment, change the ids in `packages/sdk/src/ledger.ts`, `README.
 - **No way around the guard.** Paying stays refused while another rule of the wallet lets the agent pay without it.
 - **No extra events.** A normal payment emits only the token transfer, because x402 facilitators refuse it otherwise. This also holds for `enforce` in `veto-policy`, which must keep requiring every signer of its rule.
 - **Stable numbers and storage.** Error codes stay within 4001 to 4205, and vault versions 1 and 2 keep the same storage keys.
+- **A real badge.** The attack page may say Mainnet only if the wallet that it attacks is there. Its counter comes from the ledger.
 - **An honest exam.** Never train the AI guard on `ml/redteam/`, `ml/dev_payments.json` or `ml/purpose/heldout*.txt`.
 
 Some code has to change together, or stay as it is:
@@ -101,6 +117,7 @@ Some code has to change together, or stay as it is:
 - `packages/sdk/src/owner.ts`, `packages/sdk/src/passkey.ts` and everything they import run in the browser, so they must not import `node:` modules.
 - `PasskeyOwner` finds a wallet from the passkey alone. Changing how it derives the address would lock people out of their wallets.
 - `apps/web/next.config.mjs` must not become a TypeScript file, or the app no longer builds on Node.js 22.12.
+- The tests of `apps/docs` compile every TypeScript example, follow every link, and compare addresses, error codes and scores with the code. If you change one of them, they tell you which page to correct.
 
 ## Pull requests
 
