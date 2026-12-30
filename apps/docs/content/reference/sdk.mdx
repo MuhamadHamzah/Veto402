@@ -46,13 +46,13 @@ const result = await client.pay(url, { intent: 'Buy the forecast for 0.01 USDC' 
 | `errorReason` | Why the shop did not accept the payment, if it said so |
 | `risk` | What the guard answered, with `label` and `latencyMs` |
 
-If something is wrong before the payment, `pay` [throws](#errors).
+If something is wrong before the payment, `pay` [throws](#errors). With a guard on another machine, `headers` can only have `Accept` and `Content-Type`, because all others stay with the agent.
 
 ## The side of the agent
 
 | Function | What it does |
 |---|---|
-| `openAgentAccount({ contractId, seed, network, guard })` | Opens a wallet with the keys of the agent. They come from `seed`, so keep it secret. With `guard`, the guard signs [on another machine](/guides/separate-guard) |
+| `openAgentAccount({ contractId, seed, network, guard })` | Opens a wallet with the keys of the agent. They come from `seed`, so keep it secret. With `guard`, a guard [on another machine](/guides/separate-guard) buys for it |
 | `agentKeys({ seed, guard })` | The two public keys that the owner needs for the rule |
 | `readAgentAccess(account)` | The rules of the wallet that let this agent pay. `guarded` need the guard, `unguarded` do not |
 
@@ -76,6 +76,8 @@ An owner is a `PasskeyOwner`, or `keypairOwner(keypair, network)` for an ordinar
 |---|---|
 | `purpose` | [The sentence](/concepts/sentence). Without it, any purchase within the limits is fine |
 | `merchants` | Addresses of the shops, or `'any'` |
+| `sites` | The site of each shop, for example `{ 'G...': 'shop.example' }`. The guard pays that address only for what this site offers. Without it, the first purchase decides |
+| `items` | Up to 10 items that you allow although the guard does not, each made with `allowedItem(site, { description, path })` |
 | `perTxCap`, `dailyCap` | The limit for one payment and for 24 hours |
 
 `PasskeyOwner.register(name, network)` asks for a new passkey, and `PasskeyOwner.find(network)` opens the wallet of one that exists. Some browsers allow both only after a click.
@@ -97,7 +99,7 @@ An owner is a `PasskeyOwner`, or `keypairOwner(keypair, network)` for an ordinar
 | | What it does |
 |---|---|
 | `new VetoGuardClient().checkRisk({ intent, payload, purpose })` | [Judges a payment](/concepts/ai-guard) without signing anything |
-| `createGuardService({ signer, onDecision })` | The guard as a server, for another machine |
+| `createGuardService({ signer, onDecision })` | The guard as a server for another machine. It asks the shop, decides and pays |
 | `askShop({ url }, 'stellar:pubnet')` | Asks a shop what it sells and for how much, without paying. It connects only to public addresses over HTTPS |
 
 ### In an enclave
@@ -128,7 +130,7 @@ Every error that comes from the ledger is a `LedgerError`. Two of them mean that
 
 | Class | When | Useful fields |
 |---|---|---|
-| `PurposeError` | The purchase does not fit the sentence | `purpose`, `payment.item` |
+| `PurposeError` | The purchase does not clearly fit the sentence. With `unsure`, the guard could not tell | `purpose`, `unsure`, and `payment` with `site`, `path` and `item` |
 | `RuleError` | The wallet has no rule for this agent and asset, or one that goes around the guard | `payment` |
 | `LedgerError` | A contract refused, or the network did not answer | [`contractCode`](/reference/errors), `payment` |
 

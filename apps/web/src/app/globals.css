@@ -209,6 +209,54 @@
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* A payment that needs two signatures, as a cheque on silver paper */
+.veto-cheque {
+  background: linear-gradient(165deg, #f2f6f4 0%, #dbe3df 52%, #c7d1cc 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.75),
+    inset 0 0 0 5px rgba(21, 128, 61, 0.09),
+    0 20px 44px -20px #000;
+}
+
+.veto-cheque-hit {
+  animation: veto-cheque-hit 0.3s 0.14s ease-out;
+}
+
+@keyframes veto-cheque-hit {
+  30% { transform: translateY(3px) rotate(-0.4deg); }
+}
+
+.veto-cheque-ink {
+  stroke-dasharray: 1;
+  animation: veto-cheque-ink 1.2s cubic-bezier(0.45, 0, 0.35, 1) both;
+}
+
+@keyframes veto-cheque-ink {
+  from { stroke-dashoffset: 1; }
+}
+
+.veto-cheque-square {
+  animation: veto-cheque-square 0.2s both;
+}
+
+@keyframes veto-cheque-square {
+  from { opacity: 0; }
+}
+
+.veto-cheque-stamp {
+  opacity: 0.9;
+  transform: rotate(-7deg);
+  mix-blend-mode: multiply;
+  animation: veto-cheque-stamp 0.24s cubic-bezier(0.4, 0, 0.9, 0.5) both;
+}
+
+@keyframes veto-cheque-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-13deg) scale(2);
+  }
+}
+
 /* iOS zooms into a field with smaller text, and the page then stays zoomed in */
 @supports (-webkit-touch-callout: none) {
   input,
@@ -441,6 +489,10 @@ body::-webkit-scrollbar-thumb:active {
   .veto-pulse-soft,
   .veto-print-scan,
   .veto-star-rise,
+  .veto-cheque-hit,
+  .veto-cheque-ink,
+  .veto-cheque-square,
+  .veto-cheque-stamp,
   .veto-sky::before,
   .veto-sky::after,
   .veto-shimmer-text,

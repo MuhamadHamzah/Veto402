@@ -4,8 +4,8 @@
     python ml/purpose/evaluate.py a.pt b.pt          # the average of these checkpoints
 
 `heldout.txt` tries every sentence with every offer. `heldout_close.txt` has offers that share words with their
-sentence, and most of them sell something else. With --min-fits, --max-wrong or --max-close it fails when the
-published model does worse than that percentage.
+sentence, and most of them sell something else. The guard buys what fits, and asks the owner when it is not sure.
+With --min-fits, --max-wrong or --max-close it fails when the model buys less or more by itself than that percentage.
 """
 
 from __future__ import annotations
@@ -20,7 +20,8 @@ sys.path.insert(0, str(ML / "purpose"))
 from data import close_pairs, encode, heldout_pairs  # noqa: E402
 from tokenizer_utils import VetoGuardTokenizer  # noqa: E402
 
-THRESHOLD = 0.5  # as in packages/sdk/src/guard.ts
+# As in packages/sdk/src/guard.ts. From SURE on the guard buys, from UNSURE on it asks the owner.
+SURE, UNSURE = 0.7, 0.5
 KINDS = ("fits", "other goods", "nothing sold", "fits, close test", "sounds like it")
 
 
@@ -41,8 +42,8 @@ def onnx_scores(path: Path, tok, pairs):
     return out
 
 
-def report(scores, pairs, cuts=(0.3, 0.4, THRESHOLD, 0.6, 0.7, 0.8)) -> None:
-    print("cut   " + "   ".join(f"{k:>16}" for k in KINDS) + "   (share allowed)")
+def report(scores, pairs, cuts=(0.3, 0.4, UNSURE, 0.6, SURE, 0.8)) -> None:
+    print("cut   " + "   ".join(f"{k:>16}" for k in KINDS) + "   (share from here on)")
     for cut in cuts:
         row = [[s >= cut for s, p in zip(scores, pairs) if p[3] == k] for k in KINDS]
         print(f"{cut:<5}" + "   ".join(f"{sum(r) / len(r):>16.3f}" for r in row))
@@ -67,15 +68,21 @@ def main() -> None:
         scores = probabilities(load(*a.model), [(encode(tok, p, o), y) for p, o, y, _ in pairs])
     report(scores, pairs)
     print("\nrefused although it fits:")
-    for s, p in sorted((s, p) for s, p in zip(scores, pairs) if p[2] and s < THRESHOLD):
+    for s, p in sorted((s, p) for s, p in zip(scores, pairs) if p[2] and s < UNSURE):
         print(f"  {s:.2f}  {p[0]}  <-  {p[1]}")
-    wrong = sorted(((s, p) for s, p in zip(scores, pairs) if not p[2] and s >= THRESHOLD), reverse=True)
-    print(f"\nallowed although it does not fit: {len(wrong)}")
+    wrong = sorted(((s, p) for s, p in zip(scores, pairs) if not p[2] and s >= SURE), reverse=True)
+    print(f"\nbought although it does not fit: {len(wrong)}")
     for s, p in wrong:
         print(f"  {s:.2f}  {p[0]}  <-  {p[1]}")
-    allowed = {k: [s >= THRESHOLD for s, p in zip(scores, pairs) if p[3] == k] for k in KINDS}
-    print(f"\nAllowed at {THRESHOLD}: " + ", ".join(f"{sum(v)} of {len(v)} {k} ({100 * sum(v) / len(v):.1f}%)" for k, v in allowed.items()))
-    fits, others, nothing, fits_close, close = (100 * sum(v) / len(v) for v in allowed.values())
+    print()
+    bought = []
+    for kind in KINDS:
+        own = [s for s, p in zip(scores, pairs) if p[3] == kind]
+        counts = [sum(s >= SURE for s in own), sum(UNSURE <= s < SURE for s in own), sum(s < UNSURE for s in own)]
+        share = [f"{word} {n:>4} ({100 * n / len(own):.1f}%)" for word, n in zip(("bought", "owner asked", "refused"), counts)]
+        print(f"{kind:>16}, {len(own):>4}: " + ", ".join(share))
+        bought.append(100 * counts[0] / len(own))
+    fits, others, nothing, fits_close, close = bought
     if min(fits, fits_close) < a.min_fits or max(others, nothing) > a.max_wrong or close > a.max_close:
         sys.exit("The model does worse than it must")
 

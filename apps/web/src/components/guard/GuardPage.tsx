@@ -13,8 +13,8 @@ const [, image] = /image: (\S+)/.exec(JSON.parse(program).docker_compose_file)!;
 
 const LEDGER = [
   { step: 'enclaveProof', text: 'The contract checked the proof and noted the key of the guard' },
-  { step: 'enclaveRule', text: 'A wallet let an agent buy one thing, but only together with this guard' },
-  { step: 'enclavePurchase', text: 'The agent bought it from stellar.org for 0.01 USDC' },
+  { step: 'enclaveRule', text: 'A wallet let an agent buy one thing, but only through this guard' },
+  { step: 'enclavePurchase', text: 'The agent ordered it, and the guard bought it from stellar.org for 0.01 USDC' },
   {
     step: 'enclaveTheft',
     text: 'With everything that is on the agent’s machine, but without the enclave, the contract refused',
@@ -44,9 +44,9 @@ export function GuardPage() {
             <span className="veto-emerald-text">Not even us.</span>
           </h1>
           <p className="mt-4 max-w-[66ch] text-base leading-relaxed text-muted">
-            An AI guard has to sign what an agent wants to pay. This one runs in an Intel enclave, a machine
-            that not even its operator can look into. It made its key in there. You do not have to believe
-            us: your browser is checking it right now.
+            An AI guard buys what an agent orders, if the owner allows it. This one runs in an Intel enclave,
+            a machine that not even its operator can look into. It made its key in there, and signs for
+            nobody else. You do not have to believe us: your browser is checking it right now.
           </p>
         </div>
 
@@ -128,7 +128,14 @@ export function GuardPage() {
               The guard reads your sentence from the ledger through a public server, and believes that
               server.
             </li>
-            <li>The AI makes mistakes. About 7 of 100 offers that are close to your sentence pass.</li>
+            <li>
+              The AI makes mistakes. In our tests it bought 2 of 100 offers that were close to the sentence
+              but did not fit, and asked the owner about 6 more.
+            </li>
+            <li>
+              The guard asks the shop what it sells, and believes that. A shop that you approved can lie about
+              its goods.
+            </li>
             <li>Nobody has audited the contracts yet, so keep the amounts small.</li>
           </ul>
         </section>

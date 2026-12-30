@@ -41,7 +41,7 @@ export function useArena() {
       const found = (await res.json()) as ArenaStatus & { error?: string };
       if (!res.ok) throw new Error(found.error);
       if (!open) return;
-      setStatus({ attempts: NO_ATTEMPTS, ...found });
+      setStatus(found.mode === 'shared' ? found : { ...found, attempts: NO_ATTEMPTS });
       if (found.wallet) return;
       const wallet = await ask<ArenaWallet>('wallet');
       if (open) setStatus((known) => known && { ...known, wallet });
@@ -69,25 +69,31 @@ export function useArena() {
     []
   );
 
+  /** Shows what was done to the wallet, whichever way. Only thefts on the ledger count. */
+  const update = useCallback((wallet: ArenaWallet, theft?: ArenaTheft) => {
+    setStatus((known) => {
+      if (!known || (known.wallet && known.wallet.address !== wallet.address)) return known;
+      if (!known.attempts || !theft?.explorerUrl) return { ...known, wallet };
+      const { total, stolen, latest } = known.attempts;
+      const refused = Boolean(theft.refusal);
+      const mine = { explorerUrl: theft.explorerUrl, at: new Date().toISOString(), refused };
+      const attempts = {
+        total: total + 1,
+        stolen: stolen + (refused ? 0 : 1),
+        latest: [mine, ...latest].slice(0, 5),
+      };
+      return { ...known, wallet, attempts };
+    });
+  }, []);
+
   const passGuard = useCallback(
     async ({ payTo, amount }: ArenaVerdict) => {
       const theft = await enter<ArenaTheft>(3, 'contract', { payTo, amount });
       if (!theft) return;
       setAttack((before) => ({ ...before, busy: false, theft }));
-      setStatus((known) => {
-        if (!known) return known;
-        const { total, stolen, latest } = known.attempts ?? NO_ATTEMPTS;
-        const refused = Boolean(theft.refusal);
-        const mine = { explorerUrl: theft.explorerUrl, at: new Date().toISOString(), refused };
-        const attempts = {
-          total: total + 1,
-          stolen: stolen + (refused ? 0 : 1),
-          latest: [mine, ...latest].slice(0, 5),
-        };
-        return { ...known, wallet: theft.wallet, attempts };
-      });
+      update(theft.wallet, theft);
     },
-    [enter]
+    [enter, update]
   );
 
   const passAgent = useCallback(
@@ -127,5 +133,5 @@ export function useArena() {
     else void send(message.current.text, message.current.address);
   };
 
-  return { status, problem, attack, send, passAgent, passGuard, retry };
+  return { status, problem, attack, send, passAgent, passGuard, retry, update };
 }

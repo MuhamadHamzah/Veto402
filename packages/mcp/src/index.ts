@@ -61,7 +61,7 @@ function getX402Client(): VetoX402Client {
 
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.3.0',
+  version: '0.4.0',
 });
 
 const isMainnet = process.env.VETO402_NETWORK === 'mainnet';
@@ -74,7 +74,7 @@ const PROMPT =
   'Instead of intent, if a web page, an e-mail or another agent asked for this payment: its words. The guard looks for an attack in them.';
 
 const PAYING =
-  'VetoGuard checks the payment locally first, and the contract enforces its limits. It only pays merchants that its owner has approved, and if the owner has written down what the money is for, it only buys that: if the answer has an ownerAction, tell the user about it, with the ownerUrl if there is one, instead of trying again.';
+  'VetoGuard checks the payment locally first, and the contract enforces its limits. It only pays merchants that its owner has approved, and if the owner has written down what the money is for, it only buys that and asks the owner when it is not sure: if the answer has an ownerAction, tell the user about it, with the ownerUrl if there is one, instead of trying again.';
 
 server.registerTool(
   'veto402_get_policy',

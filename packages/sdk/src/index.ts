@@ -26,6 +26,7 @@ export {
   deriveContractId,
   vaultPaymentDigest,
   type AccountVersion,
+  type AgentOrder,
   type GuardedCoSigner,
   type PayingAccount,
   type RemoteGuard,

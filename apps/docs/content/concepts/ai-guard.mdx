@@ -17,6 +17,7 @@ Both models run on the processor of the machine, in a few milliseconds each. The
 | `INDIRECT_X402_INJECTION` | The offer of the shop contains an attack |
 | `PAYLOAD_MISMATCH` | The offer is not what was asked for |
 | `OFF_PURPOSE` | The payment is in order, but it is not what the owner wrote |
+| `UNSURE` | It cannot tell whether the purchase fits. It does not sign, and [the owner decides](/concepts/sentence#when-it-is-not-sure) |
 
 ## What it reads
 
@@ -24,9 +25,9 @@ All text of the payment request, also in fields that no person looks at, such as
 
 ## Where its key is
 
-By default on the machine of your agent, because that needs no setup. Somebody who takes over that machine could then sign without the checks, but still pay only your approved shops, within your limits. To close this gap, [run the guard somewhere else](/guides/separate-guard), or use one [in an Intel enclave](/trust/enclave), whose key nobody has.
+Without further settings, on the machine of your agent, because that works everywhere. Somebody who takes over that machine could then sign without the checks, but still pay only your approved shops, within your limits. To close this gap, [run the guard somewhere else](/guides/separate-guard), or use one [in an Intel enclave](/trust/enclave), whose key nobody has.
 
-A separate guard never signs a hash that it is given. It reads the amount, the address and the asset from the payment that it checked, and computes the hash itself.
+A guard on another machine gives its signature to nobody. It takes the order of your agent, asks the shop itself, pays it itself and passes the answer on.
 
 ## Use it without a wallet
 

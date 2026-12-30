@@ -1,11 +1,13 @@
 import { jsonWithCors, optionsWithCors } from '@/lib/server/cors';
+import { prepareFeeAccount } from '@/lib/server/fee-accounts';
+import { liveTestnetEnabled } from '@/lib/server/testnet';
 import { encodeBase64UrlNoPad, explorerTxUrl } from '@veto402/sdk';
 import {
   buildMppChallengeHeader,
   settleMerchantPayment,
   verifyMppAuthorizationAndSettle,
 } from '@/lib/server/x402';
-import type { NextRequest } from 'next/server';
+import { after, type NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +21,7 @@ export async function GET(req: NextRequest) {
   // MPP clients repeat the same request with the payment attached.
   if (req.headers.has('authorization')) return POST(req);
   const challenge = buildMppChallengeHeader();
+  if (liveTestnetEnabled()) after(prepareFeeAccount);
   return jsonWithCors(
     {
       error: 'Payment Required',

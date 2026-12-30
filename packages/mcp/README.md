@@ -1,6 +1,6 @@
 # veto402-mcp
 
-MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar, from an OpenZeppelin wallet or a [Veto402](https://github.com/MuhamadHamzah/Veto402) vault. You write in one sentence what the agent may buy. A local AI guard signs only payments that fit, and the contract refuses all others and everything over your limits.
+MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar, from an OpenZeppelin wallet or a [Veto402](https://github.com/MuhamadHamzah/Veto402) vault. You write in one sentence what the agent may buy. An AI guard signs only payments that fit and asks you when it is not sure, and the contract refuses all others and everything over your limits.
 
 **[Documentation](https://docs.veto402.tech/guides/connect-agent)** · [Tools and settings](https://docs.veto402.tech/reference/mcp)
 
@@ -27,7 +27,7 @@ Without further settings, the server creates a vault that may only pay the Veto4
 ## Create a wallet with your fingerprint
 
 1. Create a wallet at [veto402.tech/wallet](https://www.veto402.tech/wallet). Your passkey is its only owner.
-2. Choose **Connect your own** and copy the configuration. It sets `VETO402_ACCOUNT` to the address of your wallet.
+2. Choose **Connect your own** and copy the configuration. It sets `VETO402_ACCOUNT` to the address of your wallet and names our guard, which runs in an Intel enclave and buys for your agent. The page says so if that guard is off; your agent's machine then runs its own.
 3. Ask your agent to pay an `x402` service on Stellar Testnet, for example `https://stellar.org/x402-demo/api/protected/testnet`. The agent shows you a link where you can check the request, set limits and confirm with your passkey. Then ask it again.
 
 ## Use the wallet you have
@@ -36,7 +36,7 @@ This works with OpenZeppelin smart accounts, for example passkey wallets made wi
 
 1. Add `"env": { "VETO402_ACCOUNT": "C..." }` with the address of your wallet to the configuration above, and ask your agent for its policy. It shows two public keys: its own and that of its AI guard.
 2. Add the rule for these two keys in your wallet. `guardRule()` from [`@veto402/sdk/smart-account`](https://www.npmjs.com/package/@veto402/sdk) creates it, with the merchants and limits that you choose and a sentence (`purpose`) that says what the agent may buy.
-3. Ask your agent to pay. If a rule or a limit is missing, or the purchase does not fit your sentence, its answer says what you have to change.
+3. Ask your agent to pay. If a rule or a limit is missing, or the purchase does not clearly fit your sentence, its answer says what you have to allow.
 
 The server cannot change your wallet: it only holds the agent's key and, unless the guard runs elsewhere, the guard's key. It refuses to pay while another rule lets the agent pay without the guard.
 
@@ -61,15 +61,21 @@ The agent gets a new key for Mainnet, not the one that it uses on Testnet. This 
 
 ## Run the guard on another machine
 
-By default this server also holds the key of the AI guard, which has to co-sign every payment. To keep that key away from the agent's machine, run this somewhere else:
+By default this server also holds the key of the AI guard, which has to sign every payment. Whoever takes over the machine then has both keys: your shops and limits still hold, your sentence does not. To close that gap, run the guard somewhere else:
 
 ```bash
 npx veto402-mcp guard --host 0.0.0.0
 ```
 
-It prints `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`. Add both to the `env` of this server. They open a new vault that only this guard can co-sign for. In your own wallet, add a rule with this guard's key instead. Stopping the guard stops every payment. The connection is plain HTTP, so use a private network or an HTTPS proxy.
+It prints `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`. Add both to the `env` of this server. They open a new vault that only this guard can sign for. In your own wallet, add a rule with this guard's key instead. Stopping the guard stops every payment. The connection is plain HTTP, so use a private network or an HTTPS proxy.
 
-The guard asks every shop itself what it sells and what it charges, so the agent's machine cannot lie to it about a purchase. When it signs for a shop for the first time, it notes in `guard-shops.json` which site belongs to the shop's payment address, and then refuses other sites that name this address. If a shop moves or has several sites, change the file and restart the guard. It asks only shops on the public internet, over HTTPS. For shops in your own network, add `--private-shops`.
+This guard buys for the agent. The agent only says what it wants and signs that. The guard asks the shop itself what it sells and what it charges, compares that with your sentence on the ledger, and sends the payment to nobody but that shop. The agent gets the answer of the shop, never the guard's signature. So whoever controls the agent's machine cannot lie to the guard about a purchase, nor swap it afterwards.
+
+- The guard pays an address only for what one site offers. The wallet page stores that site when you allow a shop. For an address without one, the guard notes the site of the first purchase in `guard-shops.json`. If such a shop moves, change the file and restart the guard.
+- It talks only to shops on the public internet, over HTTPS. For shops in your own network, add `--private-shops`.
+- The shop has to pay the network fee (`areFeesSponsored` in x402, `feePayer` in MPP), because the guard has no money. In x402 on Stellar that is the normal case.
+- A wallet can place 30 orders a minute, four of them at the same time.
+- Both machines need version 0.4.0 or newer.
 
 Whoever runs that machine still has the key of the guard. With `veto402-mcp guard --enclave` in an Intel TDX enclave, nobody has it: the guard makes its key there, and a contract on Stellar checks the proof of the chip. `VETO402_GUARD_KEY` is then the identity of the program instead of a key. [How that works](https://docs.veto402.tech/trust/enclave) and [how to run one](https://github.com/MuhamadHamzah/Veto402/tree/main/deploy/enclave).
 
@@ -79,7 +85,7 @@ Whoever runs that machine still has the key of the guard. With `veto402-mcp guar
 |---|---|
 | `veto402_get_policy` | Reads the agent's rules in your wallet, or the limits, approved merchants and lockdown status of a vault, from the ledger. Returns an error if there is no contract at the address |
 | `veto402_check_risk` | Runs the AI check on a payment request |
-| `veto402_pay_x402` | Checks, co-signs and settles a payment, then returns its explorer link. If the owner has to do something first, it returns `ownerAction`, and `ownerUrl` with the page where they can do it |
+| `veto402_pay_x402` | Buys something, then returns the answer of the shop and the explorer link of the payment. If the owner has to do something first, it returns `ownerAction`, and `ownerUrl` with the page where they can do it, for example allow just this item |
 
 ## The server's vault
 

@@ -23,7 +23,7 @@ const result = await client.pay(shop, {
 console.log(result.data, result.explorerUrl);
 ```
 
-`pay` does everything: it asks the shop for its price, checks the offer, reads the sentence of the owner from the ledger, signs, pays and confirms the payment on the ledger. `intent` says what the agent wants. An offer with another amount or address than the intent names is refused.
+`pay` does everything: it asks the shop for its price, checks the offer, reads the sentence of the owner from the ledger, signs, pays and confirms the payment on the ledger. `intent` says what the agent wants. An offer with another amount or address than the intent names is refused. With `guard: { url, publicKey }` in `openAgentAccount`, [a guard on another machine](/guides/separate-guard) does all that, and the agent only orders.
 
 The agent can pay as soon as the owner has [added the rule](/guides/existing-wallet) for its two public keys.
 
@@ -38,8 +38,8 @@ try {
   await client.pay(url, { intent });
 } catch (error) {
   if (error instanceof PurposeError) {
-    // Not what the owner wrote: error.purpose is their sentence,
-    // and error.payment.item is what the shop offers
+    // Not what the owner wrote, or error.unsure: the guard cannot tell.
+    // error.purpose is their sentence, error.payment.item is the offer
   } else if (error instanceof RuleError) {
     // The owner has to add or remove a rule
   } else if (error instanceof LedgerError) {

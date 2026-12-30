@@ -30,6 +30,8 @@ export function AllowanceForm({
   onSubmit: (limits: PaymentLimits) => void;
   children?: ReactNode;
 }) {
+  const { sites = {} } = initial;
+  const [items, setItems] = useState(initial.items ?? []);
   const [shops, setShops] = useState(initial.merchants === 'any' ? [] : initial.merchants);
   const [anyShop, setAnyShop] = useState(initial.merchants === 'any');
   const [newShop, setNewShop] = useState('');
@@ -69,9 +71,22 @@ export function AllowanceForm({
       if (caps.perTxCap === '0') throw new Error('The limit per payment must be more than 0');
       const merchants = anyShop ? 'any' : addShop();
       if (!merchants.length) throw new Error('Add a shop first, or allow any shop');
-      onSubmit({ merchants, ...caps, ...(purpose.trim() && { purpose }) });
+      onSubmit({ merchants, ...caps, ...(purpose.trim() && { purpose, sites, items }) });
     });
   };
+
+  const row =
+    'flex items-center justify-between gap-3 rounded border border-line bg-canvas py-1.5 pl-2.5 pr-1.5';
+  const removeButton = (what: string, onClick: () => void) => (
+    <button
+      type="button"
+      aria-label={`Remove ${what}`}
+      onClick={onClick}
+      className="shrink-0 rounded p-1 text-muted hover:text-white"
+    >
+      <X className="h-3.5 w-3.5" />
+    </button>
+  );
 
   return (
     <form onSubmit={submit} className="space-y-3">
@@ -97,31 +112,43 @@ export function AllowanceForm({
           )}
         </span>
       </label>
+      {items.length > 0 && purpose.trim() && (
+        <div>
+          <span className="text-xs">And these items, which you allowed yourself</span>
+          <ul className="mt-1 space-y-1.5">
+            {items.map((item) => (
+              <li key={item.id} className={row}>
+                <span className="min-w-0 truncate text-xs text-silver" title={item.name}>
+                  {item.name}
+                </span>
+                {removeButton(item.name, () => setItems(items.filter((other) => other !== item)))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {!anyShop && (
         <div>
           <span className="text-xs">Shops it may pay</span>
           <ul className="mt-1 space-y-1.5">
-            {shops.map((shop) => (
-              <li
-                key={shop}
-                className="flex items-center justify-between gap-3 rounded border border-line bg-canvas py-1.5 pl-2.5 pr-1.5"
-              >
-                <span className="min-w-0 truncate text-xs text-silver" title={shop}>
-                  {shopNames[shop] && (
-                    <span className="mr-2 inline-block first-letter:uppercase">{shopNames[shop]}</span>
+            {shops.map((shop) => {
+              const name = shopNames[shop] ?? sites[shop];
+              return (
+                <li key={shop} className={row}>
+                  <span className="min-w-0 truncate text-xs text-silver" title={shop}>
+                    {name && (
+                      <span className={`mr-2 inline-block ${shopNames[shop] ? 'first-letter:uppercase' : ''}`}>
+                        {name}
+                      </span>
+                    )}
+                    <span className="font-mono">{name ? shortAddress(shop) : shop}</span>
+                  </span>
+                  {removeButton(`shop ${shortAddress(shop)}`, () =>
+                    setShops(shops.filter((other) => other !== shop))
                   )}
-                  <span className="font-mono">{shopNames[shop] ? shortAddress(shop) : shop}</span>
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Remove shop ${shortAddress(shop)}`}
-                  onClick={() => setShops(shops.filter((other) => other !== shop))}
-                  className="shrink-0 rounded p-1 text-muted hover:text-white"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
           <div className="mt-1.5 flex items-end gap-2">
             <input

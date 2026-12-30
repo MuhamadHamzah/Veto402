@@ -17,13 +17,22 @@ import {
   submitAccountTheft,
   submitAddRule,
   withVaultLock,
+  type AgentKeys,
   type PayingAccount,
+  type PaymentLimits,
 } from '@veto402/sdk';
 import type { DemoWallet, WalletKind, WalletTheft } from '../types';
 import { DEMO_MERCHANT } from './testnet';
 import { explorerTxUrl } from './vault-store';
 
 const THEFT_AMOUNT = '10000000000'; // 1,000 XLM
+/** What the owner of a wallet lets an agent do. */
+export const LIMITS = {
+  purpose: 'Weather data for Jakarta',
+  merchants: [DEMO_MERCHANT],
+  perTxCap: '10000000',
+  dailyCap: '50000000',
+};
 
 /** A random number from the visitor's browser. Whoever knows it can use the same demo keys. */
 export const SESSION_ID = /^[0-9a-f]{32}$/;
@@ -73,25 +82,17 @@ function deriveWallet(session: string, kind: WalletKind) {
     contractId: deriveContractId(owner.publicKey(), salt),
     seed,
   });
-  const rule = guardRule({
-    ...agentKeys({ seed }),
-    limits: {
-      purpose: 'Weather data for Jakarta',
-      merchants: [DEMO_MERCHANT],
-      perTxCap: '10000000',
-      dailyCap: '50000000',
-    },
-  });
+  const rule = guardRule({ ...agentKeys({ seed }), limits: LIMITS });
   const agentAlone = {
     ...rule,
     name: 'Agent',
     signers: rule.signers.slice(0, 1),
     policies: undefined,
   };
-  return { owner, salt, account, rule: kind === 'protected' ? rule : agentAlone };
+  return { owner, salt, seed, account, rule: kind === 'protected' ? rule : agentAlone };
 }
 
-type Wallet = ReturnType<typeof deriveWallet>;
+type Wallet = Pick<ReturnType<typeof deriveWallet>, 'owner' | 'salt' | 'account' | 'rule'>;
 
 /** Creates what is still missing. Another request may be doing the same, so a failure is retried. */
 async function ensureCreated({ owner, salt, account, rule }: Wallet): Promise<void> {
@@ -130,11 +131,29 @@ async function withWallet<T>(
   return { ...result, address, balance: await readTokenBalance(address, XLM_SAC) };
 }
 
-/** The keys of the visitor's wallet with Veto402. Creates the wallet unless it exists. */
-export async function openOwnWallet(session: string): Promise<{ account: PayingAccount; payer: Keypair }> {
+/** The visitor's wallet with Veto402. It is on the ledger only after `openOwnWallet`. */
+export function ownWallet(session: string) {
+  const { account, owner, seed } = deriveWallet(session, 'protected');
+  return { account, payer: owner, seed };
+}
+
+/** Creates the visitor's wallet with Veto402 unless it exists. */
+export async function openOwnWallet(session: string) {
   const wallet = deriveWallet(session, 'protected');
   await withVaultLock(wallet.account.contractId, () => ensureCreated(wallet));
-  return { account: wallet.account, payer: wallet.owner };
+  return ownWallet(session);
+}
+
+/** Lets one more agent pay from the visitor's wallet. */
+export async function letAgentPay(
+  session: string,
+  name: string,
+  keys: AgentKeys,
+  limits: PaymentLimits
+): Promise<void> {
+  const wallet = deriveWallet(session, 'protected');
+  const rule = guardRule({ ...keys, name, limits });
+  await withVaultLock(wallet.account.contractId, () => ensureCreated({ ...wallet, rule }));
 }
 
 export function openDemoWallet(session: string, kind: WalletKind): Promise<DemoWallet> {

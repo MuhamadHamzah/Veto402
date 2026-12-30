@@ -80,8 +80,11 @@ export const ONNX_CONSTRAINTS = {
 } as const;
 
 export type VetoGuardLabel = (typeof ONNX_CONSTRAINTS.LABELS)[number];
-/** `OFF_PURPOSE`: nothing is wrong with the payment, but the owner did not allow this purchase. */
-export type VetoGuardVerdict = VetoGuardLabel | 'OFF_PURPOSE';
+/**
+ * Two more answers for a payment that is no attack. `OFF_PURPOSE`: the owner did not allow this purchase.
+ * `UNSURE`: the AI cannot tell, so the owner has to decide.
+ */
+export type VetoGuardVerdict = VetoGuardLabel | 'OFF_PURPOSE' | 'UNSURE';
 
 export const EXPECTED_CORS_HEADERS = {
   exposeHeaders: [

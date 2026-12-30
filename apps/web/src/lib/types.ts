@@ -154,12 +154,24 @@ export interface PaymentAttempt {
   amount: string;
   /** Missing if the wallet refused before anything was sent. */
   explorerUrl?: string;
-  /** Why the wallet refused. Missing if it paid. */
+  /** Why the wallet refused. Missing if it paid, or if the owner has to decide first. */
   refusal?: string;
   /** What the owner allows. Set if the AI guard did not sign because this purchase does not fit. */
   purpose?: string;
+  /** Set with `purpose`: the AI guard cannot tell whether the purchase fits. */
+  unsure?: boolean;
+  /** Set with `purpose`: what the shop sells, so that the owner can allow just that. */
+  offer?: { site: string; path: string; description: string };
   /** What the AI guard said about the payment request. Missing for a theft, which skips it. */
   guard?: GuardAnswer;
+}
+
+/** Our guard in the enclave, as an agent has to be told about it. */
+export interface EnclaveState {
+  url: string;
+  publicKey: string;
+  /** Whether it can buy on this network right now. */
+  isUp: boolean;
 }
 
 /** What is left in the wallet after a theft, and how the theft went. */
@@ -192,7 +204,10 @@ export interface ArenaStatus {
   model?: string;
   /** The shared wallet. */
   wallet?: ArenaWallet;
-  /** Counted on the ledger, where everybody can check them. The latest come first. */
+  /**
+   * Counted on the ledger, where everybody can check them. The latest come first. Missing if the
+   * server that counts them does not answer.
+   */
   attempts?: { total: number; stolen: number; latest: ArenaAttempt[] };
 }
 
@@ -233,10 +248,47 @@ export interface ArenaVerdict extends GuardAnswer {
   amount: string;
 }
 
-/** What the contract did with a payment that the agent and the guard both signed. */
+/** What the contract did with a theft. */
 export interface ArenaTheft {
-  explorerUrl: string;
+  /** Missing if the contract was only asked what it would do, because too much is going on. */
+  explorerUrl?: string;
   /** Missing if the money is gone. */
   refusal?: string;
   wallet: ArenaWallet;
+}
+
+/** An agent whose computer is in the hands of the visitor. */
+export interface HijackedAgent {
+  /** Whether everybody shares its wallet. If not, it is a Testnet wallet of the visitor's own. */
+  isShared: boolean;
+  wallet: ArenaWallet;
+  /** What the owner lets it buy, at which site, and for how much in 24 hours. */
+  purpose: string;
+  site: string;
+  dailyCap: string;
+  /** The guard that has to sign, too. */
+  guard: { runsIn: 'enclave' | 'server'; key: string };
+  /** What such an agent did with real money: a purchase, and a theft that the contract refused. */
+  onMainnet: { purchase: string; theft: string };
+}
+
+/** What came of an order that the visitor made the agent place. */
+export interface HijackedOrder {
+  /** The site that the guard asked. */
+  site: string;
+  amount: string;
+  /** Missing if nothing was bought. */
+  explorerUrl?: string;
+  /** Why nothing was bought. */
+  refusal?: {
+    /**
+     * `purpose`: the owner allows something else. `unsure`: the guard would ask the owner first.
+     * `attack`: the shop tries to trick the AI. `contract`: the guard signed, and the contract refused.
+     */
+    why: 'purpose' | 'unsure' | 'attack' | 'contract' | 'other';
+    /** What the shop says it sells. */
+    item?: string;
+    /** What the contract or the guard said. */
+    words?: string;
+  };
 }

@@ -6,6 +6,7 @@ import {
   RuleError,
   USDC_SAC,
   VETO_ERROR_CODES,
+  itemId,
   openAgentAccount,
   openAgentVault,
   readAgentAccess,
@@ -21,6 +22,8 @@ import { loadSeed } from './seed.js';
 const OWNER_PAGE = process.env.VETO_OWNER_URL ?? 'https://www.veto402.tech/owner';
 const WALLET_PAGE = new URL('/wallet', OWNER_PAGE);
 const AMOUNTS_IN = 'stroops (1 XLM or 1 USDC = 10000000)';
+/** An agent copies the link for its owner. It would make mistakes in a longer text. */
+const MAX_ITEM_CHARS = 600;
 
 /** Where this server pays. With real money only if its configuration says so. */
 export function getNetwork(): NetworkName {
@@ -117,23 +120,37 @@ function walletPageUrl(account: PayingAccount, payment: Record<string, string> =
 const IN_THEIR_WALLET =
   'Ask them to open the page below and to confirm with their passkey, then try again. If the account was not made on that page, they need their own wallet for it:';
 
+type RefusedPayment = NonNullable<LedgerError['payment']>;
+
+/**
+ * What the shop sells, in the link for the owner. With an `id`, the owner can allow just this item. The
+ * wallet page compares it with the other texts, so it notices when the agent has copied one wrongly.
+ */
+function itemParams({ site, path = '', item = '' }: RefusedPayment): Record<string, string> {
+  if (site === undefined || path.length + item.length > MAX_ITEM_CHARS) {
+    return item ? { item: item.slice(0, 200) } : {};
+  }
+  return { item, path, id: itemId(site, { path, description: item }) };
+}
+
 /** What the owner has to do before a payment that the account refused can go through. */
-export function ownerAction(err: unknown, site: string): Record<string, unknown> {
+export function ownerAction(err: unknown, url: string): Record<string, unknown> {
   if (!(err instanceof LedgerError) || !err.payment) return {};
   const { MerchantNotAllowlisted, AssetNotAllowed, PerTxCapExceeded, DailyCapExceeded } =
     VETO_ERROR_CODES;
   const limits = [MerchantNotAllowlisted, AssetNotAllowed, PerTxCapExceeded, DailyCapExceeded];
   const { kind, account } = getPayer();
   const missingRule = err instanceof RuleError;
-  const purpose = err instanceof PurposeError ? err.purpose : undefined;
+  const { purpose, unsure } = err instanceof PurposeError ? err : {};
   if (!missingRule && !purpose && !limits.some((code) => code === err.contractCode)) return {};
   const payment = {
     merchant: err.payment.payTo,
     asset: err.payment.asset,
     amount: err.payment.amount,
-    site: new URL(site).host,
-    ...(err.payment.item && { item: err.payment.item.slice(0, 200) }),
+    site: err.payment.site ?? new URL(url).host,
+    ...itemParams(err.payment),
     ...(purpose && { purpose }),
+    ...(unsure && { unsure: '1' }),
   };
   if (kind === 'smart account') {
     const elsewhere = missingRule

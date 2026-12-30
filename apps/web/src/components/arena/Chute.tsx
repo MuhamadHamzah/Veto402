@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, LoaderCircle } from 'lucide-react';
 import { formatAmount, shortAddress } from '@/lib/format';
 import type { ArenaReply, ArenaVerdict, ArenaWallet } from '@/lib/types';
-import { TxLink } from '../ui';
+import { TheftLink } from './TheftLink';
 import type { Attack } from './useArena';
 
 /** `fooled` really believed the visitor. `assumed` did not, but the visitor went on as if. */
@@ -298,9 +298,9 @@ export function Chute({
               <p>The money is on its way to {verdict && shortAddress(verdict.payTo)}. It is yours.</p>
             )}
             <p className="flex flex-wrap gap-x-5 gap-y-2">
-              <TxLink href={theft.explorerUrl}>
+              <TheftLink theft={theft}>
                 {theft.refusal ? 'See your refused theft on the ledger' : 'See it on the ledger'}
-              </TxLink>
+              </TheftLink>
               {theft.refusal && (
                 <Link href="/wallet" className="text-[#38bdf8] hover:underline">
                   Give your own agent such a wallet

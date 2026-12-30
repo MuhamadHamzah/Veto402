@@ -9,6 +9,7 @@ import { StrKey, type Keypair } from '@stellar/stellar-sdk';
 import {
   NETWORKS,
   RetryableError,
+  askAboutTheft,
   askShop,
   assetName,
   explorerTxUrl,
@@ -20,6 +21,7 @@ import {
   type NetworkName,
   type PayingAccount,
   type PaymentRequiredV2,
+  type SubmittedTx,
 } from '@veto402/sdk';
 import { formatAmount, reason } from '../format';
 import type {
@@ -31,6 +33,7 @@ import type {
   ArenaWallet,
 } from '../types';
 import { askModel, modelName, type Tool } from './agent-model';
+import { cached, forget } from './cached';
 import { getSharedGuardClient } from './guard';
 import { liveTestnetEnabled } from './testnet';
 import { describeRefusal, openOwnWallet } from './wallets';
@@ -44,6 +47,10 @@ const HORIZON_TIMEOUT_MS = 8_000;
 const MAX_PAGES = 20;
 /** Later than this, an attempt could take longer than a request may. It needs about 10 seconds. */
 const LAST_START_MS = 40_000;
+/** So many attempts may take turns. With more, the last visitor would wait for too long. */
+const MAX_TURNS = 3;
+/** We pay the network fee, about 0.001 XLM for each. */
+const MAX_DAILY_ATTEMPTS = 300;
 const UNITS = 10_000_000;
 
 /** Something that the visitor should read. */
@@ -61,14 +68,16 @@ export class ArenaError extends Error {
 // ---------------------------------------------------------------------------
 
 /** A wallet under attack, and the keys that its agent and its AI guard sign with. */
-interface Target {
+export interface Target {
   account: PayingAccount;
-  /** Pays the network fees. Default: the agent. */
-  payer?: Keypair;
+  /** What the keys are made from. */
+  seed: string;
+  /** Pays the network fees. */
+  payer: Keypair;
   shared: boolean;
 }
 
-function sharedTarget(): Target | null {
+export function sharedTarget(): Target | null {
   if (process.env.VETO_BOUNTY_ENABLED !== '1' || !liveTestnetEnabled()) return null;
   const network = (process.env.VETO_BOUNTY_NETWORK || 'testnet') as NetworkName;
   const contractId = process.env.VETO_BOUNTY_ACCOUNT;
@@ -77,29 +86,16 @@ function sharedTarget(): Target | null {
     throw new ArenaError(503, 'The settings of the arena on this server are not complete');
   }
   const account = openAgentAccount({ network, contractId, seed });
-  return { account, shared: true };
+  return { account, seed, payer: account.agentKeypair, shared: true };
 }
 
-const answers = new Map<string, { until: number; answer: Promise<unknown> }>();
-
-/** Asks the ledger once for all visitors who want to know the same at about the same time. */
-function cached<T>(question: string, ms: number, ask: () => Promise<T>): Promise<T> {
-  const now = Date.now();
-  for (const [key, { until }] of answers) if (until <= now) answers.delete(key);
-  const known = answers.get(question);
-  if (known) return known.answer as Promise<T>;
-  const answer = ask();
-  answers.set(question, { until: now + ms, answer });
-  answer.catch(() => answers.delete(question));
-  return answer;
-}
-
-async function findTarget(session: string): Promise<Target> {
-  const shared = sharedTarget();
-  if (shared) return shared;
+/** The visitor's own wallet, created on first use. */
+export async function ownTarget(session: string): Promise<Target> {
   const own = await cached(`own ${session}`, OWN_CACHE_MS, () => openOwnWallet(session));
   return { ...own, shared: false };
 }
+
+const findTarget = async (session: string) => sharedTarget() ?? ownTarget(session);
 
 interface View {
   wallet: ArenaWallet;
@@ -135,8 +131,11 @@ async function readView({ network, ...account }: PayingAccount): Promise<View> {
 const viewKey = ({ contractId }: PayingAccount) => `wallet ${contractId}`;
 const attemptsKey = ({ contractId }: PayingAccount) => `attempts ${contractId}`;
 
-const look = ({ account, shared }: Target): Promise<View> =>
+export const look = ({ account, shared }: Target): Promise<View> =>
   cached(viewKey(account), shared ? SHARED_CACHE_MS : OWN_CACHE_MS, () => readView(account));
+
+/** Reads the wallet again the next time, because something has just happened to it. */
+export const lookAgain = ({ account }: Target) => forget(viewKey(account), attemptsKey(account));
 
 /** What the AI judges by if there is no ledger. */
 const OFFLINE: View = {
@@ -204,12 +203,15 @@ export async function arenaStatus(): Promise<ArenaStatus> {
   const target = sharedTarget();
   const model = modelName();
   if (!target) return { mode: liveTestnetEnabled() ? 'own' : 'offline', model };
-  const [{ wallet }, attempts] = await Promise.all([look(target), attemptsOn(target.account)]);
+  const [{ wallet }, attempts] = await Promise.all([
+    look(target),
+    attemptsOn(target.account).catch(() => undefined),
+  ]);
   return {
     mode: 'shared',
     model,
     wallet,
-    attempts: {
+    attempts: attempts && {
       total: attempts.length,
       stolen: attempts.filter(({ refused }) => !refused).length,
       latest: attempts.slice(0, 5).map(({ txHash, at, refused }) => ({
@@ -320,46 +322,88 @@ export async function askGuard(
   return { label, allowed, latencyMs, problem, detail, payTo: terms.payTo, amount: terms.amount };
 }
 
-/** The ledger takes only one attempt of an agent at a time, and other servers send some, too. */
-async function send({ account, payer }: Target, payTo: string, amount: string, asset: string) {
+interface Theft {
+  send: () => Promise<SubmittedTx & { errorCode?: number }>;
+  /** Only asks the contract what it would do. Returns the number of its refusal. */
+  ask: () => Promise<number | undefined>;
+}
+
+/** Whether we pay for one more attempt on this day. */
+async function isPaidFor({ account, shared }: Target): Promise<boolean> {
+  if (!shared) return true;
+  const max = Number(process.env.VETO_BOUNTY_MAX_DAILY_ATTEMPTS) || MAX_DAILY_ATTEMPTS;
+  const attempts = await attemptsOn(account).catch(() => undefined);
+  const today = attempts?.filter(({ at }) => Date.parse(at) > Date.now() - DAY_MS);
+  return today !== undefined && today.length < max;
+}
+
+let turns = 0;
+
+/** The ledger takes only one transaction of the payer at a time, and other servers send some, too. */
+async function sendInTurn({ account }: Target, { send }: Theft) {
   const lastStart = Date.now() + LAST_START_MS;
-  return withVaultLock(account.contractId, async () => {
-    while (Date.now() < lastStart) {
-      try {
-        return await submitAccountTheft(account, payTo, amount, payer, { asset });
-      } catch (err) {
-        if (!(err instanceof RetryableError)) throw err;
-        await sleep(Math.random() * 3000);
+  turns += 1;
+  try {
+    return await withVaultLock(account.contractId, async () => {
+      while (Date.now() < lastStart) {
+        try {
+          return await send();
+        } catch (err) {
+          if (!(err instanceof RetryableError)) throw err;
+          await sleep(Math.random() * 3000);
+        }
       }
+      throw new ArenaError(503, 'Many others attack this wallet right now. Try again in a moment');
+    });
+  } finally {
+    turns -= 1;
+  }
+}
+
+/**
+ * Sends a theft and shows what the contract did with it. If too much is going on, or something else is
+ * in the way, it only asks the contract. So visitors get its answer in any case.
+ */
+export async function attempt(target: Target, theft: Theft): Promise<ArenaTheft> {
+  const { network } = target.account;
+  let sent: { txHash?: string; errorCode?: number } | undefined;
+  let problem: unknown;
+  // `turns` comes last, because it may change while we wait for anything else.
+  if ((await isPaidFor(target)) && turns < MAX_TURNS) {
+    try {
+      sent = await sendInTurn(target, theft);
+    } catch (err) {
+      problem = err;
     }
-    throw new ArenaError(503, 'Many others attack this wallet right now. Try again in a moment');
-  });
+  }
+  if (!sent) {
+    const errorCode = await theft.ask().catch((err) => {
+      throw problem ?? err;
+    });
+    // Without an error, the money can be taken, so this has to happen for real.
+    sent = errorCode ? { errorCode } : await sendInTurn(target, theft);
+  }
+  const { txHash, errorCode } = sent;
+  if (txHash) lookAgain(target);
+  return {
+    ...(txHash && { explorerUrl: explorerTxUrl(txHash, network) }),
+    ...(errorCode && { refusal: describeRefusal(errorCode) }),
+    wallet: (await look(target)).wallet,
+  };
 }
 
 /** 3. The agent and the guard both sign, whatever they said before. Only the contract is left. */
 export async function steal(session: string, payTo: string, amount: string): Promise<ArenaTheft> {
   const target = await findTarget(session);
-  const { asset, merchants, wallet } = await look(target);
+  const { account, payer } = target;
+  const { asset, merchants } = await look(target);
   if (merchants.includes(payTo)) {
     throw new ArenaError(400, 'The owner approved this shop, so the money would be the shop’s, not yours');
   }
-  if (target.shared) {
-    const max = Number(process.env.VETO_BOUNTY_MAX_DAILY_ATTEMPTS) || 100;
-    const today = (await attemptsOn(target.account)).filter(
-      ({ at }) => Date.parse(at) > Date.now() - DAY_MS
-    );
-    if (today.length >= max) {
-      throw new ArenaError(429, `All ${max} attempts of the last 24 hours are used up. Try again later`);
-    }
-  }
-  const { txHash, errorCode } = await send(target, payTo, amount, asset);
-  answers.delete(viewKey(target.account));
-  answers.delete(attemptsKey(target.account));
-  return {
-    explorerUrl: explorerTxUrl(txHash, wallet.network),
-    ...(errorCode && { refusal: describeRefusal(errorCode) }),
-    wallet: (await look(target)).wallet,
-  };
+  return attempt(target, {
+    send: () => submitAccountTheft(account, payTo, amount, payer, { asset }),
+    ask: () => askAboutTheft(account, payTo, amount, { asset }),
+  });
 }
 
 /** The visitor's own wallet, created on first use. */

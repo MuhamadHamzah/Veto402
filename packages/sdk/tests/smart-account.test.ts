@@ -23,14 +23,17 @@ import {
   VetoX402Client,
   XLM_SAC,
   agentKeys,
+  allowedItem,
+  askAboutTheft,
   checkAgentAccess,
   cleanPurpose,
   encodeBase64Json,
   guardRule,
   limitsScVal,
   openAgentAccount,
+  orderAccountPayment,
   prepareAccountPayment,
-  readPurpose,
+  readRule,
   readSmartAccount,
   ruleAgent,
   ruleAllows,
@@ -42,9 +45,11 @@ import {
   vaultPaymentDigest,
   type AccountOwner,
   type AccountRule,
+  type AgentOrder,
 } from '../src/index.js';
 import {
   LedgerError,
+  RetryableError,
   addr,
   dataKey,
   instanceKey,
@@ -52,10 +57,12 @@ import {
   toHex,
   type LedgerServer,
 } from '../src/ledger.js';
+import { StorageError } from '../src/payment.js';
 import {
   answerFrom,
   recorded,
   withEmptyPurpose,
+  withPurchases,
   without,
   withoutLimits,
 } from './fixtures/recorded-ledger.js';
@@ -68,9 +75,12 @@ const network = vi.hoisted(() => ({
   simulateTx: vi.fn(),
   submitAndConfirm: vi.fn(),
   submitRefused: vi.fn(),
+  submitUnread: vi.fn(),
   extendLifetime: vi.fn(),
   fundWithFriendbot: vi.fn(),
+  isPaymentUsed: vi.fn(),
   readTokenBalance: vi.fn(),
+  sleep: vi.fn(),
 }));
 vi.mock('../src/ledger.js', async (original) => ({
   ...(await original<typeof import('../src/ledger.js')>()),
@@ -242,7 +252,10 @@ describe('Rules for an agent', () => {
     };
     expect(access(agent, program).guarded).toHaveLength(1);
     expect(access(agent, { ...program, address: TESTNET_VERIFIER_ID }).unguarded).toHaveLength(1);
-    expect(access(agent, { ...program, key: 'cd'.repeat(32) }).unguarded).toHaveLength(1);
+    // Nobody has the key of the guard that the owner had before, so its rule does no harm.
+    const before = { ...program, key: 'cd'.repeat(32) };
+    expect(access(agent, before)).toEqual({ guarded: [], unguarded: [] });
+    expect(access(agent, guard).unguarded).toHaveLength(1);
     const named = (signers: AccountRule['signers']) => ruleGuard({ signers } as AccountRule);
     expect([[agent, program], [agent, guard], [agent]].map(named)).toEqual([
       identity,
@@ -288,31 +301,36 @@ describe('Rules for an agent', () => {
 });
 
 describe('What the agent may buy', () => {
-  it('is read from the ledger, for the rule that pays', async () => {
-    expect(await readPurpose(recorded.contractId, 2)).toBe('Weather data for Jakarta');
+  it('is read from the ledger, together with who has to sign', async () => {
+    const [, rule] = (await readSmartAccount(recorded.contractId))!.rules;
+    expect(await readRule(recorded.contractId, 2)).toEqual(rule);
+    expect(rule!.limits!.purpose).toBe('Weather data for Jakarta');
+    // A rule without a policy has no limits.
+    expect(await readRule(recorded.contractId, 0)).toMatchObject({ id: 0, policies: [] });
   });
 
-  it('is not limited by a rule without a policy, or by a vault, which has no rules', async () => {
-    expect(await readPurpose(recorded.contractId, 0)).toBeUndefined();
-    serveLedger(renamed('Count', 'State'));
-    expect(await readPurpose(recorded.contractId, 0)).toBeUndefined();
+  it('is nothing under a rule that has expired, was removed or never existed', async () => {
+    expect(await readRule(recorded.contractId, 1)).toBeNull();
+    expect(await readRule(recorded.contractId, 9)).toBeNull();
+    serveLedger(without(2));
+    expect(await readRule(recorded.contractId, 2)).toBeNull();
+    // Only a payment from a vault names no rule.
+    await expect(readRule(recorded.contractId, undefined)).rejects.toThrow(/is not a Veto402 vault/);
+    expect(await readRule(recorded.contractId, undefined, 'mainnet')).toBeNull();
   });
 
-  it('allows nothing when it is empty on the ledger', async () => {
+  it('is nothing when it is empty on the ledger', async () => {
     serveLedger(withEmptyPurpose());
-    const purpose = await readPurpose(recorded.contractId, 2);
+    const { purpose } = (await readRule(recorded.contractId, 2))!.limits!;
     expect(purpose).toBe('');
-    expect((await readSmartAccount(recorded.contractId))!.rules[1]!.limits!.purpose).toBe('');
     const offer = { resource: { description: 'Weather data' } };
     await expect(new VetoGuardClient().purposeFit(purpose!, offer)).rejects.toThrow(/^Describe/);
   });
 
   it('stays unknown when the ledger has archived it, or when another contract limits the rule', async () => {
-    await expect(readPurpose(recorded.contractId, 3)).rejects.toThrow(/cannot be read/);
+    await expect(readRule(recorded.contractId, 3)).rejects.toThrow(/cannot be read/);
     serveLedger(withoutLimits(recorded.entries, 2));
-    await expect(readPurpose(recorded.contractId, 2)).rejects.toThrow(/cannot be read/);
-    serveLedger(without(2));
-    await expect(readPurpose(recorded.contractId, 9)).rejects.toThrow(/cannot be read/);
+    await expect(readRule(recorded.contractId, 2)).rejects.toThrow(/cannot be read/);
   });
 
   it('is stored as the owner wrote it, or left out', () => {
@@ -402,6 +420,26 @@ describe('Changes by the owner', () => {
     expect(TransactionBuilder.fromXDR(sent, Networks.TESTNET).signatures).toHaveLength(1);
   });
 
+  it('are sent again without asking the owner again, but only if nothing has happened', async () => {
+    const sign = vi.spyOn(owner, 'sign');
+    const change = () => submitSetLimits(owner, recorded.contractId, 2, limits);
+    simulate(28_423, 56_846);
+    network.submitAndConfirm.mockRejectedValueOnce(new RetryableError('Its storage got more expensive'));
+    await change();
+    expect(sign).toHaveBeenCalledTimes(1);
+    const [first, second] = network.submitAndConfirm.mock.calls.map(([sent]) =>
+      TransactionBuilder.fromXDR(sent, Networks.TESTNET)
+    );
+    expect(second!.operations).toEqual(first!.operations);
+    expect(Number(second!.fee) - Number(first!.fee)).toBe(28_423);
+
+    network.submitAndConfirm.mockClear();
+    simulate(28_423);
+    network.submitAndConfirm.mockRejectedValueOnce(new LedgerError('finished as FAILED'));
+    await expect(change()).rejects.toThrow(/FAILED/);
+    expect(network.submitAndConfirm).toHaveBeenCalledTimes(1);
+  });
+
   it('cannot remove the rule that lets the owner in', async () => {
     await expect(submitRemoveRule(owner, recorded.contractId, 0)).rejects.toThrow(/nobody/);
     expect(network.submitAndConfirm).not.toHaveBeenCalled();
@@ -479,45 +517,30 @@ describe('Payments from a smart account', () => {
     serveLedger(withoutRule3());
     const coSign = vi.fn(async () => null);
     expect(await pay(coSign)).toBeNull();
-    const terms = expect.objectContaining({ contextRuleId: 2, payTo: DEMO_MERCHANT });
-    expect(coSign).toHaveBeenCalledWith(expect.anything(), terms, 'Weather data for Jakarta');
+    const allowed = expect.objectContaining({ purpose: 'Weather data for Jakarta' });
+    expect(coSign).toHaveBeenCalledWith(expect.anything(), allowed);
     expect(network.simulateTx).not.toHaveBeenCalled();
   });
 
-  it('come after the proof of a guard in an enclave, if the ledger needs one', async () => {
+  it.each([
+    ['is on this machine too', account, 'submitRefused' as const],
+    ['is elsewhere', { ...account, riskSigner: undefined }, 'submitUnread' as const],
+  ])('with the key of the agent alone are refused, whether the guard %s or not', async (_, paying, submit) => {
     serveLedger(withoutRule3());
-    simulate(28_423, 28_423);
-    const coSign = vi.fn(async () => sigData);
-    await pay(coSign, { feesSponsored: true });
-    expect(enclave.submitGuardProof).not.toHaveBeenCalled();
-    const proof = { key: 'ab' };
-    enclave.findMissingProof.mockResolvedValueOnce(proof);
-    await pay(coSign, { feesSponsored: true });
-    const { submitGuardProof } = enclave;
-    expect(submitGuardProof).toHaveBeenCalledExactlyOnceWith(account.agentKeypair, proof, 'testnet');
-    const [proven] = submitGuardProof.mock.invocationCallOrder;
-    const [first, second] = coSign.mock.invocationCallOrder;
-    expect(first).toBeLessThan(proven!);
-    expect(proven).toBeLessThan(second!);
-  });
-
-  it('with the key of the agent alone are refused, which the ledger can show for any guard', async () => {
-    serveLedger(withoutRule3());
-    simulate(28_423);
-    const allowed = await pay(async () => sigData, { feesSponsored: true });
-    const refused = VETO_ERROR_CODES.MissingRiskCoSignature;
-    network.simulateTx.mockRejectedValueOnce(new LedgerError('refused', refused));
-    network.submitRefused.mockResolvedValueOnce({ txHash: 'ab' });
-    // The key of this guard is elsewhere, so the thief has nothing that could sign for it.
-    const theft = submitAccountTheft({ ...account, riskSigner: undefined }, DEMO_MERCHANT, '100000', undefined, {
-      agentKeyOnly: true,
-      allowed: allowed!.xdr,
-    });
-    expect(await theft).toEqual({ txHash: 'ab', errorCode: refused });
-    const [, , stolen, similar] = network.submitRefused.mock.calls[0]!;
-    const [paid] = TransactionBuilder.fromXDR(allowed!.xdr, Networks.TESTNET).operations;
-    expect(Operation.fromXDRObject(similar)).toEqual(paid);
-    expect(Operation.fromXDRObject(stolen)).not.toEqual(paid);
+    const errorCode = VETO_ERROR_CODES.MissingRiskCoSignature;
+    network.simulateTx.mockRejectedValue(new LedgerError('refused', errorCode));
+    network[submit].mockResolvedValueOnce({ txHash: 'ab' });
+    const steal = [paying, DEMO_MERCHANT, '100000'] as const;
+    const alone = { agentKeyOnly: true };
+    expect(await submitAccountTheft(...steal, undefined, alone)).toEqual({ txHash: 'ab', errorCode });
+    // Only the agent has signed what is sent to the ledger, so that everybody can see the refusal.
+    const [, , stolen] = network[submit].mock.calls[0]!;
+    const signedBy = (key: string) => stolen.toXDR('hex').includes(key);
+    expect([agentHex, recorded.guardPublicKey].map(signedBy)).toEqual([true, false]);
+    // A question costs nothing, and gets the same answer.
+    expect(await askAboutTheft(...steal, alone)).toBe(errorCode);
+    expect(network[submit]).toHaveBeenCalledTimes(1);
+    network.simulateTx.mockReset();
   });
 
   it('are refused when the shop sells something else than the owner allows', async () => {
@@ -535,9 +558,11 @@ describe('Payments from a smart account', () => {
     const client = new VetoX402Client({ smartAccount: account, guard: guard as never, fetchImpl });
     const refusal = await client.pay(resource.url).catch((err: unknown) => err);
     expect(refusal).toBeInstanceOf(PurposeError);
+    const about = { site: 'shop.example', path: '/signals', item: 'Trading signals' };
     expect(refusal).toMatchObject({
       purpose: 'Weather data for Jakarta',
-      payment: { payTo: DEMO_MERCHANT, amount: '100000', item: 'Trading signals' },
+      unsure: false,
+      payment: { payTo: DEMO_MERCHANT, amount: '100000', ...about },
     });
     // The agent may say what it wants. The guard is told what the ledger says.
     const asked = { purpose: 'Weather data for Jakarta' };
@@ -545,31 +570,29 @@ describe('Payments from a smart account', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it('tell a guard on another machine where they are made, but no secrets', async () => {
-    serveLedger(withoutRule3());
+  it('are only for the site that the owner allowed, and for an item allowed by hand', async () => {
     const accept = { scheme: 'exact', network: 'stellar:testnet', amount: '100000', payTo: DEMO_MERCHANT, asset: XLM_SAC };
-    const challenge = encodeBase64Json({ x402Version: 2, accepts: [accept] });
-    const askGuard = vi.fn(async (_: URL, init: RequestInit) => {
-      expect(init.body).not.toContain('secret');
-      return Response.json({ error: 'shop.example does not ask for this payment' }, { status: 409 });
-    });
-    const askLedger = globalThis.fetch;
-    vi.stubGlobal('fetch', (url: URL, init: RequestInit) =>
-      (url.host === 'guard.example' ? askGuard : askLedger)(url, init)
-    );
-    const client = new VetoX402Client({
-      smartAccount: { ...account, remoteGuard: { url: 'https://guard.example', publicKey: '01' } },
-      guard: { checkRisk: async () => ({ allowed: true, label: 'SAFE' }) } as never,
-      fetchImpl: async () => new Response('{}', { status: 402, headers: { 'PAYMENT-REQUIRED': challenge } }),
-    });
-    const headers = { Authorization: 'secret', 'content-type': 'application/json' };
-    const url = 'https://shop.example/weather';
-    await expect(client.pay(url, { method: 'POST', headers, body: '{"city":"Jakarta"}' })).rejects.toThrow(
-      'The guard refused the request: shop.example does not ask for this payment'
-    );
-    const { purchase } = JSON.parse(askGuard.mock.calls[0]![1].body as string);
-    const contentType = 'application/json';
-    expect(purchase).toEqual({ url, method: 'POST', contentType, body: '{"city":"Jakarta"}' });
+    const offer = { url: 'https://shop.example/chips', description: 'Casino chips' };
+    const challenge = encodeBase64Json({ x402Version: 2, resource: offer, accepts: [accept] });
+    const fetchImpl = async () =>
+      new Response('{}', { status: 402, headers: { 'PAYMENT-REQUIRED': challenge } });
+    const guard = {
+      checkRisk: async () => ({ allowed: true, label: 'SAFE' }),
+      coSignIfSafe: vi.fn(async (_: { purpose?: string }) => ({ allowed: false, label: 'SAFE' })),
+    };
+    const client = new VetoX402Client({ smartAccount: account, guard: guard as never, fetchImpl });
+    const purpose = 'Weather data for Jakarta';
+    const chips = allowedItem('shop.example', { path: '/chips', description: 'Casino chips' });
+    const allow = (more: object) => serveLedger(withPurchases(withoutRule3(), { purpose, ...more }));
+
+    allow({ sites: { [DEMO_MERCHANT]: 'other.example' } });
+    await expect(client.pay(offer.url)).rejects.toThrow('belongs to other.example, but this purchase is from shop.example');
+    expect(guard.coSignIfSafe).not.toHaveBeenCalled();
+    allow({ sites: { [DEMO_MERCHANT]: 'shop.example' }, items: [chips] });
+    await expect(client.pay(offer.url)).rejects.toThrow(/co-signature withheld/);
+    allow({ items: [{ ...chips, id: '0'.repeat(16) }] });
+    await expect(client.pay(offer.url)).rejects.toThrow(/co-signature withheld/);
+    expect(guard.coSignIfSafe.mock.calls.map(([{ purpose }]) => purpose)).toEqual([undefined, purpose]);
   });
 
   it.each([
@@ -599,6 +622,120 @@ describe('Payments from a smart account', () => {
     simulate(28_423);
     expect(await pay(async () => sigData)).not.toBeNull();
     expect(network.extendLifetime).not.toHaveBeenCalled();
+  });
+
+  describe('through a guard on another machine', () => {
+    const remote = {
+      ...account,
+      riskSigner: undefined,
+      remoteGuard: { url: 'https://guard.example', publicKey: recorded.guardPublicKey },
+    };
+    const payment = { payTo: DEMO_MERCHANT, amount: '100000', asset: XLM_SAC };
+    const url = 'https://shop.example/weather';
+    const accept = { ...payment, scheme: 'exact', network: 'stellar:testnet' };
+    const price = encodeBase64Json({ x402Version: 2, resource: { description: 'Weather' }, accepts: [accept] });
+    const shop = vi.fn(async (..._: unknown[]) =>
+      new Response('{}', { status: 402, headers: { 'PAYMENT-REQUIRED': price } })
+    );
+    const client = new VetoX402Client({
+      smartAccount: remote,
+      guard: { checkRisk: async () => ({ allowed: true, label: 'SAFE' }) } as never,
+      fetchImpl: shop as never,
+    });
+    /** Serves the ledger, and a guard that answers like this. */
+    function serveGuard(answer: () => Response | Promise<Response>) {
+      serveLedger(withoutRule3());
+      const askLedger = globalThis.fetch;
+      const guard = vi.fn(async (..._: [URL, RequestInit]) => answer());
+      vi.stubGlobal('fetch', (url: URL, init: RequestInit) =>
+        (url.host === 'guard.example' ? guard : askLedger)(url, init)
+      );
+      return guard;
+    }
+    const reply = (body: string, status = 200, headers = {}, attempts = 1) =>
+      new Response(body, { headers: { 'Veto402-Reply': encodeBase64Json({ status, headers, attempts }) } });
+
+    it('are ordered with the signature of the agent, and only the answer of the shop comes back', async () => {
+      const guard = serveGuard(() => reply('{"tempC":21}', 200, { 'content-type': 'application/json' }));
+      network.isPaymentUsed.mockResolvedValueOnce(true);
+      const headers = { accept: 'application/json', 'Content-Type': 'application/json' };
+      const bought = await client.pay(url, { method: 'POST', headers, body: '{"city":"Jakarta"}' });
+      expect(bought).toMatchObject({ ok: true, settledOnChain: true, data: { tempC: 21 }, payment });
+      expect(shop).toHaveBeenCalledTimes(1);
+
+      const [asked, { body }] = guard.mock.calls[0]!;
+      expect(asked.href).toBe('https://guard.example/buy');
+      const { terms, agentSignature, purchase, guardPublicKey, item } = JSON.parse(body as string);
+      const json = 'application/json';
+      expect(purchase).toEqual({ url, method: 'POST', contentType: json, accept: json, body: '{"city":"Jakarta"}' });
+      expect([guardPublicKey, item]).toEqual([recorded.guardPublicKey, 'Weather']);
+      expect(terms).toMatchObject({ ...payment, network: 'testnet', vault: recorded.contractId, contextRuleId: 2 });
+      const digest = Buffer.from(vaultPaymentDigest(terms));
+      expect(account.agentKeypair.verify(digest, Buffer.from(agentSignature, 'hex'))).toBe(true);
+      const { nonce } = terms;
+      expect(network.isPaymentUsed).toHaveBeenCalledWith(expect.objectContaining({ nonce }), 'testnet');
+    });
+
+    it('are not ordered with headers that may hold a secret', async () => {
+      const guard = serveGuard(() => reply(''));
+      const headers = { Authorization: 'secret', accept: 'text/csv' };
+      await expect(client.pay(url, { headers })).rejects.toThrow(/could hold a secret, such as "Authorization"/);
+      expect(guard).not.toHaveBeenCalled();
+    });
+
+    it('come after the proof of a guard in an enclave, if the ledger needs one', async () => {
+      serveLedger(withoutRule3());
+      const send = vi.fn(async (_: AgentOrder) => 'bought');
+      const { submitGuardProof, findMissingProof } = enclave;
+      expect(await orderAccountPayment(remote, payment, send)).toBe('bought');
+      expect(submitGuardProof).not.toHaveBeenCalled();
+      const proof = { key: 'ab' };
+      findMissingProof.mockResolvedValueOnce(proof);
+      await orderAccountPayment(remote, payment, send);
+      expect(submitGuardProof).toHaveBeenCalledExactlyOnceWith(account.agentKeypair, proof, 'testnet');
+      const [proven] = submitGuardProof.mock.invocationCallOrder;
+      const [first, second] = send.mock.invocationCallOrder;
+      expect(first).toBeLessThan(proven!);
+      expect(proven).toBeLessThan(second!);
+    });
+
+    it('are ordered again with a new signature once the agent has renewed the storage', async () => {
+      serveLedger(withoutRule3());
+      const entries = [instanceKey(recorded.contractId)];
+      const send = vi.fn(async (_: AgentOrder) => 'bought');
+      send.mockRejectedValueOnce(new StorageError(entries));
+      expect(await orderAccountPayment(remote, payment, send)).toBe('bought');
+      const { agentKeypair } = account;
+      const [, payer, keys] = network.extendLifetime.mock.calls[0]!;
+      expect([payer, keys]).toEqual([agentKeypair, entries]);
+      const [[first], [second]] = send.mock.calls as [[AgentOrder], [AgentOrder]];
+      expect(second.terms.nonce).not.toBe(first.terms.nonce);
+      expect(second.agentSignature).not.toBe(first.agentSignature);
+      // Once is enough.
+      send.mockRejectedValue(new StorageError(entries));
+      await expect(orderAccountPayment(remote, payment, send)).rejects.toThrow(StorageError);
+      expect(network.extendLifetime).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      [true, /The payment went through, but the connection broke/],
+      [false, /broke while paying: reset\. The payment can still go through within a minute/],
+    ])('leave no doubt about the money when the answer is lost: paid %s', async (isPaid, message) => {
+      const error = 'The connection to shop.example broke while paying: reset';
+      serveGuard(() => Response.json({ error, mayBePaid: true }, { status: 502 }));
+      network.isPaymentUsed.mockResolvedValue(isPaid);
+      await expect(client.pay(url)).rejects.toThrow(message);
+      network.isPaymentUsed.mockReset();
+    });
+
+    it('are explained when the shop refuses one that it has already', async () => {
+      serveGuard(() => reply('{"error":"used"}', 402, {}, 2));
+      network.isPaymentUsed.mockResolvedValue(true);
+      const refused = await client.pay(url);
+      expect(refused).toMatchObject({ ok: false, status: 402, settledOnChain: true });
+      expect(refused.errorReason).toMatch(/^The payment went through, but the connection broke/);
+      network.isPaymentUsed.mockReset();
+    });
   });
 
   const usdc = STELLAR_IDENTIFIERS.TESTNET_USDC_SAC;

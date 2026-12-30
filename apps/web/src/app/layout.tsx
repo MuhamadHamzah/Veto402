@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { SITE } from '@/lib/links';
 import './globals.css';
 
 // The files are in the repository, so that the site can be built without access to Google Fonts.
@@ -27,7 +28,7 @@ const description =
   'Write in one sentence what your AI agent may buy. An AI guard signs only the payments that fit, and a contract on Stellar refuses all others.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://www.veto402.tech'),
+  metadataBase: new URL(SITE),
   title,
   description,
   openGraph: { type: 'website', siteName: 'Veto402', url: '/', title, description },

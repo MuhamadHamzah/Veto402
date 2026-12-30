@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import type { NetworkName, PaymentLimits } from '@veto402/sdk/smart-account';
-import { DOCS } from '@/lib/links';
+import { DOCS, SITE } from '@/lib/links';
 import { mcpConfig } from '@/lib/mcp-config';
-import { CopyButton } from '../ui';
+import type { EnclaveState } from '@/lib/types';
+import { CopyButton, linkClass } from '../ui';
 import { AllowanceForm } from './AllowanceForm';
 
-const SITE = 'https://www.veto402.tech';
 /** A shop of the Stellar Development Foundation. It takes 0.01 USDC. */
 const MAINNET_SHOP = 'https://stellar.org/x402-demo/api/protected/mainnet';
 
@@ -15,6 +15,7 @@ const MAINNET_SHOP = 'https://stellar.org/x402-demo/api/protected/mainnet';
 export function AddAgent({
   wallet,
   network,
+  enclave,
   demo,
   shopNames,
   disabled,
@@ -22,6 +23,8 @@ export function AddAgent({
 }: {
   wallet: string;
   network: NetworkName;
+  /** Our guard in the enclave. Undefined until we know whether it runs. */
+  enclave: EnclaveState | null | undefined;
   /** What to suggest for our agent. Missing if it already has an allowance. */
   demo?: PaymentLimits;
   shopNames: Record<string, string>;
@@ -29,11 +32,14 @@ export function AddAgent({
   onAllowDemo: (limits: PaymentLimits) => void;
 }) {
   const [choice, setChoice] = useState<'demo' | 'own'>('demo');
+  const [place, setPlace] = useState<'enclave' | 'computer'>('enclave');
   const own = choice === 'own' || !demo;
+  const guard = enclave?.isUp && place === 'enclave' ? enclave : undefined;
   const { origin } = window.location;
   const config = mcpConfig({
     VETO402_ACCOUNT: wallet,
     ...(network !== 'testnet' && { VETO402_NETWORK: network }),
+    ...(guard && { VETO402_GUARD_URL: guard.url, VETO402_GUARD_KEY: guard.publicKey }),
     // Passkeys work only on the site that made them, so the agent has to link to that site.
     ...(origin !== SITE && { VETO_OWNER_URL: `${origin}/owner` }),
   });
@@ -69,6 +75,11 @@ export function AddAgent({
       )}
       {own ? (
         <ol className="mt-4 list-decimal space-y-3 pl-4">
+          {enclave !== undefined && (
+            <li>
+              <GuardPlace isUp={enclave?.isUp ?? false} place={place} onChange={setPlace} />
+            </li>
+          )}
           <li>
             Add this to Claude, Cursor or another MCP client (
             <a
@@ -90,7 +101,7 @@ export function AddAgent({
             <span className="text-silver">
               {network === 'mainnet'
                 ? `“Pay 0.01 USDC for ${MAINNET_SHOP} with veto402.”`
-                : `“Pay for the weather data at ${origin}/api/x402/approved with veto402.”`}
+                : `“Pay for the weather data at ${guard ? SITE : origin}/api/x402/approved with veto402.”`}
             </span>
           </li>
           <li>It answers with a link to this page. Open it and allow the payment with your passkey.</li>
@@ -112,5 +123,69 @@ export function AddAgent({
         </div>
       )}
     </section>
+  );
+}
+
+const PLACES = [
+  {
+    place: 'enclave',
+    name: 'In our enclave',
+    note: 'Even somebody who takes over the computer of your agent can only buy what you allow. This works while our machine runs. If it stops, your money is safe, and you choose another guard.',
+  },
+  {
+    place: 'computer',
+    name: 'On the computer of your agent',
+    note: 'Nobody else is needed. But whoever takes over that computer has both keys, so only your shops and limits protect you then, not your sentence.',
+  },
+] as const;
+
+/** Where the AI guard of the new agent runs. There is no choice while our own machine is off. */
+function GuardPlace({
+  isUp,
+  place,
+  onChange,
+}: {
+  isUp: boolean;
+  place: 'enclave' | 'computer';
+  onChange: (place: 'enclave' | 'computer') => void;
+}) {
+  if (!isUp) {
+    return (
+      <>
+        The AI guard will run on the computer of your agent, because our machine with the enclave is off right
+        now. To protect you even if somebody takes over that computer,{' '}
+        <a href={`${DOCS}/guides/separate-guard`} target="_blank" rel="noreferrer" className={linkClass}>
+          run the guard on another machine
+        </a>
+        .
+      </>
+    );
+  }
+  return (
+    <>
+      <span id="guard-place">Choose where its AI guard runs:</span>
+      <div role="radiogroup" aria-labelledby="guard-place" className="mt-2 space-y-2">
+        {PLACES.map(({ place: value, name, note }) => (
+          <label
+            key={value}
+            className={`flex cursor-pointer items-start gap-2.5 rounded-[4px] border p-3 ${
+              place === value ? 'border-emerald/50 bg-emerald/[0.06]' : 'border-line'
+            }`}
+          >
+            <input
+              type="radio"
+              name="guard-place"
+              checked={place === value}
+              onChange={() => onChange(value)}
+              className="mt-1 accent-[#30d158]"
+            />
+            <span>
+              <span className="block font-semibold text-white">{name}</span>
+              <span className="text-xs">{note}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </>
   );
 }

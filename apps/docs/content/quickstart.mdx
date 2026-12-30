@@ -11,6 +11,8 @@ On the same page, choose **Connect your own** and copy the configuration into yo
 claude mcp add --env VETO402_ACCOUNT=C... --transport stdio veto402 "--" npx -y veto402-mcp
 ```
 
+With this command, the AI guard runs on the computer of your agent. While our guard [in an enclave](/trust/enclave) is on, the page offers that one first. It needs two more settings, `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`.
+
 The first start downloads about 180 MB, mostly the program that runs the AI model. [Other clients](/guides/connect-agent)
 </Step>
 <Step title="Ask it to buy something">
@@ -26,10 +28,10 @@ It cannot, because you have not allowed anything yet. It answers with a link.
 Open the link. The page shows which address wants how much money for what. Add test USDC with one click, write what the agent may buy (this shop sells “Access to protected content”), set the limits, and confirm with your fingerprint.
 </Step>
 <Step title="Ask again">
-Now the agent pays 0.01 USDC and gets the content. Its answer has a link to the transaction.
+Now the agent gets the content for 0.01 USDC. Its answer has a link to the transaction.
 </Step>
 <Step title="Take the sentence away">
-On the wallet page, change the sentence to “Weather data” and ask your agent to buy the same thing again. The guard does not sign, although the shop, the price and the agent are the same.
+On the wallet page, change the sentence to “Weather data” and ask your agent to buy the same thing again. The guard refuses, although the shop, the price and the agent are the same.
 </Step>
 </Steps>
 
@@ -37,4 +39,4 @@ On the wallet page, change the sentence to “Weather data” and ask your agent
 
 - [Write a good sentence](/concepts/sentence), and see what the AI makes of it.
 - [Use real money](/guides/wallet#real-money), with small amounts.
-- [Move the guard to another machine](/guides/separate-guard), so that whoever takes over your computer cannot pay either.
+- [Run the guard on a machine of your own](/guides/separate-guard), so that whoever takes over the computer of your agent can only order what you allow.

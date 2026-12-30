@@ -4,19 +4,37 @@ export interface PaymentRequest {
   asset: string;
   amount: string;
   site: string;
-  /** What the shop says it sells. */
+  /** What the shop says it sells, and at which address of its site. */
   item?: string;
-  /** What the owner allowed when the AI guard found that this item does not fit. */
+  path?: string;
+  /** Stands for exactly this item, see `itemId` in the SDK. Missing if the link would be too long. */
+  id?: string;
+  /** What the owner allowed when the AI guard did not sign for this item. */
   purpose?: string;
+  /** The AI guard could not tell whether the item fits. */
+  unsure?: boolean;
 }
+
+/** An agent sends at most as much, see `itemParams` in packages/mcp. */
+const MAX_TEXT = 600;
 
 export function readPaymentRequest(params: URLSearchParams): PaymentRequest | null {
   const merchant = params.get('merchant');
   const asset = params.get('asset');
   const amount = params.get('amount');
   if (!merchant || !asset || !amount || !/^\d{1,18}$/.test(amount)) return null;
-  const text = (name: string) => params.get(name)?.slice(0, 200) || undefined;
-  return { merchant, asset, amount, site: params.get('site') ?? '', item: text('item'), purpose: text('purpose') };
+  const text = (name: string) => params.get(name)?.slice(0, MAX_TEXT) || undefined;
+  return {
+    merchant,
+    asset,
+    amount,
+    site: text('site') ?? '',
+    item: text('item'),
+    path: text('path'),
+    id: text('id'),
+    purpose: text('purpose'),
+    unsure: params.get('unsure') === '1' || undefined,
+  };
 }
 
 /** Limits in one asset, and what still counts against the daily one. */

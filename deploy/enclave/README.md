@@ -63,4 +63,5 @@ A new image, setting or machine means a new identity. No wallet trusts it until 
 2. Put the new digest into `docker-compose.yml`, and start the machine with it.
 3. Run `node scripts/enclave-proof.mjs https://...` with the address of the machine. It uses the wallet of
    `scripts/mainnet-proof.mjs` to buy something through the new guard, and saves the guard for `/guard`.
-4. Add the identity to `KNOWN_GUARDS` in `apps/web/src/lib/guards.ts`, so that the wallet page knows it.
+4. Run `node scripts/arena-wallet.mjs`. It lets an agent of the wallet on `/attack` buy through the new guard.
+5. Add the identity to `KNOWN_GUARDS` in `apps/web/src/lib/guards.ts`, so that the wallet page knows it.

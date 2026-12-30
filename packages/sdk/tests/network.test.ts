@@ -25,14 +25,14 @@ import {
   parseTransferEnvelope,
   prepareAccountPayment,
   quoteUsdc,
-  readPurpose,
+  readRule,
   readSmartAccount,
   readSpendableXlm,
   submitOwnerPayment,
   vaultPaymentDigest,
   type NetworkName,
 } from '../src/index.js';
-import { addr, i128, server, submitAndConfirm, toHex } from '../src/ledger.js';
+import { addr, i128, isPaymentUsed, server, submitAndConfirm, toHex } from '../src/ledger.js';
 import { answerFrom, onMainnet, recorded, without } from './fixtures/recorded-ledger.js';
 
 const { testnet, mainnet } = NETWORKS;
@@ -119,7 +119,7 @@ describe('A smart account on Mainnet', () => {
       { id: 2, contract: mainnet.xlm, limits: { purpose: 'Weather data for Jakarta' } },
     ]);
     expect(unguarded).toEqual([]);
-    expect(await readPurpose(contractId, 2, 'mainnet')).toBe('Weather data for Jakarta');
+    expect(await readRule(contractId, 2, 'mainnet')).toEqual(guarded[0]);
     expect(new Set(asked)).toEqual(new Set(['mainnet']));
     // On Testnet, there is nothing at this address.
     expect(await readSmartAccount(contractId)).toBeNull();
@@ -139,12 +139,34 @@ describe('A smart account on Mainnet', () => {
     const coSign = vi.fn(async () => new Uint8Array(4));
     const paying = prepareAccountPayment(account, DEMO_MERCHANT, '100000', coSign, sponsored);
     await expect(paying).rejects.toThrow(`simulated ${agentPublicKey} ${Networks.PUBLIC}`);
-    const [digest, terms, purpose] = coSign.mock.calls[0] as never as [Uint8Array, never, string];
-    expect(terms).toMatchObject({ network: 'mainnet', vault: contractId, contextRuleId: 2 });
-    expect(toHex(digest)).toBe(toHex(vaultPaymentDigest(terms)));
-    expect(purpose).toBe('Weather data for Jakarta');
+    const [digest, allowed] = coSign.mock.calls[0] as never as [Uint8Array, object];
+    expect(allowed).toMatchObject({ purpose: 'Weather data for Jakarta' });
+    // Both signatures are only good on Mainnet.
+    const [tx] = simulate.mock.calls[0]!;
+    const { credentials } = tx.operations[0].auth[0];
+    const { nonce, signatureExpirationLedger } = credentials.address;
+    const payment = { payTo: DEMO_MERCHANT, asset: mainnet.xlm, amount: '100000' };
+    const rule = { vault: contractId, contextRuleId: 2, accountVersion: '0.7' as const };
+    const terms = { ...payment, ...rule, nonce: String(nonce), signatureExpirationLedger };
+    expect(toHex(digest)).toBe(toHex(vaultPaymentDigest({ ...terms, network: 'mainnet' })));
     expect(new Set(asked)).toEqual(new Set(['mainnet']));
     vi.restoreAllMocks();
+  });
+
+  it('tells whether a payment was used up, from what the ledger keeps about it', async () => {
+    // Recorded on Testnet after the payment 9aad116ae889e59a37d6c83d82a3725ff422b30aac5400707401790c91cf7d5f.
+    const from = 'CBQIGBBVCC4LKDRDJGPI26HCCG7Y3RYNK24TV7RQD3J2XWOK4GEMDTM6';
+    const nonce = '4177079218085301892';
+    serve({
+      testnet: {
+        'AAAABgAAAAFggwQ1ELi1DiNJno144hG/jccNVrk6/jAe06vZyuGIwQAAABU59/dq8KQOhAAAAAA=':
+          'AAAABgAAAAAAAAABYIMENRC4tQ4jSZ6NeOIRv43HDVa5Ov4wHtOr2crhiMEAAAAVOff3avCkDoQAAAAAAAAAAQ==',
+      },
+    });
+    expect(await isPaymentUsed({ from, nonce }, 'testnet')).toBe(true);
+    expect(await isPaymentUsed({ from, nonce }, 'mainnet')).toBe(false);
+    expect(await isPaymentUsed({ from, nonce: '1' }, 'testnet')).toBe(false);
+    expect(await isPaymentUsed({ from: contractId, nonce }, 'testnet')).toBe(false);
   });
 
   it('says so when the agent has no XLM for the fee, because nobody gives it any', async () => {
@@ -356,6 +378,26 @@ describe('A transaction with real money', () => {
     expect(result).toBeInstanceOf(RetryableError);
     expect(String(result)).toMatch(/another one of this account instead/);
     expect(seconds).toBe(6);
+  });
+
+  it('may be made again if its storage got more expensive after the simulation', async () => {
+    const failed = (code: string) => ({
+      status: 'FAILED',
+      resultXdr: {
+        result: {
+          type: 'txFailed',
+          results: [
+            { type: 'opInner', tr: { type: 'invokeHostFunction', invokeHostFunctionResult: { type: code } } },
+          ],
+        },
+      },
+    });
+    const short = await send(failed('invokeHostFunctionInsufficientRefundableFee'));
+    expect(short.result).toBeInstanceOf(RetryableError);
+    expect(String(short.result)).toMatch(/storage got more expensive/);
+    const refused = await send(failed('invokeHostFunctionTrapped'));
+    expect(refused.result).not.toBeInstanceOf(RetryableError);
+    expect(String(refused.result)).toMatch(/finished as FAILED$/);
   });
 
   it('is not made again while a server cannot know yet who took the number', async () => {

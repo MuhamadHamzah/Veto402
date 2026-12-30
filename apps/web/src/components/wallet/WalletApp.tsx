@@ -10,26 +10,35 @@ import type {
   PaymentLimits,
   SubmittedTx,
 } from '@veto402/sdk/smart-account';
+import { chooseKeys } from '@/lib/demo-keys';
 import { formatAmount, formatXlm, shortAddress, toUnits } from '@/lib/format';
 import { chooseNetwork, readNetwork } from '@/lib/network';
-import type { PaymentAttempt } from '@/lib/types';
 import { Panel, TxLink, quietButton } from '../ui';
 import { AddAgent } from './AddAgent';
 import { AddMoney } from './AddMoney';
-import { AgentCard } from './AgentCard';
-import { ApprovalRequest, isIntact, readAgentRequest, type AgentRequest } from './ApprovalRequest';
+import { AgentCard, type DemoPayment } from './AgentCard';
+import {
+  ApprovalRequest,
+  allowsItem,
+  isIntact,
+  readAgentRequest,
+  type AgentRequest,
+} from './ApprovalRequest';
 import { NetworkSwitch } from './NetworkSwitch';
 import { WalletCard } from './WalletCard';
 import { WalletStart } from './WalletStart';
 import { useDemoAgent, type DemoStep } from './useDemoAgent';
+import { useEnclave } from './useEnclave';
 import { useWallet, type WalletEvent } from './useWallet';
 
 const PASSKEY_LABEL = 'Confirm with your passkey. After that it takes about 10 seconds.';
 const PAY_LABEL = {
-  buy: 'The agent pays the shop. This takes 10 to 30 seconds.',
+  buy: 'The agent orders weather data. This takes 10 to 30 seconds.',
+  doubt: 'The agent orders sunset times. This takes 10 to 30 seconds.',
   stray: 'The agent wants something else from the same shop. This takes 10 to 30 seconds.',
   steal: 'Sending the theft to Stellar Testnet. This takes 10 to 20 seconds.',
 };
+const GOODS = { buy: 'weather data', doubt: 'sunset times', stray: 'trading signals', steal: 'nothing' };
 
 /** What is going on right now: progress, a problem, or, for a few seconds, what has just happened. */
 function Status({
@@ -121,9 +130,12 @@ function Wallet({
     attempt, dismiss, record, refresh, create, open, close, change, quote,
   } = useWallet(network);
   const demo = useDemoAgent(wallet?.contractId, !isReal);
+  const enclave = useEnclave(network);
   const [request, setRequest] = useState<AgentRequest | null>(null);
+  /** A rule that was removed because its agent has another guard now. The owner will want the same again. */
+  const [replaced, setReplaced] = useState<AccountRule>();
   /** The demo agent's last payment, by wallet and rule. */
-  const [payments, setPayments] = useState<Record<string, PaymentAttempt>>({});
+  const [payments, setPayments] = useState<Record<string, DemoPayment>>({});
   const disabled = Boolean(busy);
 
   useEffect(() => {
@@ -169,7 +181,8 @@ function Wallet({
     sdk.checkAgentAccess(wallet, keys.agentPublicKey, keys.guardPublicKey);
   const findRule = ({ guarded }: AgentAccess, asset: string) =>
     guarded.find((rule) => rule.contract === asset && rule.limits);
-  const demoRule = demo.keys && findRule(accessOf(demo.keys), xlm);
+  const demoKeys = demo.keys && chooseKeys(wallet, sdk.checkAgentAccess, demo.keys);
+  const demoRule = demoKeys && findRule(accessOf(demoKeys), xlm);
 
   const remove = (rule: AccountRule) =>
     void change(PASSKEY_LABEL, `${rule.name} cannot pay any more.`, () =>
@@ -213,17 +226,26 @@ function Wallet({
       await refresh().catch(() => undefined); // The agent has paid, even if it cannot be shown.
       const amount = formatXlm(payment.amount);
       const shop = shopNames[payment.payTo] ?? shortAddress(payment.payTo);
-      setPayments((all) => ({ ...all, [paymentId(rule)]: payment }));
+      setPayments((all) => ({ ...all, [paymentId(rule)]: { ...payment, step } }));
+      const goods = `${GOODS[step]} for ${amount}`;
       record({
-        text: payment.refusal
-          ? payment.purpose
-            ? `Your wallet refused to buy ${step === 'stray' ? 'trading signals' : 'weather data'} for ${amount}.`
-            : `Your wallet refused to pay ${amount} to ${shop}.`
-          : `${rule.name} paid ${amount} to ${shop}.`,
+        text: payment.unsure
+          ? `The AI guard asks you whether ${rule.name} may buy ${goods}.`
+          : payment.refusal
+            ? `Your wallet refused to ${payment.purpose ? `buy ${goods}` : `pay ${amount} to ${shop}`}.`
+            : `${rule.name} paid ${amount} to ${shop}.`,
         url: payment.explorerUrl,
-        refused: Boolean(payment.refusal),
+        refused: Boolean(payment.refusal || payment.unsure),
       });
     });
+
+  /** Allows what the AI guard was not sure about. Then the agent buys it. */
+  const allowItem = async (rule: AccountRule, { step, offer }: DemoPayment) => {
+    const { limits } = rule;
+    if (!limits || !offer) return;
+    const items = [...(limits.items ?? []), sdk.allowedItem(offer.site, offer)];
+    if (await setLimits(rule, { ...limits, items })) await payWithDemo(rule, step);
+  };
 
   const isBroken = request !== null && !isIntact(request, network, sdk);
   const payment = request?.payment;
@@ -234,9 +256,13 @@ function Wallet({
     payment &&
     requestedRule &&
     sdk.ruleAllows(requestedRule, { ...payment, payTo: payment.merchant }) &&
-    // The AI guard has said no to this item. Another sentence can change that.
-    (!payment.purpose || payment.purpose !== requestedRule.limits?.purpose);
-  const agentName = agents.find((rule) => sdk.ruleAgent(rule) === request?.agentPublicKey)?.name;
+    allowsItem(payment, requestedRule.limits);
+  const rulesOfAgent = [...agents, ...(replaced ? [replaced] : [])].filter(
+    (rule) => sdk.ruleAgent(rule) === request?.agentPublicKey
+  );
+  /** What this agent could do with the guard that it had before. */
+  const earlierRule = rulesOfAgent.find(({ contract, limits }) => contract === requestedAsset && limits);
+  const agentName = rulesOfAgent.find((rule) => rule !== replaced)?.name;
   const unguarded = access?.unguarded[0];
   const isAsked =
     request?.wallet === contractId && !isBroken && Boolean(payment || !agentName || unguarded);
@@ -297,17 +323,22 @@ function Wallet({
         {request && isAsked && (
           <ApprovalRequest
             request={request}
+            sdk={sdk}
             asset={symbols[requestedAsset]}
             balance={balances[requestedAsset] ?? '0'}
-            current={requestedRule?.limits}
+            current={(requestedRule ?? earlierRule)?.limits}
             allowed={Boolean(alreadyAllowed)}
+            isOtherGuard={!requestedRule && earlierRule !== undefined}
             unguarded={unguarded}
             enclave={sdk.isEnclaveIdentity(request.guardPublicKey) ? request.guardPublicKey : undefined}
             agentName={agentName}
             shopNames={shopNames}
             disabled={disabled}
             onAddUsdc={addUsdc}
-            onRemove={remove}
+            onRemove={(rule) => {
+              setReplaced(rule);
+              remove(rule);
+            }}
             onClose={closeRequest}
             onAllow={(limits, name) =>
               void (requestedRule
@@ -329,11 +360,14 @@ function Wallet({
                 agent !== '' && sdk.checkAgentAccess(wallet, agent, guard).guarded.includes(rule)
               }
               enclave={sdk.isEnclaveIdentity(guard) ? guard : undefined}
+              isOff={enclave?.isUp === false && guard === enclave.publicKey}
+              isDemo={agent === demoKeys?.agentPublicKey}
               shopNames={shopNames}
               disabled={disabled}
               onChange={(limits) => setLimits(rule, limits)}
               onRemove={() => remove(rule)}
               onPay={rule === demoRule ? (step) => void payWithDemo(rule, step) : undefined}
+              onAllowItem={(payment) => void allowItem(rule, payment)}
               lastPayment={payments[paymentId(rule)]}
             />
           );
@@ -343,10 +377,12 @@ function Wallet({
             key={demoRule ? 'own' : 'both'}
             wallet={contractId}
             network={network}
+            enclave={enclave}
             demo={
-              demo.keys && !demoRule
+              demoKeys && !demoRule
                 ? {
                     merchants: [sdk.DEMO_MERCHANT],
+                    sites: { [sdk.DEMO_MERCHANT]: demoKeys.site },
                     perTxCap: '10000000',
                     dailyCap: '50000000',
                     purpose: 'Weather data',
@@ -356,7 +392,7 @@ function Wallet({
             shopNames={shopNames}
             disabled={disabled}
             onAllowDemo={async (limits) => {
-              if (await allow(demo.keys!, xlm, limits, 'Demo agent')) demo.prepare();
+              if (await allow(demoKeys!, xlm, limits, 'Demo agent')) demo.prepare();
             }}
           />
         )}

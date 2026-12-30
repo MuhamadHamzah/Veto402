@@ -1,8 +1,8 @@
 import { StrKey } from '@stellar/stellar-sdk';
-import { agentKeys } from '@veto402/sdk';
 import {
   buyWithDemoAgent,
-  demoAgentSeed,
+  demoAgentKeys,
+  doubtWithDemoAgent,
   prepareDemoAgent,
   stealWithDemoAgent,
   strayWithDemoAgent,
@@ -20,6 +20,7 @@ export const maxDuration = 60;
 const STEPS = new Map<unknown, (session: string, wallet: string, origin: string) => unknown>([
   ['prepare', prepareDemoAgent],
   ['buy', buyWithDemoAgent],
+  ['doubt', doubtWithDemoAgent],
   ['stray', strayWithDemoAgent],
   ['steal', stealWithDemoAgent],
 ]);
@@ -36,9 +37,10 @@ export async function POST(req: NextRequest) {
     return jsonWithCors({ error: 'Unknown step, session or wallet' }, { status: 400 });
   }
   if (!liveTestnetEnabled()) return jsonWithCors({ skipped: true });
-  if (!work) return jsonWithCors(agentKeys({ seed: demoAgentSeed(session) }));
+  const { origin } = req.nextUrl;
   try {
-    return jsonWithCors((await work(session, wallet, req.nextUrl.origin)) ?? { ready: true });
+    if (!work) return jsonWithCors(await demoAgentKeys(session, origin));
+    return jsonWithCors((await work(session, wallet, origin)) ?? { ready: true });
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     return jsonWithCors({ error }, { status: 502 });

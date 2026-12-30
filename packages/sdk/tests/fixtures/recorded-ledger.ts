@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { StrKey, hash, xdr } from '@stellar/stellar-sdk';
-import { TESTNET_POLICY_ID, addr, dataKey } from '../../src/ledger.js';
+import { DEMO_MERCHANT, TESTNET_POLICY_ID, addr, dataKey } from '../../src/ledger.js';
 import { NETWORKS } from '../../src/network.js';
+import { writePurchases, type AllowedPurchases } from '../../src/purpose.js';
 
 /**
  * A Testnet account of OpenZeppelin's code, as the ledger returned it. Rule 0 is the owner's. For
@@ -44,13 +45,21 @@ export const without = (...ruleIds: number[]) => remove(recorded.entries, ruleId
 export const withoutLimits = (entries: Record<string, string>, ruleId: number) =>
   remove(entries, [limitsKey(ruleId)]);
 
-/** The same entries, as if the owner's software had stored an empty sentence for rule 2. */
-export function withEmptyPurpose() {
+/** The same entries with another text in the limits of rule 2, as its owner's software stored it. */
+function withText(entries: Record<string, string>, text: string) {
   const name = limitsKey(2);
-  const entry = Buffer.from(recorded.entries[name]!, 'base64').toString('latin1');
-  const empty = entry.replace('\0\0\0\x18Weather data for Jakarta', '\0\0\0\0');
-  return { ...recorded.entries, [name]: Buffer.from(empty, 'latin1').toString('base64') };
+  const entry = Buffer.from(entries[name]!, 'base64').toString('latin1');
+  // The ledger stores the length before a text, and fills it up to a multiple of four.
+  const length = String.fromCharCode(text.length >> 8, text.length & 255);
+  const stored = `\0\0${length}${text}${'\0'.repeat(-text.length & 3)}`;
+  const changed = entry.replace('\0\0\0\x18Weather data for Jakarta', () => stored);
+  return { ...entries, [name]: Buffer.from(changed, 'latin1').toString('base64') };
 }
+
+export const withEmptyPurpose = () => withText(recorded.entries, '');
+
+export const withPurchases = (entries: Record<string, string>, allowed: AllowedPurchases) =>
+  withText(entries, writePurchases(allowed, [DEMO_MERCHANT])!);
 
 /** The same entries, as if the account had been made on Mainnet: with the contracts that are there. */
 export function onMainnet(entries: Record<string, string>) {

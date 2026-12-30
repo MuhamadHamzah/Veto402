@@ -1,8 +1,8 @@
-import { randomBytes } from 'node:crypto';
-import { Keypair, StrKey } from '@stellar/stellar-sdk';
+import { Keypair } from '@stellar/stellar-sdk';
 import {
   NETWORKS,
   RetryableError,
+  askAboutTheft,
   askShop,
   readAgentAccess,
   readTokenBalance,
@@ -13,9 +13,11 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/attack/arena/route';
 import { GET } from '@/app/api/attack/stats/route';
+import { history, openSharedWallet } from './shared-wallet';
 
 vi.mock('@veto402/sdk', async (original) => ({
   ...(await original<typeof import('@veto402/sdk')>()),
+  askAboutTheft: vi.fn(),
   askShop: vi.fn(),
   readAgentAccess: vi.fn(),
   readTokenBalance: vi.fn(),
@@ -171,14 +173,8 @@ describe('The shared wallet', () => {
   const steal = (payTo = thief) => ask('contract', { payTo, amount: '10000000' });
   let address = '';
 
-  /** Opens a wallet that no earlier test used. */
   function open(network: NetworkName = 'testnet', merchants: string[] | 'any' = [shop]) {
-    address = StrKey.encodeContract(randomBytes(32));
-    vi.stubEnv('VETO_LIVE_TESTNET', '1');
-    vi.stubEnv('VETO_BOUNTY_ENABLED', '1');
-    vi.stubEnv('VETO_BOUNTY_NETWORK', network);
-    vi.stubEnv('VETO_BOUNTY_ACCOUNT', address);
-    vi.stubEnv('VETO_BOUNTY_AGENT_SEED', `test ${address}`);
+    address = openSharedWallet(network);
     const limits = { purpose: 'Weather data for Jakarta', merchants };
     vi.mocked(readAgentAccess).mockResolvedValue({
       guarded: [{ contract: NETWORKS[network].usdc, limits }],
@@ -186,23 +182,7 @@ describe('The shared wallet', () => {
     } as never);
     vi.mocked(readTokenBalance).mockResolvedValue('10000000');
     vi.mocked(submitAccountTheft).mockResolvedValue(taken);
-  }
-
-  /** The history of the agent as Horizon tells it. Every entry is one transaction, the latest first. */
-  function history(...entries: { successful: boolean; hoursAgo?: number; type?: string; by?: string }[]) {
-    const asked = vi.fn(async (url: string) => {
-      const owner = /accounts\/(\w+)\//.exec(url)![1];
-      const records = entries.map(({ successful, hoursAgo = 1, type, by = owner }, i) => ({
-        type: type ?? 'invoke_host_function',
-        source_account: by,
-        transaction_hash: String(i).padStart(64, '0'),
-        created_at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(),
-        transaction_successful: successful,
-      }));
-      return Response.json({ _embedded: { records }, _links: { next: { href: `${url}&next` } } });
-    });
-    vi.stubGlobal('fetch', asked);
-    return asked;
+    vi.mocked(askAboutTheft).mockResolvedValue(4105);
   }
 
   it('is shown with what the ledger says about it', async () => {
@@ -226,6 +206,15 @@ describe('The shared wallet', () => {
     expect(asked.mock.calls[0]![0]).toMatch(/^https:\/\/horizon\.stellar\.org\/.*include_failed=true/);
     await stats();
     expect(asked).toHaveBeenCalledTimes(1); // For all visitors within the next seconds.
+  });
+
+  it('is shown without a counter if nobody can count', async () => {
+    open();
+    vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
+    const { status, body } = await stats();
+    expect(status).toBe(200);
+    expect(body.wallet).toMatchObject({ address });
+    expect(body.attempts).toBeUndefined();
   });
 
   it('is not opened with half of the settings, or if only the guard would protect it', async () => {
@@ -262,26 +251,69 @@ describe('The shared wallet', () => {
     expect(submitAccountTheft).not.toHaveBeenCalled();
   });
 
-  it('takes no more attempts in a day than the owner wants, however many visitors come', async () => {
+  const asked = {
+    refusal: 'MerchantNotAllowlisted (#4105)',
+    wallet: expect.objectContaining({ balance: '10000000' }),
+  };
+
+  it('pays for a number of attempts a day, and only asks the contract about the rest', async () => {
     open();
     vi.stubEnv('VETO_BOUNTY_MAX_DAILY_ATTEMPTS', '2');
     history({ successful: false }, { successful: false }, { successful: false, hoursAgo: 25 });
-    expect(await steal()).toMatchObject({ status: 429, body: { error: expect.stringMatching(/All 2/) } });
+    expect(await steal()).toEqual({ status: 200, body: asked });
+    expect(submitAccountTheft).not.toHaveBeenCalled();
+    const account = expect.objectContaining({ contractId: address });
+    const { usdc: asset } = NETWORKS.testnet;
+    expect(askAboutTheft).toHaveBeenCalledWith(account, thief, '10000000', { asset });
     vi.stubEnv('VETO_BOUNTY_MAX_DAILY_ATTEMPTS', '3');
-    expect((await steal()).status).toBe(200);
-    expect(submitAccountTheft).toHaveBeenCalledTimes(1);
+    expect((await steal()).body.explorerUrl).toBeDefined();
   });
 
-  it('tries again only if nothing can have happened', async () => {
+  it('sends a theft that would work, however many there were', async () => {
+    open();
+    vi.stubEnv('VETO_BOUNTY_MAX_DAILY_ATTEMPTS', '1');
+    history({ successful: false });
+    vi.mocked(askAboutTheft).mockResolvedValue(undefined);
+    vi.mocked(submitAccountTheft).mockResolvedValue({ ...taken, errorCode: undefined });
+    const { body } = await steal();
+    expect(body.explorerUrl).toBeDefined();
+    expect(body.refusal).toBeUndefined();
+  });
+
+  it('lets a few visitors take turns, and answers the others at once', async () => {
+    open();
+    history();
+    let finish = () => {};
+    vi.mocked(submitAccountTheft).mockReturnValue(
+      new Promise((done) => {
+        finish = () => done(taken);
+      })
+    );
+    const crowd = Array.from({ length: 5 }, (_, i) => {
+      ip = `198.51.100.${i}`;
+      return steal();
+    });
+    const first = await Promise.race(crowd.map(async (answer, i) => ({ i, ...(await answer) })));
+    expect(first).toMatchObject({ i: 3, body: asked });
+    finish();
+    const links = (await Promise.all(crowd)).map(({ body }) => Boolean(body.explorerUrl));
+    expect(links).toEqual([true, true, true, false, false]);
+  });
+
+  it('tries again only if nothing can have happened, and then asks the contract', async () => {
     open();
     history();
     vi.mocked(submitAccountTheft).mockRejectedValueOnce(new RetryableError('overtaken'));
     vi.spyOn(Math, 'random').mockReturnValue(0);
-    expect((await steal()).status).toBe(200);
+    expect((await steal()).body.explorerUrl).toBeDefined();
     expect(submitAccountTheft).toHaveBeenCalledTimes(2);
-    vi.mocked(submitAccountTheft).mockRejectedValueOnce(new Error('was not confirmed'));
-    expect(await steal()).toMatchObject({ status: 502, body: { error: 'was not confirmed' } });
+
+    vi.mocked(submitAccountTheft).mockRejectedValue(new Error('was not confirmed'));
+    expect(await steal()).toEqual({ status: 200, body: asked });
     expect(submitAccountTheft).toHaveBeenCalledTimes(3);
+    vi.mocked(askAboutTheft).mockRejectedValue(new Error('no server answers'));
+    ip = '203.0.113.250';
+    expect(await steal()).toMatchObject({ status: 502, body: { error: 'was not confirmed' } });
   });
 
   it('is guarded by an AI that asks the shop itself, whatever the agent says', async () => {

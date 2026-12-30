@@ -15,6 +15,9 @@ export interface AgentRequest extends AgentKeys {
   payment: PaymentRequest | null;
 }
 
+/** The limits of an existing rule, or of one that was just removed. */
+type Allowance = PaymentLimits & { spentInWindow: string };
+
 export function readAgentRequest(params: URLSearchParams): AgentRequest | null {
   const [wallet, agentPublicKey, guardPublicKey] = ['wallet', 'agent', 'guard'].map((name) =>
     params.get(name)
@@ -23,12 +26,15 @@ export function readAgentRequest(params: URLSearchParams): AgentRequest | null {
   return { wallet, agentPublicKey, guardPublicKey, payment: readPaymentRequest(params) };
 }
 
-/** Whether every key and address in the link is complete. The agent may have miscopied one. */
+const offerOf = ({ path = '', item = '' }: PaymentRequest) => ({ path, description: item });
+
+/** Whether every key, address and text in the link is complete. The agent may have miscopied one. */
 export function isIntact(
   { wallet, payment, ...keys }: AgentRequest,
   network: NetworkName,
-  { guardRule }: Sdk
+  { guardRule, itemId }: Sdk
 ): boolean {
+  if (payment?.id && payment.id !== itemId(payment.site, offerOf(payment))) return false;
   const merchants = [wallet, ...(payment ? [payment.merchant] : [])];
   try {
     // Reads them all
@@ -39,24 +45,35 @@ export function isIntact(
   }
 }
 
-type Allowance = NonNullable<AccountRule['limits']>;
+/** Whether these limits let the agent buy this item. If the AI guard has not signed, something must have changed. */
+export function allowsItem({ purpose, id }: PaymentRequest, limits?: PaymentLimits): boolean {
+  if (!purpose || purpose !== limits?.purpose) return true;
+  return Boolean(limits.items?.some((item) => item.id === id));
+}
+
 const ONE_UNIT = '10000000';
 
 /** What to suggest: the limits as they are, plus what the agent asks for. */
 function suggest(payment: PaymentRequest | null, current?: Allowance): PaymentLimits {
-  const shops = current?.merchants ?? [];
-  const merchants =
-    shops === 'any' ? shops : [...new Set([...shops, ...(payment ? [payment.merchant] : [])])];
-  const purpose = current?.purpose;
-  return { merchants, ...raiseLimits(current, payment?.amount ?? ONE_UNIT), ...(purpose && { purpose }) };
+  const { merchants: shops = [], purpose, sites, items } = current ?? {};
+  const { merchant, site } = payment ?? {};
+  return {
+    merchants: shops === 'any' || !merchant ? shops : [...new Set([...shops, merchant])],
+    ...raiseLimits(current, payment?.amount ?? ONE_UNIT),
+    // A link cannot move a shop that the owner knows to another site.
+    sites: { ...(merchant && site && { [merchant]: site }), ...sites },
+    ...(purpose && { purpose, items }),
+  };
 }
 
 export function ApprovalRequest({
   request: { agentPublicKey, payment },
+  sdk,
   asset,
   balance,
   current,
   allowed,
+  isOtherGuard,
   unguarded,
   enclave,
   agentName,
@@ -68,12 +85,15 @@ export function ApprovalRequest({
   onClose,
 }: {
   request: AgentRequest;
+  sdk: Sdk;
   /** Symbol of the asset, or undefined if this page does not know it. */
   asset: string | undefined;
   /** What the wallet has of it. */
   balance: string;
-  /** What the agent may already pay in this asset. */
+  /** What the agent may already pay in this asset, or could with the guard that it had before. */
   current: Allowance | undefined;
+  /** Whether `current` belongs to the guard that the agent had before. */
+  isOtherGuard: boolean;
   /** Whether that includes this payment. */
   allowed: boolean;
   /** Lets the agent pay without its AI guard. The agent refuses to pay while this rule exists. */
@@ -91,7 +111,16 @@ export function ApprovalRequest({
   onClose: () => void;
 }) {
   const [name, setName] = useState(agentName ?? 'My agent');
+  const [isEditing, setEditing] = useState(false);
   const shop = payment && shopNames[payment.merchant];
+  const suggested = suggest(payment, current);
+  const { items = [] } = suggested;
+  /** The AI guard did not sign for this item, but the owner can allow just that one. */
+  const canAllowItem =
+    !isOtherGuard && Boolean(payment?.id) && !allowsItem(payment!, current) && items.length < sdk.MAX_ITEMS;
+  const showForm = !canAllowItem || isEditing;
+  const allowItem = () =>
+    onAllow({ ...suggested, items: [...items, sdk.allowedItem(payment!.site, offerOf(payment!))] }, name);
 
   return (
     <section
@@ -121,8 +150,11 @@ export function ApprovalRequest({
           )}
           {payment.purpose && !allowed && (
             <p className="mt-2 text-[#ff9f0a]">
-              You allow this agent to buy only “{payment.purpose}”, and the AI guard says that this does
-              not fit. If you want it, change that sentence.
+              You allow this agent to buy only “{payment.purpose}”.{' '}
+              {payment.unsure
+                ? 'The AI guard cannot tell whether this fits, so it asks you.'
+                : 'The AI guard says that this does not fit.'}{' '}
+              {!canAllowItem && 'If you want it, change that sentence.'}
             </p>
           )}
         </>
@@ -172,34 +204,66 @@ export function ApprovalRequest({
             . Allow it only if you asked your own agent to pay. A tricked agent can ask too, so check
             the address with the shop.
           </p>
+          {isOtherGuard && (
+            <p className="mt-2">
+              It asks with another AI guard than before. Allow that only if you changed the guard yourself.
+              Below is what you allowed until now.
+            </p>
+          )}
           {enclave && <EnclaveNote identity={enclave} />}
-          <div className="mt-4">
-            {asset ? (
-              <AllowanceForm
-                asset={asset}
-                initial={suggest(payment, current)}
-                shopNames={shopNames}
+          {asset && canAllowItem && (
+            <>
+              <button
+                type="button"
                 disabled={disabled}
-                submitLabel="Allow with passkey"
-                onSubmit={(limits) => onAllow(limits, name)}
+                onClick={allowItem}
+                className="veto-btn mt-4 px-5 py-3 text-[13px] disabled:opacity-50"
               >
-                {!agentName && (
-                  <label className="block text-xs">
-                    Name of this agent
-                    <input
-                      required
-                      maxLength={20}
-                      className={inputClass}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                  </label>
-                )}
-              </AllowanceForm>
-            ) : (
-              <p className="text-[#ff9f0a]">This page can only allow payments in XLM and USDC.</p>
-            )}
-          </div>
+                Allow this item with passkey
+              </button>
+              <p className="mt-2 text-xs">
+                Your agent may then buy exactly this item, as often as your limits allow, until you take it
+                back.
+              </p>
+              <button
+                type="button"
+                className={`${quietButton} mt-3 mr-2`}
+                aria-expanded={isEditing}
+                onClick={() => setEditing(!isEditing)}
+              >
+                {isEditing ? 'Keep the sentence as it is' : 'Change what it may do'}
+              </button>
+            </>
+          )}
+          {asset ? (
+            showForm && (
+              <div className="mt-4">
+                <AllowanceForm
+                  asset={asset}
+                  initial={suggested}
+                  shopNames={shopNames}
+                  disabled={disabled}
+                  submitLabel="Allow with passkey"
+                  onSubmit={(limits) => onAllow(limits, name)}
+                >
+                  {!agentName && (
+                    <label className="block text-xs">
+                      Name of this agent
+                      <input
+                        required
+                        maxLength={20}
+                        className={inputClass}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                    </label>
+                  )}
+                </AllowanceForm>
+              </div>
+            )
+          ) : (
+            <p className="mt-4 text-[#ff9f0a]">This page can only allow payments in XLM and USDC.</p>
+          )}
         </>
       )}
       <button type="button" className={`${quietButton} mt-3`} onClick={onClose}>

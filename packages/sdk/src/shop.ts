@@ -1,24 +1,31 @@
 /**
- * Asks a shop what it charges for a request, without paying. A guard on another machine does this
- * itself, because the agent's machine could claim that the shop sells something else.
+ * How a guard on another machine shops: it asks what a request costs, and later sends the same request
+ * with the payment. It does both itself, because the agent's machine could claim that the shop sells
+ * something else, or use the payment for another thing.
  *
  * The address comes from that machine, too. So the guard talks only to public servers with HTTPS.
  * Otherwise, somebody who controls the agent could reach into the network that the guard runs in.
  */
 import { lookup } from 'node:dns';
-import { request as httpRequest, type IncomingHttpHeaders } from 'node:http';
+import { request as httpRequest, type IncomingHttpHeaders, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { BlockList, isIP, isIPv4, type LookupFunction } from 'node:net';
 import {
   canonicalizeMppAsX402,
   decodeBase64Json,
   parseWwwAuthenticatePayment,
+  type MppChallenge,
   type PaymentRequiredV2,
 } from './challenge.js';
+import { sleep } from './ledger.js';
 
-const TIMEOUT_MS = 8_000;
+/** For the price, with all redirects. */
+const ASK_TIMEOUT_MS = 10_000;
+/** For the goods. The shop first waits for the ledger, and may then have to make them. */
+const PAY_TIMEOUT_MS = 60_000;
+/** How often a paid request is sent while the connection to the shop breaks. */
+export const PAY_ATTEMPTS = 3;
 const MAX_REDIRECTS = 3;
-const MAX_HEADER_BYTES = 64 * 1024;
 
 /** The request that an agent wants to pay for. */
 export interface PaidRequest {
@@ -26,6 +33,8 @@ export interface PaidRequest {
   /** Default: GET. */
   method?: string;
   contentType?: string;
+  /** What the agent can read, for example `application/json`. Default: anything. */
+  accept?: string;
   body?: string;
 }
 
@@ -34,6 +43,10 @@ export interface ShopAnswer {
   site: string;
   /** Every payment that the shop accepts on the network. Each entry has exactly one option. */
   offers: PaymentRequiredV2[];
+  /** The request that it answered, after all redirects. */
+  request: PaidRequest;
+  /** The challenge behind the last offer, if the shop accepts MPP. */
+  mpp?: MppChallenge;
 }
 
 export interface AskShopOptions {
@@ -94,11 +107,14 @@ export const lookupPublic: LookupFunction = (host, options, done) => {
   });
 };
 
-function readHeaders(
-  url: URL,
-  { method = 'GET', contentType, body }: PaidRequest,
-  allowPrivate: boolean
-): Promise<{ status: number; headers: IncomingHttpHeaders }> {
+/** Sends a request to a shop. The answer comes without its body, which the caller reads or destroys. */
+function send(
+  { url: address, method = 'GET', contentType, accept = '*/*', body }: PaidRequest,
+  { allowPrivate = false }: AskShopOptions,
+  deadline: number,
+  payment: Record<string, string> = {}
+): Promise<IncomingMessage> {
+  const url = new URL(address);
   const secure = url.protocol === 'https:';
   if (!secure && !(allowPrivate && url.protocol === 'http:')) {
     throw new Error(`The guard asks shops only over HTTPS, not at ${url.origin}`);
@@ -112,19 +128,18 @@ function readHeaders(
       {
         method,
         headers: {
-          Accept: '*/*',
+          Accept: accept,
+          // The answer is passed on as it is.
+          'Accept-Encoding': 'identity',
           'User-Agent': 'veto402-guard',
           ...(contentType && { 'Content-Type': contentType }),
           ...(body && { 'Content-Length': Buffer.byteLength(body) }),
+          ...payment,
         },
-        maxHeaderSize: MAX_HEADER_BYTES,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
         ...(!allowPrivate && { lookup: lookupPublic }),
       },
-      (res) => {
-        resolve({ status: res.statusCode ?? 0, headers: res.headers });
-        res.destroy();
-      }
+      resolve
     );
     sent.on('error', reject);
     // The only sign that a server switched to another protocol instead of answering.
@@ -142,17 +157,16 @@ function readOffers(headers: IncomingHttpHeaders, url: string, network: string) 
       if (option?.network === network) offers.push({ ...offered, accepts: [option] });
     }
   }
-  const mpp = headers['www-authenticate'];
-  if (mpp && /^Payment\s/i.test(mpp)) {
-    try {
-      const challenge = parseWwwAuthenticatePayment(mpp, { allowedNetworks: [network] });
-      offers.push(canonicalizeMppAsX402(challenge, network, url));
-    } catch (err) {
-      // It does not matter to an agent that pays with x402, for example on another network.
-      if (offers.length === 0) throw err;
-    }
+  const header = headers['www-authenticate'];
+  if (!header || !/^Payment\s/i.test(header)) return { offers };
+  try {
+    const mpp = parseWwwAuthenticatePayment(header, { allowedNetworks: [network] });
+    return { offers: [...offers, canonicalizeMppAsX402(mpp, network, url)], mpp };
+  } catch (err) {
+    // It does not matter to an agent that pays with x402, for example on another network.
+    if (offers.length === 0) throw err;
+    return { offers };
   }
-  return offers;
 }
 
 /** Whether `site` is one of the known sites, or belongs to one as api.example.com to example.com. */
@@ -165,18 +179,43 @@ export function isKnownSite(site: string, known: readonly string[]): boolean {
 export async function askShop(
   paid: PaidRequest,
   network: string,
-  { allowPrivate = false }: AskShopOptions = {}
+  opts: AskShopOptions = {}
 ): Promise<ShopAnswer> {
-  let url = new URL(paid.url);
+  const deadline = Date.now() + ASK_TIMEOUT_MS;
   let request = paid;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const { status, headers } = await readHeaders(url, request, allowPrivate);
-    if (status === 402) return { site: url.host, offers: readOffers(headers, url.href, network) };
+    const { href, host } = new URL(request.url);
+    const res = await send(request, opts, deadline);
+    const { statusCode: status = 0, headers } = res;
+    res.destroy();
+    if (status === 402) return { site: host, request, ...readOffers(headers, href, network) };
     if (status < 300 || status >= 400 || !headers.location) {
-      throw new Error(`${url.host} answered the guard with HTTP ${status} instead of a price`);
+      throw new Error(`${host} answered the guard with HTTP ${status} instead of a price`);
     }
-    if (status !== 307 && status !== 308) request = { url: url.href };
-    url = new URL(headers.location, url);
+    const url = new URL(headers.location, href).href;
+    const { accept } = request;
+    request = status === 307 || status === 308 ? { ...request, url } : { url, accept };
   }
-  throw new Error(`${url.host} sends the guard from one address to the next`);
+  throw new Error(`${new URL(request.url).host} sends the guard from one address to the next`);
+}
+
+/**
+ * Sends the request again, now with its payment, to exactly the address that named the price. If the
+ * connection breaks, nobody knows whether the shop has received it, so it is sent once more. That cannot
+ * pay twice, because the ledger accepts the signatures only once.
+ */
+export async function payShop(
+  request: PaidRequest,
+  payment: Record<string, string>,
+  opts: AskShopOptions = {}
+): Promise<{ answer: IncomingMessage; attempts: number }> {
+  const deadline = Date.now() + PAY_TIMEOUT_MS;
+  for (let attempts = 1; ; attempts += 1) {
+    try {
+      return { answer: await send(request, opts, deadline, payment), attempts };
+    } catch (err) {
+      if (attempts === PAY_ATTEMPTS || Date.now() + attempts * 1000 >= deadline) throw err;
+      await sleep(attempts * 1000);
+    }
+  }
 }

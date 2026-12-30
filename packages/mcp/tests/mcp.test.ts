@@ -10,14 +10,18 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { Keypair, StrKey, xdr } from '@stellar/stellar-sdk';
 import {
   DEMO_MERCHANT,
+  LedgerError,
   NETWORKS,
+  PurposeError,
   STELLAR_IDENTIFIERS,
   XLM_SAC,
   encodeBase64Json,
+  itemId,
   type NetworkName,
 } from '@veto402/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answerFrom, onMainnet, recorded, without } from '../../sdk/tests/fixtures/recorded-ledger.js';
+import { ownerAction } from '../src/account.js';
 import { describeDecision, reachableAddresses } from '../src/guard-command.js';
 import { openShopBook } from '../src/shops.js';
 
@@ -307,7 +311,7 @@ describe('veto402-mcp with an existing smart account', () => {
 
   it('buys nothing that the owner did not write down, and tells the owner about it', async () => {
     const description = 'Trading signals for 40 coins';
-    const { policy, payment, signed } = await use(recorded.seed, {
+    const { policy, payment, signed, site } = await use(recorded.seed, {
       entries: { ...without(3), ...agentAccount() },
       description,
     });
@@ -316,7 +320,10 @@ describe('veto402-mcp with an existing smart account', () => {
     expect(payment).toMatchObject({ isError: true, settled: false });
     expect(payment.error).toContain(purpose);
     const asked = Object.fromEntries(new URL(payment.ownerUrl).searchParams);
-    expect(asked).toMatchObject({ wallet: recorded.contractId, item: description, purpose });
+    // With the id, the owner can allow this one item without another sentence.
+    const id = itemId(site, { path: '', description });
+    expect(asked).toMatchObject({ wallet: recorded.contractId, site, item: description, id, purpose });
+    expect(asked).not.toHaveProperty('unsure');
     expect(signed).toBe(false);
   });
 
@@ -340,6 +347,8 @@ describe('veto402-mcp with an existing smart account', () => {
       amount: '100000',
       site,
       item: 'Hourly weather forecast',
+      path: '',
+      id: itemId(site, { path: '', description: 'Hourly weather forecast' }),
     });
     // Wallets that were made elsewhere need the rule itself.
     expect(payment.ownerAction).toMatch(/guardRule/);
@@ -393,6 +402,36 @@ describe('veto402-mcp with an existing smart account', () => {
   }, 30_000);
 });
 
+describe('What an owner is asked', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const refuse = (err: LedgerError, payment = {}) => {
+    vi.stubEnv('VETO402_ACCOUNT', recorded.contractId);
+    vi.stubEnv('VETO_VAULT_SEED', recorded.seed);
+    err.payment = { payTo: DEMO_MERCHANT, asset: XLM_SAC, amount: '100000', ...payment };
+    const { ownerUrl } = ownerAction(err, 'https://asked.example/radar');
+    return ownerUrl && Object.fromEntries(new URL(ownerUrl as string).searchParams);
+  };
+
+  it('is about what the guard has seen: this item, from the site that sells it', () => {
+    const offer = { site: 'shop.example', path: '/radar?area=java sea', item: 'Rainfall & “clouds”' };
+    const asked = refuse(new PurposeError('Weather data', true), offer);
+    const id = itemId(offer.site, { path: offer.path, description: offer.item });
+    expect(asked).toMatchObject({ ...offer, id, purpose: 'Weather data', unsure: '1' });
+  });
+
+  it('is only the sentence if the text is so long that an agent would miscopy it', () => {
+    const item = 'Rainfall '.repeat(80);
+    const asked = refuse(new PurposeError('Weather data'), { site: 'shop.example', path: '/', item });
+    expect(asked).toMatchObject({ item: item.slice(0, 200), purpose: 'Weather data' });
+    expect(asked).not.toHaveProperty('id');
+  });
+
+  it('is nothing when another site names the address of a shop, because allowing it would be wrong', () => {
+    const err = new LedgerError('G1 belongs to shop.example, but this purchase is from evil.example');
+    expect(refuse(err, { site: 'evil.example' })).toBeUndefined();
+  });
+});
+
 describe('veto402-mcp guard', () => {
   afterEach(() => vi.unstubAllEnvs());
 
@@ -409,21 +448,17 @@ describe('veto402-mcp guard', () => {
   });
 
   it('shows what the shop sells, and what the agent called it', () => {
-    const line = describeDecision({
-      network: 'mainnet',
-      vault: 'C1',
-      payTo: 'G1',
-      asset: NETWORKS.mainnet.usdc,
-      amount: '100000',
-      label: 'OFF_PURPOSE',
-      allowed: false,
-      site: 'shop.example',
-      item: 'Casino chips\u001b[2J',
-      claimed: 'Weather forecast',
-    });
-    expect(line).toBe(
-      'REFUSED OFF_PURPOSE 0.01 USDC on mainnet to G1 from C1 for "Casino chips [2J" at shop.example which the agent called "Weather forecast"'
+    const payment = { payTo: 'G1', asset: NETWORKS.mainnet.usdc, amount: '100000' };
+    const describe = (label: 'SAFE' | 'UNSURE' | 'OFF_PURPOSE', more = {}) =>
+      describeDecision({ network: 'mainnet', vault: 'C1', ...payment, label, allowed: label === 'SAFE', ...more });
+    const seen = { site: 'shop.example', item: 'Casino chips\u001b[2J', claimed: 'Weather forecast' };
+    expect(describe('OFF_PURPOSE', seen)).toBe(
+      'REFUSES OFF_PURPOSE 0.01 USDC on mainnet to G1 from C1 for "Casino chips [2J" at shop.example which the agent called "Weather forecast"'
     );
+    expect(describe('SAFE')).toMatch(/^BUYS    SAFE /);
+    expect(describe('UNSURE')).toMatch(/^ASKS    UNSURE /);
+    const refused = describe('SAFE', { allowed: false, reason: 'G1 belongs to \u001b[2Jshop.example' });
+    expect(refused).toMatch(/^REFUSES SAFE .+ because: G1 belongs to  \[2Jshop\.example$/);
   });
 
   it('shows an address that other machines can reach', () => {

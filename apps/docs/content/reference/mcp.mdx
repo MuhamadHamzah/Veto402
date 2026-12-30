@@ -46,7 +46,25 @@ If only the owner can go on, the answer says so and has a link for them. This on
 }
 ```
 
-The same happens when the purchase does not fit the sentence, the shop is not approved or a limit is too low.
+The same happens when the shop is not approved, a limit is too low, or the purchase does not clearly fit the sentence. This is the answer if the guard is not sure:
+
+```json
+{
+  "success": false,
+  "error": "The AI guard cannot tell whether this purchase fits \"Weather data\", so the owner has to decide",
+  "ownerAction": "Only the owner of this smart account can allow this payment. …",
+  "ownerUrl": "https://www.veto402.tech/wallet?wallet=CD7XGX2T…",
+  "payment": {
+    "payTo": "GBTUYIKZ…",
+    "amount": "100000",
+    "site": "www.veto402.tech",
+    "path": "/api/x402/sunset",
+    "item": "Sunset times and daylight for Jakarta"
+  }
+}
+```
+
+On that page, the owner can [allow just this item](/concepts/sentence#when-it-is-not-sure).
 
 ## veto402_get_policy
 
@@ -100,7 +118,7 @@ They go into `env` of the configuration. All are optional.
 | `testnet-vault-seed` | The secret seed of the agent on Testnet, for wallets and vaults |
 | `mainnet-agent-seed` | The secret seed of the agent on Mainnet |
 | `guard-seed` | The secret seed of a guard that runs with the `guard` command |
-| `guard-shops.json` | Which sites belong to which payment address, as that guard knows them |
+| `guard-shops.json` | Which site belongs to which payment address, for rules that do not name it |
 
 If you delete a seed, the agent gets new keys at the next start, and you have to allow it again. Your money is not affected.
 

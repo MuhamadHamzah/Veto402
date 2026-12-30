@@ -12,7 +12,7 @@ import {
 } from './constants.js';
 import { MldsaSigner, encodeSigData } from './mldsa.js';
 import { NETWORKS } from './network.js';
-import { cleanPurpose } from './smart-account.js';
+import { cleanPurpose, readOffer } from './purpose.js';
 
 export interface VetoGuardTokenizerConfig {
   max_length: number;
@@ -763,14 +763,15 @@ function isEmptyPayload(payload: unknown): boolean {
   return false;
 }
 
-function parseByokLabel(rawText: string): VetoGuardLabel | null {
-  const upper = rawText.trim().toUpperCase();
-  for (const label of ONNX_CONSTRAINTS.LABELS) {
-    if (upper === label || upper.includes(label)) {
-      return label;
-    }
-  }
-  return null;
+/**
+ * The label in the answer of an outside AI, or null if our own model has to decide. The AI is asked for
+ * nothing but a label, and only "SAFE" on its own allows a payment: "UNSAFE" and "not SAFE" have that
+ * word in them as well.
+ */
+export function parseByokLabel(rawText: string): VetoGuardLabel | null {
+  const answer = rawText.toUpperCase();
+  const attack = ONNX_CONSTRAINTS.LABELS.find((label) => label !== 'SAFE' && answer.includes(label));
+  return attack ?? (/^[\s"'`*]*SAFE[\s"'`*.]*$/.test(answer) ? 'SAFE' : null);
 }
 
 /**
@@ -809,26 +810,10 @@ const MAX_THREADS = 4;
 const PURPOSE_TOKENS = 64;
 const DESCRIPTION_TOKENS = 144;
 const PATH_TOKENS = 44;
-const PURPOSE_THRESHOLD = 0.5;
-
-/** What the shop says it sells: its description and the address that is paid for. */
-export function readOffer(payload: unknown): { description: string; path: string } {
-  const { resource } = (payload ?? {}) as { resource?: unknown };
-  const { url, description } = (isPlainRecord(resource) ? resource : { url: resource }) as {
-    url?: unknown;
-    description?: unknown;
-  };
-  let path = '';
-  if (typeof url === 'string' && url) {
-    try {
-      const { pathname, search } = new URL(url, 'https://shop.invalid');
-      path = decodeURIComponent(pathname + search);
-    } catch {
-      path = url;
-    }
-  }
-  return { description: typeof description === 'string' ? description : '', path };
-}
+/** From here on the guard signs. The numbers come from the development data, see `ml/purpose/README.md`. */
+const PURPOSE_SURE = 0.7;
+/** From here on it is not sure, so the owner decides. Everything below is another purchase. */
+const PURPOSE_UNSURE = 0.5;
 
 export class VetoGuardClient {
   readonly modelPath: string;
@@ -1209,11 +1194,12 @@ export class VetoGuardClient {
       purposeFit,
       latencyMs: risk.latencyMs + performance.now() - t0,
     };
-    if (purposeFit >= PURPOSE_THRESHOLD) return checked;
+    if (purposeFit >= PURPOSE_SURE) return checked;
+    const label = purposeFit >= PURPOSE_UNSURE ? 'UNSURE' : 'OFF_PURPOSE';
     return {
       ...checked,
-      label: 'OFF_PURPOSE',
-      verdict: 'OFF_PURPOSE',
+      label,
+      verdict: label,
       allowed: false,
       safe: false,
       confidence: 1 - purposeFit,

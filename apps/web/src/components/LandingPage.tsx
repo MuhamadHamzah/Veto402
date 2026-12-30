@@ -67,19 +67,19 @@ const MAINNET_TXS: Proof[] = [
   },
   {
     label: 'The contract checks Intel\'s proof that our AI guard made its key in an enclave',
-    hash: 'e677a4b811e1e7f44b85612c732f333e46c44aec6b107a828cacb302d59922dd',
+    hash: 'd3f5b348f0dc08f272774f2f545d396fbc0e67599c887b98043dc63f16605f02',
   },
   {
-    label: 'The owner lets an agent buy one thing, but only together with that guard',
-    hash: '1a789ac65b8311c8926e4f22e8d7d2e0499f66d6168f1847882ed99aab3e43a6',
+    label: 'The owner lets an agent buy one thing, but only through that guard',
+    hash: '6b3464dbbfe03b0a8366e877ba66c392ae8be28830705abc1de940894469554d',
   },
   {
-    label: 'The agent buys it with real USDC. The enclave has asked the shop itself',
-    hash: '4f4a28b09bbf740f1a459a2ecfaa2adbc70778c284a7246e80f3d48de1aaee04',
+    label: 'The agent orders it. The guard asks the shop itself and buys it with real USDC',
+    hash: 'a4eff88616784d2a505bee17f576f8d22171376a113bae2dc66a302b1defdde3',
   },
   {
     label: 'Somebody with everything from the agent\'s machine tries to pay without the enclave',
-    hash: '17079b77aadf707e23681ffb7f045b9603d0c9af4262efd92411cb9ee0d3def0',
+    hash: '67c6dd74e5af739c2326205423402cfef8eecbb703bd4e8a3e6906fdbef7385a',
     refused: true,
   },
 ];
@@ -336,9 +336,10 @@ export function LandingPage() {
             <span className="veto-emerald-text -mt-[0.1em] block pb-[0.14em]">Nothing else.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-[620px] text-balance text-base leading-relaxed text-muted sm:text-[17px]">
-            Write in one sentence what your AI agent may buy. A local AI model signs only the{' '}
-            <span className="text-silver">x402</span> payments that fit it, and the contract on Stellar
-            refuses all others. Your limits hold even when the AI is wrong.
+            Write in one sentence what your AI agent may buy. An AI guard asks the{' '}
+            <span className="text-silver">x402</span> shop itself and pays only what fits. If it is not sure,
+            it asks you. The contract on Stellar refuses all other payments, and your limits hold even when
+            the AI is wrong.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link href="/attack" className="veto-btn px-6 py-3.5 text-sm">
@@ -386,7 +387,7 @@ export function LandingPage() {
               </h2>
               <p className="max-w-xl text-base leading-relaxed text-muted">
                 Most wallets limit how much an agent may pay, and to whom. This one also knows what the
-                money is for. Change the sentence and watch what the AI guard signs.
+                money is for. Change the sentence and watch what the AI guard buys.
               </p>
             </div>
           </ScrollReveal>
@@ -496,10 +497,18 @@ export function LandingPage() {
               enclave, a machine that not even its operator can look into. A contract on Stellar checks the
               proof of that, from Intel&apos;s root key down to the program.
             </p>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
+              It gives its signature to nobody, not even to your agent. It goes to the shop and buys by
+              itself. So whoever takes over the computer of your agent still cannot order what you did not
+              allow.
+            </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm">
               <Link href="/guard" className="veto-btn px-5 py-3 text-[13px]">
                 Try to forge the proof
                 <ArrowRight size={14} weight="bold" />
+              </Link>
+              <Link href="/attack#computer" className="text-[#38bdf8] hover:underline">
+                Take over the agent&apos;s computer
               </Link>
               <a href={`${DOCS}/trust/enclave`} className="text-[#38bdf8] hover:underline">
                 Run your own

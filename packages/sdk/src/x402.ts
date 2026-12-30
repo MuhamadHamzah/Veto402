@@ -1,29 +1,37 @@
 import { Account, Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
 import {
-  buildAuthorizationPayment,
   canonicalizeMppAsX402,
   decodeBase64Json,
   decodeBase64UrlNoPad,
   encodeBase64Json,
   formatForNeutralIntent,
+  mppPayment,
   parsePaymentRequired,
   parsePaymentResponse,
   parseWwwAuthenticatePayment,
-  resolveMppAsset,
+  x402Payment,
   type MppChallenge,
   type PaymentRequiredV2,
   type SettlementResponseV2,
   type X402AcceptOption,
 } from './challenge.js';
 import { VetoGuardClient, type CheckRiskResult } from './guard.js';
-import { requestCoSignature } from './guard-service.js';
-import { isPaymentUsed, sleep } from './ledger.js';
+import { AnswerLostError, buyThroughGuard } from './guard-service.js';
+import { isPaymentUsed, sleep, type TransferDetails } from './ledger.js';
 import type { MldsaSigner } from './mldsa.js';
 import { NETWORKS, assetName, networkById, type NetworkName } from './network.js';
-import type { GuardedCoSigner, PayingAccount, PaymentOptions } from './payment.js';
-import type { PaidRequest } from './shop.js';
+import {
+  NOBODY,
+  type AgentOrder,
+  type GuardedCoSigner,
+  type PayingAccount,
+  type PaymentOptions,
+} from './payment.js';
+import { purposeOf, readOffer } from './purpose.js';
+import { PAY_ATTEMPTS, isKnownSite, type PaidRequest } from './shop.js';
 import {
   PurposeError,
+  orderAccountPayment,
   prepareAccountPayment,
   readAgentAccess,
   ruleAllows,
@@ -33,6 +41,7 @@ import {
   LedgerError,
   ensureVaultDeployed,
   explorerTxUrl,
+  orderVaultPayment,
   parseTransferEnvelope,
   prepareVaultPayment,
   readConfirmedTransfer,
@@ -135,7 +144,8 @@ export interface PayMppResult extends OnChainOutcome {
   errorReason?: string;
   payment: SignedPayment;
   transaction?: string;
-  authorizationHeader: string;
+  /** Missing if a guard on another machine has paid, because it gives its signature to nobody. */
+  authorizationHeader?: string;
   risk: CheckRiskResult;
   data?: unknown;
 }
@@ -178,13 +188,20 @@ function payableUrl(requested: string, probe: Response): string {
   return sameSite && notDowngraded ? probe.url : requested;
 }
 
-/**
- * What a guard on another machine needs to ask the shop itself. Headers other than the content type
- * can hold secrets, so they stay on this machine.
- */
+/** Headers that a guard on another machine sends for the agent. */
+const SHARED_HEADERS = ['accept', 'content-type'];
+
+/** The request that a guard on another machine sends. Other headers can hold secrets, so they stay here. */
 function purchaseOf(url: string, { method, headers, body }: PayX402Options): PaidRequest {
-  const contentType = new Headers(headers).get('content-type') ?? undefined;
-  return { url, method, contentType, body };
+  const own = Object.keys(headers ?? {}).find((name) => !SHARED_HEADERS.includes(name.toLowerCase()));
+  if (own) {
+    throw new Error(
+      `The guard on the other machine buys for this agent, and gets no headers that could hold a secret, such as "${own}". Pay without it, or run the guard on this machine`
+    );
+  }
+  const given = new Headers(headers);
+  const [accept, contentType] = SHARED_HEADERS.map((name) => given.get(name) ?? undefined);
+  return { url, method, contentType, accept, body };
 }
 
 function extractTransaction(paymentSignature: string): string | undefined {
@@ -230,10 +247,56 @@ function refusalReason(res: Response, body: unknown): string | undefined {
   return [challenge.error, errorReason, error].find((reason) => typeof reason === 'string');
 }
 
-/** How often a request with a payment is sent while the connection to the shop breaks. */
-const SEND_ATTEMPTS = 3;
 const ANSWER_LOST =
   'The payment went through, but the connection broke before the shop answered. Ask the shop for the purchase instead of paying again';
+const UNKNOWN_IF_PAID =
+  'The payment can still go through within a minute, so look at the wallet before you pay again';
+
+/** A shop that wants a payment first. */
+interface Shop {
+  /** Where to send the payment. */
+  url: string;
+  /** The site that has named the price, for example `api.example.com`. */
+  site: string;
+  headers: Headers;
+}
+
+/** What came back for a payment. */
+interface Paid {
+  res: Response;
+  /** The shop refuses the payment, but only because it has it already and its first answer got lost. */
+  answerLost: boolean;
+  /** The payment as the ledger shows it, if this client knows it. */
+  transfer?: TransferDetails;
+}
+
+const isJson = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+function checkPayer(account: PayingAccount, { network }: X402AcceptOption, payer?: string): void {
+  const { contractId } = account;
+  if (payer && payer !== contractId) {
+    throw new LedgerError(
+      `This client holds no keys for ${payer}. It can only pay from ${contractId}`
+    );
+  }
+  const { id, title } = NETWORKS[account.network];
+  if (network !== id) {
+    throw new LedgerError(`${contractId} is on ${title} and cannot pay on ${network}`);
+  }
+}
+
+/** Adds to an error what was going to be bought, so that the owner can be asked about it. */
+function explain(err: unknown, payload: PaymentRequiredV2, site: string): unknown {
+  if (!(err instanceof LedgerError)) return err;
+  const { payTo, asset, amount } = payload.accepts[0]!;
+  const { description: item, path } = readOffer(payload);
+  err.payment ??= { payTo, asset, amount, site, item, path };
+  return err;
+}
+
+const isRemote = (account?: PayingAccount): account is PayingAccount & { remoteGuard: object } =>
+  account?.remoteGuard !== undefined;
 
 export class VetoX402Client {
   private guardInstance?: VetoGuardClient;
@@ -337,39 +400,21 @@ export class VetoX402Client {
     );
   }
 
+  /** Signs a payment on this machine, which has the guard's key as well. */
   private async signPayment(
     account: PayingAccount,
     payload: PaymentRequiredV2,
     intent: string,
-    purchase: PaidRequest,
-    payer?: string
+    site: string,
+    sponsor: Pick<PaymentOptions, 'feesSponsored' | 'source'>
   ): Promise<string> {
     const accept = payload.accepts[0]!;
-    if (payer && payer !== account.contractId) {
-      throw new LedgerError(
-        `This client holds no keys for ${payer}. It can only pay from ${account.contractId}`
-      );
-    }
-    const { id, title } = NETWORKS[account.network];
-    if (accept.network !== id) {
-      throw new LedgerError(
-        `${account.contractId} is on ${title} and cannot pay on ${accept.network}`
-      );
-    }
-    const coSign: GuardedCoSigner = async (digest, terms, purpose) => {
-      if (account.remoteGuard) {
-        const { vault, nonce, signatureExpirationLedger, contextRuleId, accountVersion } = terms!;
-        return requestCoSignature(account.remoteGuard, {
-          intent,
-          purchase,
-          payload,
-          vault,
-          nonce,
-          signatureExpirationLedger,
-          contextRuleId,
-          accountVersion,
-        });
+    const coSign: GuardedCoSigner = async (digest, allowed) => {
+      const known = allowed?.sites?.[accept.payTo];
+      if (known !== undefined && !isKnownSite(site, [known])) {
+        throw new LedgerError(`${accept.payTo} belongs to ${known}, but this purchase is from ${site}`);
       }
+      const purpose = purposeOf(allowed, site, payload);
       const res = await this.getGuard().coSignIfSafe({
         intent,
         payload,
@@ -377,37 +422,57 @@ export class VetoX402Client {
         signer: account.riskSigner,
         purpose,
       });
-      if (res.label === 'OFF_PURPOSE') throw new PurposeError(purpose!);
+      if (res.label === 'OFF_PURPOSE' || res.label === 'UNSURE') {
+        throw new PurposeError(purpose!, res.label === 'UNSURE');
+      }
       return res.sigData ?? null;
     };
     const opts: PaymentOptions = {
       asset: accept.asset,
       maxTimeoutSeconds: accept.maxTimeoutSeconds,
-      feesSponsored: accept.extra?.areFeesSponsored === true,
+      ...sponsor,
     };
-    const prepare = async () => {
+    const prepared = await withVaultLock(account.contractId, async () => {
       const { testnetVault } = this.config;
       if (account !== testnetVault) {
         return prepareAccountPayment(account, accept.payTo, accept.amount, coSign, opts);
       }
       await ensureVaultDeployed(testnetVault);
       return prepareVaultPayment(testnetVault, accept.payTo, accept.amount, coSign, opts);
-    };
-    return withVaultLock(account.contractId, async () => {
-      const prepared = await prepare().catch((err: unknown) => {
-        if (err instanceof LedgerError) {
-          err.payment = {
-            payTo: accept.payTo,
-            asset: accept.asset,
-            amount: accept.amount,
-            item: payload.resource?.description,
-          };
-        }
-        throw err;
-      });
-      if (!prepared) throw new Error('Blocked by VetoGuard: co-signature withheld');
-      return prepared.xdr;
     });
+    if (!prepared) throw new Error('Blocked by VetoGuard: co-signature withheld');
+    return prepared.xdr;
+  }
+
+  /** Lets the guard on another machine buy, and returns what the shop has answered it. */
+  private async buyThrough(
+    account: PayingAccount & { remoteGuard: object },
+    payload: PaymentRequiredV2,
+    intent: string,
+    purchase: PaidRequest
+  ): Promise<Paid> {
+    const { payTo, asset, amount, maxTimeoutSeconds } = payload.accepts[0]!;
+    const item = readOffer(payload).description;
+    let transfer: TransferDetails | undefined;
+    const send = (order: AgentOrder) => {
+      const { vault: from, nonce } = order.terms;
+      transfer = { txHash: '', asset, from, to: payTo, amount: BigInt(amount), nonce };
+      return buyThroughGuard(account.remoteGuard!, { intent, purchase, item, ...order });
+    };
+    const payment = { payTo, asset, amount };
+    const { testnetVault } = this.config;
+    try {
+      const { res, attempts } = await (account === testnetVault
+        ? orderVaultPayment(testnetVault, payment, send, maxTimeoutSeconds)
+        : orderAccountPayment(account, payment, send, maxTimeoutSeconds));
+      const answerLost = attempts > 1 && !res.ok && (await this.isPaid(transfer));
+      return { res, answerLost, transfer };
+    } catch (err) {
+      if (!(err instanceof AnswerLostError)) throw err;
+      const cause = err;
+      if (await this.isPaid(transfer)) throw new Error(ANSWER_LOST, { cause });
+      throw new Error(`${err.message}. ${UNKNOWN_IF_PAID}`, { cause });
+    }
   }
 
   /**
@@ -415,30 +480,33 @@ export class VetoX402Client {
    * facilitator sends the payment in a transaction of its own, so the hash it reports counts
    * only if that transaction really contains this account's payment.
    */
-  private async confirmOnChain(signedXdr?: string, reportedHash?: string): Promise<OnChainOutcome> {
+  private async confirmOnChain(
+    transfer?: TransferDetails,
+    reportedHash?: string
+  ): Promise<OnChainOutcome> {
     const network = this.payingAccount?.network;
-    if (!signedXdr || !network) {
+    if (!transfer || !network) {
       return { settledOnChain: false };
     }
-    const signed = parseTransferEnvelope(signedXdr, network)!;
     const reported = reportedHash && /^[0-9a-f]{64}$/i.test(reportedHash) ? reportedHash : '';
-    const hashes = new Set([signed.txHash, reported.toLowerCase()].filter(Boolean));
+    const hashes = new Set([transfer.txHash, reported.toLowerCase()].filter(Boolean));
     for (let attempt = 0; attempt < 4; attempt += 1) {
-      if (attempt > 0) await new Promise((r) => setTimeout(r, 1500));
+      if (attempt > 0) await sleep(1500);
       for (const hash of hashes) {
         const paid = await readConfirmedTransfer(hash, network).catch(() => null);
         if (
           paid &&
-          paid.from === signed.from &&
-          paid.to === signed.to &&
-          paid.asset === signed.asset &&
-          paid.amount === signed.amount
+          paid.from === transfer.from &&
+          paid.to === transfer.to &&
+          paid.asset === transfer.asset &&
+          paid.amount === transfer.amount
         ) {
           return { settledOnChain: true, explorerUrl: explorerTxUrl(hash, network) };
         }
       }
     }
-    return { settledOnChain: false };
+    // Not every shop says in which transaction it took the money.
+    return { settledOnChain: await this.isPaid(transfer) };
   }
 
   /**
@@ -446,40 +514,45 @@ export class VetoX402Client {
    * received it, so the same request is sent again. That cannot pay twice: the ledger accepts the
    * signatures only once.
    */
-  private async sendPaid(url: string, init: RequestInit, signedXdr?: string) {
+  private async sendPaid(
+    url: string,
+    { method = 'GET', body }: PayX402Options,
+    headers: Record<string, string>,
+    signedXdr = ''
+  ): Promise<Paid> {
+    const network = this.payingAccount?.network;
+    const transfer = network ? parseTransferEnvelope(signedXdr, network)! : undefined;
     for (let attempt = 1; ; attempt += 1) {
       try {
-        const res = await this.fetchImpl(url, init);
-        return { res, answerLost: attempt > 1 && !res.ok && (await this.isPaid(signedXdr)) };
+        const res = await this.fetchImpl(url, { method, headers, body });
+        const answerLost = attempt > 1 && !res.ok && (await this.isPaid(transfer));
+        return { res, answerLost, transfer };
       } catch (cause) {
-        if (attempt < SEND_ATTEMPTS) {
+        if (attempt < PAY_ATTEMPTS) {
           await sleep(attempt * 1000);
           continue;
         }
-        if (await this.isPaid(signedXdr)) throw new Error(ANSWER_LOST, { cause });
+        if (await this.isPaid(transfer)) throw new Error(ANSWER_LOST, { cause });
         const { host } = new URL(url);
-        throw new Error(
-          `The connection to ${host} broke while paying. The payment can still go through within a minute, so look at the wallet before you pay again`,
-          { cause }
-        );
+        throw new Error(`The connection to ${host} broke while paying. ${UNKNOWN_IF_PAID}`, { cause });
       }
     }
   }
 
-  private async isPaid(signedXdr?: string): Promise<boolean> {
+  private async isPaid(transfer?: TransferDetails): Promise<boolean> {
     const network = this.payingAccount?.network;
-    if (!signedXdr || !network) return false;
-    return isPaymentUsed(signedXdr, network).catch(() => false);
+    if (!transfer || !network) return false;
+    return isPaymentUsed(transfer, network).catch(() => false);
   }
 
-  private async resolveX402PaymentSignature(
+  /** The header that pays for an x402 offer. */
+  private async signX402(
     pr: PaymentRequiredV2,
-    accept: X402AcceptOption,
     intent: string,
-    purchase: PaidRequest,
-    payerOverride?: string
+    site: string,
+    payer?: string
   ): Promise<string> {
-    const payer = payerOverride ?? this.config.payer;
+    const accept = pr.accepts[0]!;
     if (this.config.signTransaction) {
       const signed = await this.config.signTransaction({
         protocol: 'x402',
@@ -544,266 +617,210 @@ export class VetoX402Client {
     }
 
     const account = this.payingAccount;
-    const signed = account
-      ? {
-          xdr: await this.signPayment(account, pr, intent, purchase, payer),
-          source: account.contractId,
-        }
-      : buildDefaultEphemeralTestnetXdr(accept.network);
-    return encodeBase64Json({
-      x402Version: 2,
-      ...(pr.resource && { resource: pr.resource }),
-      accepted: accept,
-      payload: {
-        transaction: signed.xdr,
-        amount: accept.amount,
-        payTo: accept.payTo,
-        asset: accept.asset,
-        payer: payer ?? signed.source,
-      },
-    });
+    if (account) {
+      const xdr = await this.signPayment(account, pr, intent, site, {
+        feesSponsored: accept.extra?.areFeesSponsored === true,
+      });
+      return x402Payment(pr, xdr, payer ?? account.contractId);
+    }
+    const { xdr, source } = buildDefaultEphemeralTestnetXdr(accept.network);
+    return x402Payment(pr, xdr, payer ?? source);
+  }
+
+  /** Looks for attacks before anything else happens. What the owner allows is checked later. */
+  private async checkOffer(intent: string, payload: PaymentRequiredV2): Promise<CheckRiskResult> {
+    const risk = await this.getGuard().checkRisk({ intent, payload });
+    if (!risk.allowed || risk.label !== 'SAFE') {
+      throw new Error(`Blocked by VetoGuard (${risk.label}): payment refused prior to signing`);
+    }
+    return risk;
   }
 
   private async completeX402Challenge(
-    url: string,
-    prHeader: string,
-    opts: PayX402Options = {}
+    { url, site, headers }: Shop,
+    opts: PayX402Options
   ): Promise<PayX402Result> {
-    const pr = await this.readChallenge(prHeader);
+    const pr = await this.readChallenge(headers.get('payment-required')!);
     const accept = pr.accepts[0]!;
-    const explicitIntent = opts.intent ?? opts.prompt;
-    const intent = explicitIntent ?? buildNeutralX402Intent(accept, url);
+    const intent = opts.intent ?? opts.prompt ?? buildNeutralX402Intent(accept, url);
+    const account = this.payingAccount;
+    const payer = opts.payer ?? this.config.payer;
+    if (account) checkPayer(account, accept, payer);
+    const risk = await this.checkOffer(intent, pr);
 
-    const guard = this.getGuard();
-    const risk = await guard.checkRisk({ intent, payload: pr });
-    if (!risk.allowed || risk.label !== 'SAFE') {
-      throw new Error(
-        `Blocked by VetoGuard (${risk.label}): payment refused prior to signing`
-      );
-    }
+    const pay = async (): Promise<Paid> => {
+      if (isRemote(account)) return this.buyThrough(account, pr, intent, purchaseOf(url, opts));
+      const signature = await this.signX402(pr, intent, site, payer);
+      const paidHeaders = { ...opts.headers, 'PAYMENT-SIGNATURE': signature };
+      return this.sendPaid(url, opts, paidHeaders, extractTransaction(signature));
+    };
+    const { res, answerLost, transfer } = await pay().catch((err) => {
+      throw explain(err, pr, site);
+    });
 
-    const paymentSignatureHeader = await this.resolveX402PaymentSignature(
-      pr,
-      accept,
-      intent,
-      purchaseOf(url, opts),
-      opts.payer
-    );
-
-    const signedXdr = extractTransaction(paymentSignatureHeader);
-    const { res: settleRes, answerLost } = await this.sendPaid(
-      url,
-      {
-        method: opts.method ?? 'GET',
-        headers: { ...opts.headers, 'PAYMENT-SIGNATURE': paymentSignatureHeader },
-        body: opts.body,
-      },
-      signedXdr
-    );
-
-    const paymentResponseHeader =
-      settleRes.headers.get('payment-response') ?? undefined;
+    const paymentResponseHeader = res.headers.get('payment-response') ?? undefined;
     const settlement = paymentResponseHeader
       ? parsePaymentResponse(paymentResponseHeader)
       : undefined;
-    const data = await tryParseJsonBody(settleRes);
-
-    const ok = settlement ? settlement.success && settleRes.ok : settleRes.ok;
-    const outcome = await this.confirmOnChain(signedXdr, settlement?.transaction);
-    const refusal = answerLost
-      ? ANSWER_LOST
-      : (settlement?.errorReason ?? refusalReason(settleRes, data));
+    const data = await this.readAnswer(res, transfer);
+    const reported = isJson(data) && typeof data.transaction === 'string' ? data.transaction : undefined;
+    const ok = settlement ? settlement.success && res.ok : res.ok;
+    const refusal = answerLost ? ANSWER_LOST : (settlement?.errorReason ?? refusalReason(res, data));
     return {
-      ...outcome,
-      status: settleRes.status,
+      ...(await this.confirmOnChain(transfer, settlement?.transaction)),
+      status: res.status,
       success: ok,
       ok,
       paymentResponseHeader,
       settlement,
       errorReason: ok ? undefined : refusal,
       payment: { payTo: accept.payTo, asset: accept.asset, amount: accept.amount },
-      transaction:
-        settlement?.transaction ??
-        (typeof data === 'object' &&
-        data !== null &&
-        typeof (data as Record<string, unknown>).transaction === 'string'
-          ? ((data as Record<string, unknown>).transaction as string)
-          : undefined),
+      transaction: settlement?.transaction ?? reported,
       network: settlement?.network ?? accept.network,
-      payer: settlement?.payer ?? opts.payer ?? this.config.payer,
+      payer: settlement?.payer ?? payer,
       risk,
       data,
     };
   }
 
-  private async completeMppChallenge(
-    url: string,
-    wwwAuthHeader: string,
-    opts: PayX402Options = {}
-  ): Promise<PayMppResult> {
-    const challenge = this.parseMppChallenge(wwwAuthHeader);
-    const network = challenge.request.methodDetails?.network ?? this.allowedNetworks[0]!;
-    const asset = resolveMppAsset(challenge.request.currency, network);
-    const canonicalX402 = canonicalizeMppAsX402(challenge, network, url);
-    const accept = canonicalX402.accepts[0]!;
-    const explicitIntent = opts.intent ?? opts.prompt;
-    const intent = explicitIntent ?? buildNeutralX402Intent(accept, url);
-
-    const guard = this.getGuard();
-    const risk = await guard.checkRisk({ intent, payload: canonicalX402 });
-    if (!risk.allowed || risk.label !== 'SAFE') {
-      throw new Error(
-        `Blocked by VetoGuard (${risk.label}): MPP payment refused prior to signing`
-      );
-    }
-
-    let txXdr: string;
-    let source = opts.payer ?? this.config.payer;
+  private async signMpp(
+    challenge: MppChallenge,
+    offer: PaymentRequiredV2,
+    intent: string,
+    site: string,
+    payer?: string
+  ): Promise<{ transaction: string; source: string }> {
+    const accept = offer.accepts[0]!;
     if (this.config.signTransaction) {
       const signed = await this.config.signTransaction({
         protocol: 'mpp',
         challenge,
         accepted: accept,
         intent,
-        payer: source,
-        network,
-        amount: challenge.request.amount,
-        payTo: challenge.request.recipient,
-        asset,
+        payer,
+        network: accept.network,
+        amount: accept.amount,
+        payTo: accept.payTo,
+        asset: accept.asset,
       });
-      txXdr = typeof signed === 'string' ? signed : signed.transaction;
-    } else if (this.payingAccount) {
-      txXdr = await this.signPayment(
-        this.payingAccount,
-        canonicalX402,
-        intent,
-        purchaseOf(url, opts),
-        source
-      );
-      source = this.payingAccount.contractId;
-    } else {
-      const fallback = buildDefaultEphemeralTestnetXdr(network);
-      txXdr = fallback.xdr;
-      source = source ?? fallback.source;
+      const transaction = typeof signed === 'string' ? signed : signed.transaction;
+      return { transaction, source: payer ?? Keypair.random().publicKey() };
     }
+    const account = this.payingAccount;
+    if (account) {
+      const feesSponsored = challenge.request.methodDetails?.feePayer === true;
+      const opts = { feesSponsored, source: NOBODY };
+      const transaction = await this.signPayment(account, offer, intent, site, opts);
+      return { transaction, source: account.contractId };
+    }
+    const { xdr, source } = buildDefaultEphemeralTestnetXdr(accept.network);
+    return { transaction: xdr, source: payer ?? source };
+  }
 
-    const authorizationHeader = buildAuthorizationPayment({
-      id: challenge.id,
-      realm: challenge.realm,
-      method: 'stellar',
-      intent: challenge.intent,
-      challenge: { id: challenge.id, realm: challenge.realm },
-      payload: { type: 'transaction', transaction: txXdr },
-      source: source ?? Keypair.random().publicKey(),
+  private async completeMppChallenge(
+    { url, site, headers }: Shop,
+    opts: PayX402Options
+  ): Promise<PayMppResult> {
+    const challenge = this.parseMppChallenge(headers.get('www-authenticate')!);
+    const network = challenge.request.methodDetails?.network ?? this.allowedNetworks[0]!;
+    const offer = canonicalizeMppAsX402(challenge, network, url);
+    const accept = offer.accepts[0]!;
+    const intent = opts.intent ?? opts.prompt ?? buildNeutralX402Intent(accept, url);
+    const account = this.payingAccount;
+    const payer = opts.payer ?? this.config.payer;
+    if (account) checkPayer(account, accept, payer);
+    const risk = await this.checkOffer(intent, offer);
+
+    let authorizationHeader: string | undefined;
+    const pay = async (): Promise<Paid> => {
+      if (isRemote(account)) return this.buyThrough(account, offer, intent, purchaseOf(url, opts));
+      const { transaction, source } = await this.signMpp(challenge, offer, intent, site, payer);
+      authorizationHeader = mppPayment(challenge, transaction, network, source);
+      const paidHeaders = { ...opts.headers, Authorization: authorizationHeader };
+      return this.sendPaid(url, opts, paidHeaders, transaction);
+    };
+    const { res, answerLost, transfer } = await pay().catch((err) => {
+      throw explain(err, offer, site);
     });
 
-    const { res: settleRes, answerLost } = await this.sendPaid(
-      url,
-      {
-        method: opts.method ?? 'GET',
-        headers: { ...opts.headers, Authorization: authorizationHeader },
-        body: opts.body,
-      },
-      txXdr
-    );
-
-    const receiptHeader =
-      settleRes.headers.get('payment-receipt') ?? undefined;
+    const receiptHeader = res.headers.get('payment-receipt') ?? undefined;
     const receipt = receiptHeader
       ? decodeBase64UrlNoPad<Record<string, unknown>>(receiptHeader)
       : undefined;
-    const data = await tryParseJsonBody(settleRes);
-    const reported = receipt?.transaction;
-    const outcome = await this.confirmOnChain(
-      txXdr,
-      typeof reported === 'string' ? reported : undefined
-    );
-
+    const data = await this.readAnswer(res, transfer);
+    // The specification calls it `reference`.
+    const transaction = [receipt?.transaction, receipt?.reference].find(
+      (hash) => typeof hash === 'string'
+    ) as string | undefined;
     return {
-      ...outcome,
-      status: settleRes.status,
-      success: settleRes.ok,
-      ok: settleRes.ok,
+      ...(await this.confirmOnChain(transfer, transaction)),
+      status: res.status,
+      success: res.ok,
+      ok: res.ok,
       receiptHeader,
       receipt,
-      errorReason: settleRes.ok
-        ? undefined
-        : answerLost
-          ? ANSWER_LOST
-          : refusalReason(settleRes, data),
+      errorReason: res.ok ? undefined : answerLost ? ANSWER_LOST : refusalReason(res, data),
       payment: { payTo: accept.payTo, asset: accept.asset, amount: accept.amount },
-      transaction:
-        typeof receipt?.transaction === 'string'
-          ? receipt.transaction
-          : undefined,
+      transaction,
       authorizationHeader,
       risk,
       data,
     };
   }
 
-  async payX402(url: string, opts: PayX402Options = {}): Promise<PayX402Result> {
-    const probeRes = await this.fetchImpl(url, {
+  /** Reads what the agent has bought. By now it is paid for, so a broken connection needs an explanation. */
+  private async readAnswer(res: Response, transfer?: TransferDetails): Promise<unknown> {
+    try {
+      return await tryParseJsonBody(res);
+    } catch (cause) {
+      throw new Error((await this.isPaid(transfer)) ? ANSWER_LOST : UNKNOWN_IF_PAID, { cause });
+    }
+  }
+
+  /** Asks a shop for its price. */
+  private async askPrice(url: string, opts: PayX402Options): Promise<Shop> {
+    const res = await this.fetchImpl(url, {
       method: opts.method ?? 'GET',
       headers: opts.headers,
       body: opts.body,
     });
-    if (probeRes.status !== 402) {
-      const data = await tryParseJsonBody(probeRes);
+    if (res.status !== 402) {
+      const data = await tryParseJsonBody(res);
       throw new Error(
-        `Expected HTTP 402 Payment Required from ${url}, got ${probeRes.status} (${JSON.stringify(data)})`
+        `Expected HTTP 402 Payment Required from ${url}, got ${res.status} (${JSON.stringify(data)})`
       );
     }
-    const prHeader = probeRes.headers.get('payment-required');
-    if (!prHeader) {
+    const answered = res.url || url;
+    const site = URL.canParse(answered) ? new URL(answered).host : answered;
+    return { url: payableUrl(url, res), site, headers: res.headers };
+  }
+
+  async payX402(url: string, opts: PayX402Options = {}): Promise<PayX402Result> {
+    const shop = await this.askPrice(url, opts);
+    if (!shop.headers.has('payment-required')) {
       throw new Error(`HTTP 402 from ${url} missing PAYMENT-REQUIRED header`);
     }
-    return this.completeX402Challenge(payableUrl(url, probeRes), prHeader, opts);
+    return this.completeX402Challenge(shop, opts);
   }
 
   async payMpp(url: string, opts: PayX402Options = {}): Promise<PayMppResult> {
-    const probeRes = await this.fetchImpl(url, {
-      method: opts.method ?? 'GET',
-      headers: opts.headers,
-      body: opts.body,
-    });
-    if (probeRes.status !== 402) {
-      const data = await tryParseJsonBody(probeRes);
-      throw new Error(
-        `Expected HTTP 402 Payment Required from ${url}, got ${probeRes.status} (${JSON.stringify(data)})`
-      );
-    }
-    const wwwAuth = probeRes.headers.get('www-authenticate');
-    if (!wwwAuth) {
+    const shop = await this.askPrice(url, opts);
+    if (!shop.headers.has('www-authenticate')) {
       throw new Error(
         `HTTP 402 from ${url} missing WWW-Authenticate Payment challenge header`
       );
     }
-    return this.completeMppChallenge(payableUrl(url, probeRes), wwwAuth, opts);
+    return this.completeMppChallenge(shop, opts);
   }
 
   async pay(
     url: string,
     opts: PayX402Options = {}
   ): Promise<PayX402Result | PayMppResult> {
-    const probeRes = await this.fetchImpl(url, {
-      method: opts.method ?? 'GET',
-      headers: opts.headers,
-      body: opts.body,
-    });
-    if (probeRes.status !== 402) {
-      const data = await tryParseJsonBody(probeRes);
-      throw new Error(
-        `Expected HTTP 402 Payment Required from ${url}, got ${probeRes.status} (${JSON.stringify(data)})`
-      );
-    }
-    const prHeader = probeRes.headers.get('payment-required');
-    if (prHeader) {
-      return this.completeX402Challenge(payableUrl(url, probeRes), prHeader, opts);
-    }
-    const wwwAuth = probeRes.headers.get('www-authenticate');
-    if (wwwAuth && /^Payment\s+/i.test(wwwAuth.trim())) {
-      return this.completeMppChallenge(payableUrl(url, probeRes), wwwAuth, opts);
+    const shop = await this.askPrice(url, opts);
+    if (shop.headers.has('payment-required')) return this.completeX402Challenge(shop, opts);
+    if (/^Payment\s+/i.test(shop.headers.get('www-authenticate')?.trim() ?? '')) {
+      return this.completeMppChallenge(shop, opts);
     }
     throw new Error(
       `HTTP 402 from ${url} missing both PAYMENT-REQUIRED and WWW-Authenticate: Payment headers`

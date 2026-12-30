@@ -1,4 +1,4 @@
-An ordinary guard has a key, so you trust whoever has that key. The guard on [our guard page](https://www.veto402.tech/guard) runs in an Intel enclave instead, a machine that not even its operator can look into. It makes its key there, so nobody has a copy, not even us. You trust a program whose source code you can read, and a contract on Stellar checks that it is this program.
+An ordinary guard has a key, so you trust whoever has that key. The guard on [our guard page](https://www.veto402.tech/guard) runs in an Intel enclave instead, a machine that not even its operator can look into. It makes its key there, so nobody has a copy, not even us. Like every [guard on another machine](/guides/separate-guard), it buys by itself and gives its signature to nobody. You trust a program whose source code you can read, and a contract on Stellar checks that it is this program.
 
 ## How it works
 
@@ -18,6 +18,10 @@ The rule in your wallet names the *identity* of the guard, a number that stands 
 </Steps>
 
 Another program has another identity. So has the same program with one changed setting, or on another chip. Your wallet refuses its signatures until you allow it.
+
+## The computer of the agent does not matter any more
+
+Behind such a guard, somebody can take over the computer of your agent without getting your money. They have the key of the agent, but the contract also wants the guard, and the guard buys only what you allow. [Try it](https://www.veto402.tech/attack#computer): on that page, an agent signs whatever you want.
 
 ## Check it yourself
 
@@ -44,28 +48,31 @@ It also works when the machine is switched off, with the last proof that it gave
 
 ## Use it
 
-Give your agent two settings, as for any [guard on another machine](/guides/separate-guard). For a guard in an enclave, the key is its identity:
+When you connect an agent on the [wallet page](https://www.veto402.tech/wallet), choose **In our enclave**. The configuration then has two more settings. For a guard in an enclave, the key is its identity:
 
 ```text
 "VETO402_GUARD_URL": "https://...",
 "VETO402_GUARD_KEY": "64 characters",
 ```
 
-`node scripts/check-enclave-guard.mjs` prints both for our guard. When the agent asks you for an allowance, the [wallet page](https://www.veto402.tech/wallet) says which version of Veto402 the guard runs, or warns you if it does not know the program.
+`node scripts/check-enclave-guard.mjs` prints both for our guard. When the agent asks you for an allowance, the wallet page says which version of Veto402 the guard runs, or warns you if it does not know the program.
 
-The machine costs money every hour, so do not rely on ours. If it is switched off, your agent cannot pay until you allow another guard. Your own payments do not need it.
+<Note title="Do not rely on our machine">
+It is paid until about 2 January 2027. When it is off, your money is as safe as before, because the contract still refuses everything that no guard has signed. But your agent can buy nothing until you [allow another guard](/guides/wallet#where-the-guard-runs), with one fingerprint. Your own payments do not need it.
+</Note>
 
 ## Run your own
 
 You need a machine with [dstack](https://github.com/Dstack-TEE/dstack), for example at Phala Cloud, where a small one costs about $1.50 per day. The folder [deploy/enclave](https://github.com/MuhamadHamzah/Veto402/tree/main/deploy/enclave) has the settings and describes each step.
 
-It learns which site belongs to which payment address, but only for each wallet on its own, and it forgets that when it restarts.
+The rule in a wallet names the site of each shop. For a rule that does not, the guard learns the site with the first purchase, for each wallet on its own, and forgets it when it restarts.
 
 ## What it cannot rule out
 
 - **Somebody opens the machine.** With access to this very machine and tools for less than $1,000, its proofs [can be forged](https://tee.fail). A proof from another machine does not help them, because the identity names the chip.
 - **An old or withdrawn chip.** The contract cannot ask Intel whether a chip is withdrawn, or the software of its machine too old. The script above does.
 - **A server that lies about the ledger.** The guard reads your sentence through a public Stellar server and believes it.
+- **A flood of requests.** Everybody who knows the address of a guard can order something. Each wallet may do that 30 times a minute, and whoever has ordered the least is served first. Still, enough machines can make any server unreachable. Then nothing is bought, and nothing is lost.
 - **Mistakes of the AI.** [They happen](/trust/benchmarks) in an enclave as well.
 - **A quantum computer.** The signature on a payment is [safe from it](/concepts/post-quantum), Intel's signature on the proof is not.
 

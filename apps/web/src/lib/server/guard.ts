@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import {
   DOMAIN_CONTEXTS,
   MldsaSigner,
-  ONNX_CONSTRAINTS,
   VetoGuardClient,
   canonicalizeVetoGuardPair,
+  parseByokLabel,
   type CheckRiskResult,
   type CoSignIfSafeResult,
   type VetoGuardLabel,
@@ -49,16 +49,6 @@ export async function getSharedGuardClient(): Promise<VetoGuardClient> {
 }
 
 export type ByokProvider = 'gemini' | 'openai' | 'ollama' | 'local-onnx';
-
-function parseByokLabel(rawText: string): VetoGuardLabel | null {
-  const upper = rawText.trim().toUpperCase();
-  for (const label of ONNX_CONSTRAINTS.LABELS) {
-    if (upper === label || upper.includes(label)) {
-      return label;
-    }
-  }
-  return null;
-}
 
 /** Visitors may name their own Ollama, but not use this server to reach others in its network. */
 const isOnThisComputer = (url: string) =>

@@ -3,14 +3,14 @@ import { join } from 'node:path';
 import type { ShopBook } from '@veto402/sdk';
 import { homeFolder } from './seed.js';
 
-/** Remembers in `guard-shops.json` which sites sell for which payment address. */
+/** Remembers in `guard-shops.json` which sites sell for which payment address, if the ledger does not say it. */
 export function openShopBook(): ShopBook & { file: string } {
   const file = join(homeFolder(), 'guard-shops.json');
   let saved = '{}';
   try {
     saved = readFileSync(file, 'utf8');
   } catch {
-    // The guard has not signed anything yet.
+    // The guard has not bought anything yet.
   }
   let shops: Map<string, readonly string[]>;
   try {

@@ -1,4 +1,4 @@
-Most wallets for agents limit who gets paid and how much. Veto402 also limits what for, in your own words. Write a sentence and see what the published model signs:
+Most wallets for agents limit who gets paid and how much. Veto402 also limits what for, in your own words. Write a sentence and see what the guard buys:
 
 <SentenceLab />
 
@@ -30,6 +30,14 @@ With what the shop says it sells: the description in its payment request, and th
 
 The guard has to believe this description. A shop that you approved and that lies can still take money, but never more than your limits.
 
+## When it is not sure
+
+Between “fits” and “does not fit”, there is a third answer: the guard asks you. Nothing is paid. Your agent shows you a link, and on that page you allow this one item with your fingerprint, or you do not. For “Weather data”, that happens with “Sunset times and daylight for Jakarta”.
+
+What you allow is stored next to your sentence: this item, at this address of this shop, with this description. If the shop changes one of them, the guard judges it anew. You can allow up to 10 items for each rule, and take them back at any time. If you do that often, the sentence is too narrow.
+
 ## When it is wrong
 
-It is strict on purpose. On payments that it never saw in training, it refuses 99.0% of the wrong ones and allows 94.8% of the right ones. Of offers that only sound right, such as “Restaurant reviews in Lisbon” for “Hotel in Lisbon for two nights”, it refuses 92.6%. A purchase that it refuses by mistake is not lost: the agent shows you a link, and there you can change the sentence. [All results, and where it is weak](/trust/benchmarks)
+It is strict on purpose. In a test with purchases that it never saw in training, it bought 0.4% of the wrong ones. Of offers that only sound right, such as “Restaurant reviews in Lisbon” for “Hotel in Lisbon for two nights”, it bought 1.6% and asked about 6%.
+
+It bought 90.9% of the right ones by itself. The others are not lost: the agent shows you a link, and there you can allow the item or change the sentence. [All results, and where it is weak](/trust/benchmarks)
