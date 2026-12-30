@@ -3,8 +3,8 @@
     node ml/fetch_corpora.mjs            # once: public API descriptions and the pretrained base
     python ml/purpose/purpose_train.py   # writes ml/checkpoints/purpose.pt
 
-30 topics are kept out of training and choose the model and its threshold. `heldout.txt` is only read
-by `evaluate.py`.
+36 topics are kept out of training and choose the model and its threshold. Only `evaluate.py` reads the
+held-out texts. The published model is the average of three trainings with different seeds.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import torch.nn.functional as F
 
 ML = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ML))
-from data import VALIDATION, encode, make_pairs, make_public_pairs, read_public_apis, read_topics  # noqa: E402
+from data import VALIDATION, encode, make_close_pairs, make_exact_pairs, make_pairs, make_public_pairs, read_public_apis, read_topics  # noqa: E402
 from encoder import CONFIG, VetoGuardEncoder, load_pretrained  # noqa: E402
 from tokenizer_utils import VetoGuardTokenizer, default_tokenizer_config  # noqa: E402
 from train import AdamW, batches, pick_device, tensors  # noqa: E402
@@ -45,12 +45,14 @@ def probabilities(model, records):
     return out
 
 
-def load(path: Path) -> VetoGuardEncoder:
-    ckpt = torch.load(str(path), map_location="cpu", weights_only=True)
-    CONFIG.update(ckpt["config"])
-    model = VetoGuardEncoder(int(ckpt["vocab_size"]))
+def load(*paths: Path) -> VetoGuardEncoder:
+    """A trained model, or the average of the weights of several."""
+    first, *others = (torch.load(str(path), map_location="cpu", weights_only=True) for path in paths)
+    CONFIG.update(first["config"])
+    model = VetoGuardEncoder(int(first["vocab_size"]))
     model.out = nn.Linear(CONFIG["d_model"], 2)
-    model.load_state_dict(ckpt["state_dict"])
+    state = first["state_dict"]
+    model.load_state_dict({k: (v + sum(o["state_dict"][k] for o in others)) / len(paths) for k, v in state.items()})
     return model.eval()
 
 
@@ -63,11 +65,13 @@ def use_size_of(base: Path) -> None:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--base", type=Path, default=ML / "data" / "corpora" / "ms-marco-MiniLM-L6-v2")
-    p.add_argument("--pairs", type=int, default=100_000)
+    p.add_argument("--pairs", type=int, default=170_000)
     p.add_argument("--public-pairs", type=int, default=40_000, help="further pairs from ToolACE and ESCI")
+    p.add_argument("--close-pairs", type=int, default=55_000, help="further pairs that are close, but mostly wrong")
+    p.add_argument("--exact-pairs", type=int, default=50_000, help="further pairs from exact.txt and the sentences of real services")
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--seed", type=int, default=7)
-    p.add_argument("--all-topics", action="store_true", help="also train on the 30 validation topics")
+    p.add_argument("--all-topics", action="store_true", help="also train on the 36 validation topics")
     p.add_argument("--out", type=Path, default=ML / "checkpoints" / "purpose.pt")
     a = p.parse_args()
     random.seed(a.seed)
@@ -87,6 +91,8 @@ def main() -> None:
     model.float()
     tok = VetoGuardTokenizer(vocab, default_tokenizer_config())
     pairs = make_pairs(seen, real_seen, a.pairs, a.seed) + make_public_pairs(a.public_pairs, a.seed)
+    pairs += make_close_pairs(seen, a.close_pairs, a.seed)
+    pairs += make_exact_pairs(a.exact_pairs, a.seed, set() if a.all_topics else VALIDATION)
     train = [(encode(tok, p, o), y) for p, o, y in pairs]
     val = [(encode(tok, p, o), y) for p, o, y in make_pairs(unseen, real_unseen, 3000, 99)]
     device = pick_device()

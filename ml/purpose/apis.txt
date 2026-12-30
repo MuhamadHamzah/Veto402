@@ -1,0 +1,1348 @@
+# Topics of public APIs whose category says too little or something else, as `topics | start of the description`.
+# `-`: none of the topics. All other descriptions get the topics of their category, see `CATEGORIES` in data.py.
+tv | Anime discovery, streami
+trivia | Anime Facts (over 100+)
+- | Thousands of anime artis
+- | Manga database: series,
+tv | One Piece characters, de
+- | Generate images for Disc
+- | Closest paint colors to
+art_history | Smithsonian Design Museu
+- | Discover the world’s top
+- | Read-only lookup for pub
+logos | Get any website's favico
+logos | Any website's icon as a
+design | Search and fetch SVG ico
+design | Fill your design templat
+logos | Favicon for any website
+- | Closest real paint color
+- | Noise Background Image G
+image_edit | Trace raster images to S
+- | AI fashion design genera
+- | Build hybrid smart contr
+onchain | Ethereum explorer API
+education | Bilingual Web3 lessons,
+- | Blockchain-based bloggin
+religion | Do not worry about manag
+religion | Semantic search across Q
+religion | Multilingual educational
+books | Book rankings from open
+religion | Quran text with translat
+books | Enables you to get insta
+religion | Multilingual Quran verse
+religion | Everything you need from
+religion | Full-text + semantic sea
+calendar | Lookup for a name and re
+calendar | Provides namedays for mu
+hosting | Publish an HTML file or
+- | Save & Share screen capt
+storage | No-bullshit file hosting
+crypto_prices | Real-time Crypto Currenc
+defi | API for querying token a
+rpc_access | Ethereum Node-as-a-Servi
+- | Korean crypto channel st
+- | Crypto project metrics,
+defi | Multichain DEX liquidity
+crypto_prices | Digital Asset Price Data
+onchain | Financial and Technical
+- | Halving era, block rewar
+defi | Live yields on BTC, ETH
+crypto_prices | Crypto prices, OHLCV his
+crypto_prices | Cryptocurrency Informati
+- | Real-Time Cryptocurrency
+- | Next Generation Crypto T
+onchain | Bitcoin Payment, Wallet & Transaction Data
+- | On-chain DEX aggregator
+- | Solana USDC x402 pay-per
+lottery | On-chain lottery, draw h
+rpc_access | Interaction with the Car
+crypto_prices | Real-time and historic c
+chain_status | Bitcoin height, fees, me
+onchain,insider_trades,buzz | Bitcoin blockchain data,
+crypto_prices | Real-time cryptocurrency
+crypto_prices | Cryptocurrency data feed
+token_safety | Honeypot and hidden-tax
+- | All Currency Exchanges i
+crypto_prices | Bitcoin, Bitcoin Cash, L
+- | Cryptocurrency Trading Platform
+crypto_prices,forex | Live USDT P2P rates in 2
+crypto_prices | Real time Cryptocurrency
+crypto_prices | Cryptocurrency Price, Ma
+- | Interacting with Coinigy
+crypto_prices | Crypto Currency Prices
+- | Live executed whale trad
+crypto_prices | Cryptocurrencies prices, volume and more
+crypto_prices | Cryptocurrencies Prices
+crypto_prices | Crypto prices, volume an
+crypto_derivatives | Current crypto market br
+crypto_prices | Live Cryptocurrency data
+crypto_prices | Cryptocurrencies Payment
+crypto_prices | Crypto prices, market da
+crypto_prices | Real-time crypto prices
+- | Corporate, government an
+- | Stablecoin payment links
+- | Cryptocurrency Payment P
+crypto_prices | Cryptocurrency data
+crypto_news | Free crypto news aggrega
+crypto_prices | Cryptocurrencies Compari
+crypto_prices,crypto_derivatives | Prices, derivatives, fun
+crypto_prices | Cryptocurrencies Exchange Ra
+token_safety | Free pump.fun rug-risk s
+onchain | Real-time Ethereum whale
+defi,defi_tvl,crypto_prices | Open and transparent DeF
+crypto_derivatives | Hyperliquid funding on e
+crypto_prices | Productive crypto indice
+onchain | Ethereum tokens, balance
+- | Cryptocurrencies exchang
+token_safety | On-chain top-10 holder c
+- | TRON energy and bandwidt
+crypto_prices,forex | Exchange rates between 1
+crypto_derivatives | Hyperliquid open interest, f
+- | Trade your Bitcoin and o
+rpc_access | Interaction with the Eth
+crypto_derivatives | Hyperliquid trades, liqu
+market_mood | Daily crypto market inde
+- | Cryptocurrencies Exchange
+- | Daily highest leverage t
+- | P2P platform to buy and
+prediction | Bitcoin Up/Down predicti
+crypto_derivatives | Crypto futures prices, c
+gas_prices | Bitcoin API Service focu
+- | Cryptocurrency info, pla
+crypto_prices | Crypto exchange and toke
+onchain | Reorg-aware Monero (XMR)
+crypto_prices | Crypto market data: dail
+onchain | Labeled wallets, Smart M
+- | Automated cryptocurrency
+crypto_prices | Historical and realtime
+crypto_prices | NovaDAX API to access al
+- | Cryptocurrency exchange
+crypto_derivatives | Funding, open interest,
+crypto_prices | Turkish cryptocurrency e
+crypto_derivatives | Hyperliquid open interest ne
+onchain | Historical Pump.fun and
+crypto_prices | Crypto market data: pric
+prediction | Polymarket and Hyperliqu
+- | Cross-network swap quote
+rpc_access | Provides various endpoin
+onchain | Bitcoin solo mining pool
+token_safety | Mint and freeze authorit
+crypto_derivatives | Live order book walls, r
+crypto_prices | Cryptocurrency prices an
+crypto_prices | Live and historical cryp
+- | Tokenized US stock price
+- | TRON Energy rental price
+onchain,gas_prices,wallet_check | TRON data: USDT TRC-20 f
+- | Cryptocurrency Exchange
+token_safety,crypto_prices | Token scam/rug risk chec
+web_search | Model Context Protocol s
+- | European cryptocurrency
+crypto_prices | Live Solana and Robinhoo
+onchain,crypto_prices | XRP Ledger token prices,
+- | x402 pay-per-use APIs: P
+rpc_access | Ethereum JSON RPC API an
+- | Free utility APIs: timez
+vat_check | EU VAT number validation
+libraries | Online open-access digit
+email_check | Email address validation
+email_send | Transactional email API for
+email_domain | Check a domain's SPF, DKIM, DMARC and MX wit
+- | Create and manage anonym
+email_send,mail_hosting | Email for AI agents: pro
+email_check | Email verification: MX,
+- | Disposable inboxes for a
+email_check | Verify emails with a pla
+email_check,phone_numbers,vat_check,validation,domains | Validate email addresses, ph
+email_check | Classify email domains a
+email_check | Validate and detect disp
+- | GraphQL API for creating
+email_domain | Send a test message and
+email_send | Send emails directly fro
+email_check | Validate email addresses for deliverability and spam
+email_check | Validate email addresses
+- | Disposable inboxes for email tests:
+- | Disposable temporary Ema
+- | Disposable inboxes for end-to-end te
+email_check | Free email validation: M
+- | 10 Minute Mail
+email_check | Validate email address t
+email_send | Send transactional email ove
+email_check | Prevent users to sign up
+email_check | Stop spam signups: block
+- | Disposable inboxes for end-to-end si
+- | Parse inbound emails int
+email_check | Verify email deliverabil
+email_domain | Check a domain's SPF, DKIM, DMARC and MX records and
+email_check | Verify email addresses l
+email_send | Email API and SMTP for s
+- | Disposable receive-only
+email_send,marketing | Send marketing and trans
+email_send | EU-hosted email API for
+email_check | Validate email addresses for deliverability,
+email_domain | Check a domain's SPF, DKIM, DMARC and MX records, lo
+email_send | A cloud-based SMTP provi
+email_send | A service that provides
+email_send | Email for AI agents: sen
+email_send | Email campaigns, subscri
+email_send | Send transactional email, ma
+- | Disposable email address
+- | Disposable inboxes for email testing
+email_send | Transactional email API and
+email_check | Verify email syntax, MX
+email_check | Bulk email verification
+email_send | Send transactional email, ca
+- | Temp email address REST
+email_check | Validate and score email
+air_quality,environment | US EPA air quality data
+air_quality,environment | Daily Forecast pollen co
+energy | Open energy data from En
+energy | US energy statistics: el
+power_grid | Pressure scores, demand,
+grid_carbon | Green Power Index for Ge
+air_quality,weather,environment | Air quality and weather
+climate | Corporate carbon emissio
+power_grid | Open data from Great Bri
+air_quality,environment | Open air quality data
+air_quality,environment,sensors | Open low-cost PM2.5 sens
+air_quality,environment | Community air quality se
+- | Compare Italian solar (p
+energy | Nordic and Baltic day-ah
+- | Hourly usage energy repo
+grid_carbon | The Official Carbon Inte
+energy | US electricity rates by
+stocks | Real-Time, Intraday & Historical Market Data API
+finance_news | Daily US equity news and
+sec_filings | AI-scored SEC filing eve
+sec_filings | Point-in-time SEC EDGAR
+- | Crypto, FX, macro, COT,
+- | Which US business bankin
+- | BIN lookup: issuing bank
+- | Public access to a datab
+- | Licensed US mortgage loa
+- | UAE living costs: KHDA f
+sec_filings,gov_data | Real-time AI-summarized
+- | All Citigroup account an
+payroll,tax_help | Brazilian payroll and ta
+iban_check,vat_check,validation | Spain: IBAN validation w
+- | Turn raw card statement
+prediction | Matched Kalshi and Polym
+economics | Global macroeconomic dat
+economics,energy | Live economic data — CPI
+tax_help | US federal, state and local inco
+- | DeFi intelligence, proto
+gov_data | U.S. Department of the T
+sec_filings,insider_trades | SEC EDGAR filings, XBRL
+stocks | Finage is a stock, curre
+company_data,stocks | Official-source financia
+economics | U.S. GDP, CPI, unemploym
+finance_news,news,stocks | News with media bias sco
+stocks | Stock market data powere
+- | Compound interest, fund
+iban_check,vat_check,validation | Validate IBAN, BIC, EU V
+sec_filings | EDINET filings, large-ho
+commodities | Current gold price per g
+insider_trades | Latest SEC Form 4 inside
+prediction | Matched prediction-marke
+- | Connect with users’ bank
+economics | Sourced figures across e
+- | Connect to bank accounts
+- | Indian broker API: order
+- | Singapore SORA, T-bills,
+- | US sales tax rates by st
+- | Approval layer for AI ag
+economics | Forex economic calendar
+company_data | Point-in-time quarterly
+- | Connect with user's bank
+stocks | Historical stock market
+- | Net short positions disc
+sec_filings,company_data | Standardized financial s
+stocks | Websocket API to access
+sec_filings | API to access annual rep
+vat_check | Validate EU and UK VAT n
+stocks,finance_news | Real-Time, Intraday & Historical Market Data, Ne
+stocks,economics,commodities,climate,news | One API for market data,
+sanctions | Fuzzy name screening aga
+stocks,forex,crypto_prices | Real-time and historical mar
+- | CME futures ticks, order
+- | Crypto, US stocks, FX, m
+- | Rankings of trading scho
+stocks | Stock market data (real-
+- | Mortgage payment, amorti
+tariffs | US HTS lookup and origin
+stocks,trading_signals,economics | Market events, sentiment
+stocks,sec_filings | US market data from SEC,
+company_data,sec_filings | Quarterly revenue, net i
+commodities | Live gold price per gram
+company_data | Plain-English explanatio
+bookkeeping | Online accounting softwa
+food_info | Nutrition and calorie da
+food_info | Nutrition data for 4,631
+recipes | Recipe Search
+unit_conversion | Cooking ingredient densi
+- | Random pictures of food
+food_info | Data about all kinds of
+restaurants | Indian restaurants, menu
+- | Supermarket promotions a
+recipes | Weekly meal plans with g
+- | Food storage times for p
+- | Food & Drink Reviews
+recipes | Meal Recipes
+- | Past online whisky aucti
+- | Parse recipe ingredients
+game_items | CS2 skin prices across m
+- | Show random image of car
+- | Translate Text into funn
+game_items | GW2Spidy API, Items data
+jokes | Joke of the day and larg
+quizzes | Trivia Questions
+tv | All the Rick and Morty i
+casino | Daily-checked US social
+- | All SuperHeroes and Vill
+- | The dumbest things Donal
+- | Official API proxy with
+movies | Upcoming MCU film inform
+- | Sealed trading-card prod
+- | Get all administrative d
+geo_lookup,ip_lookup,forex | Bundled API for countrie
+maps | Create/customize digital maps based on B
+gov_data | Open APIs for select Eur
+ip_lookup | Get your visitor's count
+geo_lookup | World countries, states,
+geo_lookup | Worldwide geocoding and
+geo_lookup | Geocoding of city name b
+geo_lookup | Get global city, region,
+geo_lookup | A Country, State, and Ci
+maps | Create/customize digital maps based on G
+- | Country-related data lik
+maps | Create/customize digital maps based on H
+ip_lookup | Ip to location with coun
+ip_lookup | Detect proxy and VPN usi
+ip_lookup | IP geolocation with coun
+maps | Create/customize beautif
+geo_lookup | Singapore Land Authority
+- | Get information about co
+places,images | Cities content & photos
+geo_lookup | Rwanda Provences, Distri
+geo_lookup | German city, country, ri
+- | Add location based inter
+geo_lookup | Get information about pl
+geo_lookup | Get the country, state,
+legislation | AI regulation laws by ju
+legislation | Provides legislative inf
+- | EU VAT rates mapped to C
+gov_contracts,gov_data,permits,sanctions,company_data | UK & EU tenders, UK plan
+legislation | Legislation of 200+ coun
+commodities,agriculture | Free, keyless daily whol
+- | German tourist tax (Kurt
+legal_records | US case citations: does
+- | French DGFiP registry of
+legislation | Point-in-time amendment
+sanctions,product_recalls | Screen names & companies
+- | NHS England waiting time
+- | Access to the data from
+medical | HTTP API for Latest Covi
+medical | UK Government coronaviru
+medical | Covid-19  data for the U
+medical,gov_data | Covid 19 statistics stat
+medical | Global and countrywise d
+medical | Unofficial Covid-19 Web
+medical | Provides situation of th
+medical,gov_data | Indonesian government Co
+medical,health_info | FDA drug labeling and pa
+genetics | Cited gene, variant and
+food_info,recipes | Food and nutrition data
+- | US cash prices for erect
+product_recalls | Latest FDA food, drug an
+doctors | US fertility and IVF cli
+- | Educational content abou
+- | Humanitarian Data Exchan
+- | Public biological age co
+- | Makeup Information
+genetics | Genetic conditions, gene
+health_info,medical | Structured MedlinePlus h
+medical | Vaccination data for Mal
+health_info,medical | NHS conditions, medicine
+doctors | Search 9.4M US healthcar
+doctors,gov_data | National Plan & Provider
+medical | Search and map OHDSI OMO
+medical,gov_data | Medical reference data a
+genetics | Gene-disease-drug target
+medical | Public FDA data about dr
+- | Medical platform which a
+medical | Bangladesh medicines: br
+medical | Normalized drug names, R
+- | Decode and validate FDA
+- | US online testosterone (
+- | Hourly emergency room oc
+- | Bounty board where AI ag
+people_search | Search 1 billion people
+- | US state WARN Act layoff
+events | Music Events
+- | Software products
+- | Live schedule and listen
+rss | RSS reader
+- | Free US trademark search
+- | API is intended to explo
+image_edit | Compress GIF files or HT
+image_edit | Image Background removal
+image_edit | Remove background from i
+image_edit | Remove image backgrounds
+image_edit | Server-side AI backgroun
+chemistry | Chemical compounds with
+- | Render LaTeX equations i
+research_papers | Access the world's Open
+space | Galaxies, star systems,
+research_papers | Life-science literature
+science_data,animals,environment,wildlife | Global Biodiversity Info
+science_data | Access millions of museu
+animals,environment,wildlife | Citizen-science wildlife
+- | High Energy Physics info
+space | ISRO Space Crafts Inform
+- | Integrated Taxonomic Inf
+chemistry,genetics | Genes, pathways, compoun
+space | Spaceflight launches and
+science_data,maps,soil_geology | Geologic maps, rock colu
+science_data | Curated experimental dat
+- | Asterank.com Information
+genetics | Gene annotation queries
+space,satellite | NASA data, including ima
+space | Mars weather data from I
+space,research_papers | NASA Astrophysics Data S
+- | Number of the day, rando
+science_data,wildlife | Global marine species oc
+research_papers | Curated mTOR research: s
+space | ISS astronauts, current
+science_data | Repository and archive f
+space | Data and facts on solar
+space | Company, vehicle, launch
+space | GraphQL, Company, Ships,
+space | Visible satellite passes
+maths | Calculators for finance,
+- | With this API you can ad
+unit_conversion,forex | Unit and live currency c
+research_papers | Open-access status and l
+disasters | Earthquakes data real-ti
+gpu_prices | Weekly VPS prices and sp
+- | World Data
+sports,sports_stats | ATP and WTA tennis since
+sports | Get information about Fo
+betting | Timestamped odds from 11
+sports,sports_stats | PGA Tour golf since 2001
+sports_stats | Official JSON API provid
+betting | Real-time FanDuel Sports
+sports_stats | MLB since 2015 plus coll
+betting | Real-time 1X2, Asian han
+sports_stats | NHL historical data and
+betting | Real-time sports betting
+betting | Live and prematch Betrad
+- | 4,000+ mapped padel club
+sports,sports_stats | Query professional padel
+betting | Real-time Pinnacle odds over
+betting | Real-time player-props b
+sports_stats | Motorsport analytics pla
+sports_stats | Formula 1 historical dat
+- | Crowd-source sports plac
+image_recognition | Identify sport, brands a
+sports | Fixtures, results and pr
+- | Connect with athletes, a
+fitness | Gym exercises with setup
+sports | Premier League predicted
+- | F1 season schedule with
+maps,routing,geo_lookup | Maps, directions, geocod
+- | API for recording and tr
+geo_lookup | API for getting Pincode
+- | An API to query Brazilia
+- | Automatically place subi
+- | Small application that m
+airport_info | Airport codes, distances
+airport_info | Get name and website-URL
+ships | Real-time data of any ma
+ships | Live and historical AIS
+- | Travel Search - Limited usage
+- | 164,068 aircraft acciden
+airport_info,aviation_weather | FAA Aeronautical Charts
+routes_transit | Stations and predicted arrivals for BART
+routes_transit,cruises | Sailing times and capaci
+- | Search car sharing trips
+routes_transit | Stations and predicted arrivals for MBTA
+visas | Visa and entry requireme
+ev_charging | EV charging sites in AU,
+esim | Search and purchase prep
+- | Cruise sailings, day-by-
+- | Normalized cruise line i
+plane_tracking | Live and historical ADS-
+flight_status,ships,train_status,airport_status | Flight status, airport a
+- | Track deliveries, ride f
+routing | A-to-B routing with turn
+carrier_checks | Great Britain goods vehi
+hotels | Hotel content, rates and
+ev_charging | Directory of public EV c
+- | Audio guide for travelle
+traffic | Live US state DOT traffi
+- | The open API for buildin
+routing | Bike, scooter, motorcycl
+ev_charging | Global public registry o
+visas | Visa requirements for 19
+plane_tracking | Free real-time ADS-B avi
+- | Fuel prices for 121 coun
+fuel,ev_charging | Fuel prices and EV charg
+- | SNCF public API
+train_status | Irish Rail planned engin
+- | Provides safe restroom a
+traffic | Unified traffic data fro
+flights,hotels,travel | Live flight, hotel, Airb
+traffic,routing | Hourly drive-time foreca
+logistics | Live parcel shipping rat
+traffic,air_quality,routes_transit | Road works, transit disr
+ships | Live AIS vessel traffic,
+freight_data | US port congestion: vess
+travel | Daily travel costs at bu
+routes_transit,train_status | Live bus and rail depart
+train_status | Live GB train and bus de
+traffic,routes_transit | Data about buses routes,
+routes_transit | Data about positions of
+routes_transit | TfGM transport network d
+- | OC Transpo API
+routes_transit | Public Transport consume
+routes_transit | OVAPI, country-wide publ
+- | TransLink
+routes_transit | Community maintained, de
+vacation_rentals | Vacation rental listings
+vacation_rentals | Live timeshare resort re
+- | IACS class society, clas
+ships | Vessel positions, vessel
+routing | Driving time and distanc
+car_parts,vehicles | Vehicle wheel fitment, b
+- | Helicopter and passenger
+- | A simple API which provi
+video_edit | Hosted FFmpeg over REST:
+- | Daily arrivals and depar
+movies | Harry Potter Characters
+- | Video backend API: uploa
+movies,tv | API for receiving movie,
+movies,tv | Unofficial IMDb Movie /
+video_edit | Create and edit videos p
+video_gen,image_gen | Create video, image, and
+video_edit | Typed hosted video editi
+movies | A Countdown to the next
+- | Random Movie and Series
+movies | Movie information
+- | Search and download subt
+- | API for actor Owen Wilso
+video_edit | Hosted media processing
+video_edit | Turn long videos into sh
+video_edit | Cloud video editing API
+movies,tv | Movie, TV and Anime data
+tv | Information on all thing
+- | Czech internet televisio
+tv | TV Show Data
+tv | Game Of Thrones Characte
+movies | Community-based movie da
+video_transcripts | Transcripts of YouTube, TikT
+video_transcripts,podcasts | Transcripts of YouTube, Inst
+video_transcripts | YouTube transcripts as J
+- | Turn YouTube, TikTok, In
+- | Search real UGC video cl
+movies,tv | Unofficial Netflix Onlin
+video_edit | Compress videos to an ex
+video_transcripts | YouTube transcripts and
+- | API generates various We
+air_quality | Air Quality Index Data f
+- | Terrace open/closed verd
+models_3d | Search free CC0 PBR mate
+design | Color scheme generator
+design | Get various patterns, pa
+design | 3D packaging mockups and
+- | Generate placeholder images with
+- | Generate placeholder images of a
+- | Get emojis by categories
+art_history | European Museum and Gall
+logos | Favicons for any website
+design | Icons (find "search icon
+design | 168 named visual styles
+design | Icons with predone Anima
+art_history | Met Museum of Art
+design | Convert colors, check WC
+design | SVG Icon Generator
+design | 1,500+ free downloadable
+art_history | RijksMuseum Data
+art_history | Smithsonian collection m
+design | Convert and generate col
+- | Curated architecture, de
+image_edit | AI image upscaling to 8K
+charts | Easily create word cloud
+forex | Foreign exchange & crypt
+forex,commodities,fuel | Pakistan gold, silver, U
+forex,commodities | Egyptian bank and dealer
+forex,commodities,crypto_prices | Turkish lira exchange ra
+forex,commodities | Iran free-market USD, EU
+forex,vat_check | Exchange rates, geolocat
+forex,commodities,calendar,prayer_times,disasters | Turkish exchange rates,
+insider_trades,sec_filings | Insider trading data, ea
+stocks | Realtime and historical mark
+stocks | Realtime and historical stock data
+- | US credit card welcome o
+- | All Banco do Brasil fina
+iban_check | Instant IBAN and SWIFT n
+- | Live net worth, rank and
+- | Payment platform
+- | A api to generate boleto
+payroll,tax_help | Take-home pay, employer
+- | Card BIN/IIN lookup: net
+stocks | Trade US stocks and opti
+- | Real-time U.S. congressi
+- | U.S. Treasury auctions,
+sec_filings,company_data | Fundamentals, filings, e
+insider_trades | Insider (PDMR) trades an
+stocks | Real-time and historical stock m
+funds | EU retail eligibility (P
+- | Split bills equally, by
+market_mood | Daily close-based stock
+tax_help | Current UK and US tax ra
+stocks,forex,crypto_prices | Real-Time RESTful APIs a
+- | Sourced prop firm daily-
+economics | Economic data from the F
+bookkeeping | Front accounting is mult
+- | UK specialty business fi
+market_hours | Trading hours and sessio
+forex,finance_news | AI-scored news sentiment
+commodities | Cross-validated gold, si
+stocks | Daily history for an equ
+funds | Shariah-compliant stock
+- | US Treasury auction resu
+iban_check | Resolve an IBAN to its b
+iban_check | IBAN checks and sourced
+stocks | Realtime & Historical St
+stocks | Spreadbetting and CFD Ma
+- | Indian GST HSN and SAC c
+funds | Get complete history of
+- | A wide selection of fina
+- | Klarna payment and shopp
+- | Public-record bank and l
+- | Mercado Pago API referen
+commodities | Live and historical prec
+- | The Moov API makes it si
+- | 16 mortgage calculators:
+payroll,tax_help | Nigerian income tax (PAY
+trading_signals,country_risk | Trading signals, market
+- | Equity, index, futures,
+prediction | Polymarket top traders,
+- | Kalshi & Polymarket trad
+- | Portfolio analysis and o
+- | Indian Financial Systems
+- | IPO calendars, filing st
+- | Free public funding, FX
+stocks | Brazilian B3 stock quote
+- | Gain access to set of <S
+sec_filings,funds | SEC filings, financial s
+stocks | Realtime and historical stock data a
+- | Computes exact sales tax
+- | Mongolian financial fact
+vat_check,validation | Instant VAT number and t
+funds | Holdings of every US ETF
+trading_signals | Daily AI-ranked stock an
+stocks | US equity/option market
+- | Daily close-based market
+- | Public market-depth and
+tax_help | 2026 US self-employment
+vat_check | Validate VAT numbers and
+prediction | Polymarket and Kalshi od
+market_mood,buzz,stocks | WallstreetBets Stock Com
+stocks,crypto_prices,sec_filings,insider_trades | Real-time and historical stock a
+stocks | Real time low latency Ya
+- | Budgeting & Planning
+- | Resizable bacon placehol
+food_info | Data about various groce
+recipes | Recipes with ingredients
+- | Random pictures of coffe
+product_recalls | U.S. FDA and USDA food r
+recipes | Sourdough and pizza doug
+food_info | Nutrition Analysis
+restaurants | US and Canadian cafés se
+food_info | Dietary fiber per servin
+food_info | Nutrition data for milli
+food_info,restaurants | Restaurant menu, nutriti
+- | Supermarket Data
+- | Alcohol
+recipes | Photographed recipes wit
+food_info | Nutrition data for 3.7M
+- | Breweries, Cideries and
+food_info | Food Products Database
+- | Brewdog Beer Recipes
+recipes | Recipes, ingredients, nu
+- | Beer brewing tools
+recipes | Recipes, Food Products,
+- | Government owned liquor
+- | Community-driven taco da
+recipes | API to query data about
+cocktails | Cocktail Recipes
+recipes | Structured recipes, sema
+- | Social beer sharing
+recipes | Free JSON API of traditi
+- | NYPL human-transcribed h
+- | Daily changes to UK food
+ip_lookup | Free IP geolocation API
+ip_lookup | Locate and identify website visitors by IP address
+ip_lookup | Real-time Geolocation &
+- | Actinia is an open sourc
+geo_lookup | Address database of Fran
+ip_lookup | IP Geolocation API. Coll
+ip_lookup | Get location information
+geo_lookup | Reverse geocode coordina
+geo_lookup | A (country/region/city)
+geo_lookup | Get divisions, districts
+ip_lookup | Provides fast and accura
+geo_lookup | Convert British OSGB36 e
+maps | Create maps and markers
+geo_lookup | Brazil RESTful API to fi
+geo_lookup | Danish addresses: autoco
+- | API explorer that gives
+ip_lookup | IP geolocation with VPN,
+- | French geographical data
+geo_lookup | Forward and reverse geocoding, a
+geo_lookup | Address geocoding / reve
+geo_lookup | Provides worldwide forward/r
+geo_lookup | Worldwide geocoding, geo
+geo_lookup | Forward and reverse geocoding ba
+- | Open geospatial data and
+ip_lookup,security_threats | IP geolocation, ASN, VPN
+ip_lookup | IP geolocation with Chat
+geo_lookup | Geokeo geocoding service
+geo_lookup | Place names and other ge
+ip_lookup | IP geolocation and curre
+real_estate | US parcel boundaries, ow
+satellite,environment | A cloud-based platform f
+ip_lookup,domains,security_threats | IP geolocation, ISP and
+- | Get hello translation fo
+maps,gov_data | API for accessing geo-da
+demographics | Aggregate services of IB
+ip_lookup | Map an IP to a country
+ip_lookup | Find geolocation with ip
+ip_lookup | Free IP Geolocation API
+ip_lookup | Find location with IP ad
+ip_lookup | IP geolocation with VPN/
+ip_lookup | Geolocate website visito
+ip_lookup | IP geolocation web servi
+ip_lookup | Programmatically convert
+ip_lookup | IP geolocation with prox
+ip_lookup | Find IP address location
+ip_lookup | IPv4/IPv6 geolocation, A
+ip_lookup | Unlimited free IP Addres
+ip_lookup | IP Geolocation AP with f
+ip_lookup | IP geolocation with ASN,
+ip_lookup | IP geolocation, ASN, bla
+ip_lookup | Free Geolocation tools a
+ip_lookup | IP lookup with location,
+ip_lookup | IP geolocation, ASN and
+places,demographics | Japan POI datasets and d
+maps | Kakao Maps provide multi
+ip_lookup | Get the IP geolocation d
+geo_lookup | UK postcode lookup with
+geo_lookup,maps | Geocoding, reverse geocoding, pl
+geo_lookup | Provides forward/reverse
+geo_lookup | Australian address autoc
+maps | Interactive map with det
+geo_lookup,routing | Geocoding, reverse geocoding, ro
+maps | To access tools and reso
+geo_lookup,routing | Geocoding, places, routi
+geo_lookup | Mexico RESTful zip codes
+geo_lookup | Portuguese address autoc
+geo_lookup | Indian PIN code and post
+ip_lookup | IP geolocation with accu
+geo_lookup | Provides worldwide forward /
+- | Determine if a lat/lon i
+- | Elevation and ocean dept
+geo_lookup | Forward and reverse geocoding us
+geo_lookup | Forward and reverse geocoding an
+routing,geo_lookup | Directions, POIs, isochr
+routing,geo_lookup | Navigation, geolocation
+real_estate | Dutch property, building
+real_estate,geo_lookup | European cadastral parce
+geo_lookup | Split free-text postal a
+- | A crowdsourced map of pu
+geo_lookup | Brazilian postal codes (
+geo_lookup | Forward & Reverse Batch
+geo_lookup | City, region and coordin
+geo_lookup | Costa Rica postal codes
+geo_lookup | Mexico Zip Codes API
+geo_lookup | Provide geolocation data
+geo_lookup | Postcode lookup & Geoloc
+geo_lookup | Postal code search, coun
+disasters | Access to heat focus dat
+geo_lookup,gov_data | Indian postal PIN code l
+geo_lookup | Autocomplete Indian PIN
+ip_lookup | Look up the geographic l
+geo_lookup | Convert latitude and lon
+ip_lookup | Telize offers location i
+maps,routing,traffic,places | Maps, Directions, Places
+geo_lookup,company_data,routing | French address checks, I
+maps | Discover and share maps
+ip_lookup | IP geolocation plus data
+geo_lookup | Validate and append data
+geo_lookup | Utah Web API for geocodi
+geo_lookup | Brazil RESTful zip codes
+geo_lookup | Three words as remembera
+ip_lookup | IP geolocation, ASN, Tor
+geo_lookup,gov_data | Indian PIN codes to post
+geo_lookup | Use geocoding to get an
+geo_lookup | US zip code distance, ra
+real_estate,geo_lookup | Cadastral parcels, geoco
+screenshots | URL to screenshot
+image_gen | Turn text into animated
+design | Dynamically generate ima
+image_edit | Photo optimization and r
+image_edit | Visually lossless image
+- | Image sizes, safe zones
+image_edit | Image manipulation and p
+image_edit,image_gen,video_edit | Generate, Edit, Scale an
+design,image_gen | Generate Hundreds of Per
+- | Flickr Services
+- | Build applications using
+memes | Jiffier GIFs
+memes | Get all your gifs
+- | Integrate Google Photos
+image_edit | Image Optimization
+images | Free image search
+- | Check images, URLs and t
+image_gen,image_edit | Generate and edit images
+images | Search 1.85M openly lice
+screenshots | Screenshot or PDF render
+images | Images from Unsplash
+images | Curated 4K portrait phon
+images | Semantic image search ac
+images | Free Stock Photos and Vi
+- | Photography
+- | Resizable Keanu Reeves p
+- | Profile picture sizes, f
+- | Customizable typing and
+image_edit | Photo optimization
+screenshots | Capture web pages as ima
+images | Stock Photos and Videos
+- | Image management solutio
+- | Photo and video forensic
+image_edit | Image compression, resiz
+image_edit | Upscale photos and image
+images | Wallpapers
+tv | Game Of Thrones API
+video_transcripts | YouTube transcript searc
+tv | Bob's Burgers API
+- | Breaking Bad API
+- | Some Breaking Bad quotes
+video_transcripts | YouTube transcripts for
+tv | Doctor Who API
+tv | REST API for next-episod
+tv | TV programme of Czech TV
+- | Dailymotion Developer AP
+tv | Final Space API
+tv | Some Game of Thrones quo
+video_gen,image_gen,audio_gen | One key for 90+ image an
+- | Returns Lucifer quotes
+- | Random Motivational Quot
+video_transcripts | Extract transcripts and
+tv | Television
+movies | Images for SWAPI people,
+tv | Returns Stranger Things
+tv | Returns Stromberg quotes
+movies | All the Star Wars data y
+movies | All things Star Wars
+movies | Star Wars GraphQL API
+movies | The Lord of the Rings AP
+- | Subtitles for movies and
+movies | Easily embed trailers fr
+movies,tv | Movie and TV Data
+video_transcripts | Extract clean YouTube vi
+tv | Television data
+- | List and upload workspac
+- | Turn a YouTube URL into
+- | Vimeo Developer API
+movies,tv | API for finding out the
+- | Add YouTube functionalit
+trivia,animals | Daily cat facts
+trivia,animals | Random cat facts
+trivia,animals | Random dog facts
+trivia,animals | Random facts of Dogs
+- | Cat for every HTTP Statu
+- | Dogs for every HTTP resp
+trivia,animals | Get random cat facts
+- | Pet import rules for 350
+- | Placeholder bear picture
+- | Placeholder Dog pictures
+- | Adoption
+- | Anime background images
+- | Anime Database
+tv | Anime discovery & tracki
+- | Anime quotes (over 10k+)
+entertainment_news | Anime industry news
+- | Neko images, funny GIFs
+tv | Filler, mixed and canon
+- | Unofficial MyAnimeList A
+- | Anime discovery platform
+- | Manga Database and Commu
+translation | Translate manga pages fr
+- | Anime and Manga Database
+- | Neko Images & Anime role
+- | Anime discovery, trackin
+movies | Resources from Studio Gh
+- | A useful tool to get the
+- | Get waifu pictures from
+- | Image sharing platform f
+security_threats | Malware execution and an
+onchain | Onchain GraphQL APIs & D
+rpc_access | Solana JSON-RPC, DAS, We
+attestation | Chainpoint is a global n
+- | Cross-frontend DEX attri
+rpc_access | RPC endpoints for 150+ b
+rpc_access | Free keyless RPC endpoin
+- | Helium is a global, dist
+- | Builder activity for Rob
+- | Graphene social blockcha
+rpc_access | Blockchain-as-a-service
+rpc_access | Multi-chain blockchain R
+- | Solana on-chain agent tr
+attestation | File timestamp proofs an
+- | To retrieve Walltime's m
+rpc_access | Provide simple and relia
+religion | Islamic research content
+religion | Shaunaka Samhita in Sans
+religion | Arabic Islamic encyclope
+religion | Open Source Shrimad Bhag
+religion | Bhagavad Gita API in tel
+religion | Bible text by reference
+religion | Free Bible API with mult
+books | Open data for Indonesian
+books | Books & Articles Metadat
+books | Classic Persian poetry w
+history_facts | Greek gods, monsters, he
+books | Catalog of practical AI
+religion | Daily Hukamnama from Sri
+religion | Fast and Accurate Gurban
+books | Web-API for fetching dat
+religion | Multilingual Islamic boo
+- | KDP niche demand scores,
+books | Books, book covers and related data
+religion | Free AI search that retu
+religion | RESTful Quran API with m
+religion | A RESTful Quran API to r
+religion | Free Quran API Service w
+religion | Verses of Valmiki's Rama
+books | Dark romance books with
+religion | Accented Sanskrit hymns
+religion | Free REST API for the Ru
+religion | Kauthuma Samhita in Sans
+religion | Septuagint, KJV with Apo
+books | 1330 Thirukkural poems a
+religion | Isha, Kena and Katha Upa
+books | Get information from the
+books | API for obtaining inform
+religion | Madhyandina Vajasaneyi S
+- | API for querying decentr
+- | Exchange for Trading Cry
+- | Get the list of all trad
+market_mood | Daily Bitcoin market-cyc
+onchain | On-chain and market metr
+- | Cryptocurrencies Trading
+- | Decentralized cryptocurr
+- | API provides spot, margi
+token_safety | Free A+–F token-safety g
+- | Seychelles based cryptoc
+nft | GraphQL based NFT API
+onchain | Real-time Solana & Robin
+crypto_prices | Brazilian Cryptocurrency
+crypto_prices | Provides API endpoints f
+- | US based digital asset e
+onchain,gas_prices | Bitcoin, Litecoin, Dogec
+language_learning | English video pronunciat
+language_learning,video_transcripts | YouTube clips where a wo
+dictionary | Word definitions with Sc
+email_check,phone_numbers | Validate email syntax, M
+email_check | Validate email syntax an
+email_check | Verify emails for delive
+- | API for free email forwa
+email_check | Email verification API
+- | Temporary Email Service
+email_check | Verifies that a given em
+email_check | Check email domains in b
+energy | French EDF Tempo tariff:
+climate | API to calculate carbon
+climate | Calculate the environmen
+climate | API calculates the impac
+climate | API calculates and valid
+energy,power_grid | Live wholesale electrici
+disasters | Real-time worldwide wild
+air_quality,environment | Predicted and actual air
+weather | Free weather API for non
+agriculture,environment,soil_geology | Soil properties at 6 dep
+air_quality,environment | Air quality of China
+solar,climate | EU solar radiation and p
+solar | Energy production photov
+energy,power_grid | European electricity pri
+agriculture,environment,soil_geology | US soil properties at a
+energy | Day-ahead electricity pr
+climate | 18,000+ GHG emission fac
+energy | Finnish and Nordic day-a
+climate | API to estimate the carb
+health_info | UK pregnancy due date, o
+medical | Covid 19 spread, infecti
+medical | Covid 19 cases, deaths a
+medical,datasets | Maps, datasets, applicat
+- | Government measures trac
+medical | Open-source API for expl
+medical | Details on Covid-19 case
+medical,clinical_trials,research_papers | Oncology research, clini
+medical | COVID-19 live statistics
+- | Live Canadian emergency
+- | US cold plunge and sauna
+food_info | National Nutrient Databa
+health_info | NLP based symptom checke
+genetics | SARS-CoV-2 genomic seque
+- | NLP that extracts mentio
+food_info | Worlds largest verified
+medical | API for Current cases an
+- | Peptide research profile
+medical | Coronavirus API with fre
+- | Recovery meetings of eve
+- | Verify FDA DSCSA and EU
+meditation | Free mindfulness resourc
+- | US nurse pay by metro an
+- | Source-verified body-com
+music | Api of Music store 7digi
+- | Automated Music Masterin
+- | Make instrumental songs
+instruments,music | Free JSON data for guita
+- | Sheet music photos, scan
+- | Split songs into vocals,
+- | AI music generation API
+libraries | Provides access to milli
+news | News stories grouped acr
+tech_news | Developer news feeds, po
+tech_news | Daily curated AI industr
+- | Static JSON dataset of 1
+- | Each Country separately
+finance_news | Live stock market news w
+news | The New York Times Devel
+podcasts,news | Personalized news listen
+tech_news | AI-industry news dedupli
+libraries | Search through the Natio
+- | Fax API, hosted MCP serv
+- | Rest Api for Phone speci
+- | AI agent places phone ca
+phone_numbers | Phone, WhatsApp, email,
+sms | Send and receive SMS, ve
+space | Multiple astronomy data
+research_papers | Curated research-sharing
+- | Moon phase and sign, asp
+- | Sourced, quoted specs fo
+- | Planetary retrograde sta
+space | Interpreted astronomy: s
+datasets,research_papers | Search and retrieve DOI
+genetics | Nucleotide sequences, ge
+- | Check if a number is eve
+maths | Evaluate math expression
+- | Anonymous JSON lab/GMP c
+research_papers,genetics | Biomedical literature, s
+maths | Symbolic and Arithmetic
+space | REST API used to access
+- | Facts pertaining to the
+research_papers | Open catalog of scholarl
+- | Sub-arcsecond planetary
+space | Catalog of 16,000+ satel
+air_quality | Real Time Air Quality Mo
+- | 3D structures of protein
+- | Decodes base64 encoding
+space | Satellite observations f
+research_papers | Academic search engine f
+research_papers,datasets | A free, open, dataset ab
+space,weather | Sunset and sunrise times
+space | Satellite information
+water_quality | Water quality and level
+science_data | Marine species taxonomy,
+maths | Random mathematical expr
+sports,betting | Football fixtures, results, standings an
+health_info | ApiMedic offers a medica
+betting | Pre-match football and N
+sports_stats | NFL and NBA fantasy rank
+sports_stats | Balldontlie provides acc
+- | Pre-game NBA win probabi
+- | Sports model win probabi
+sports | Professional boxing: box
+sports,sports_stats | UFC and MMA fight data:
+bike_rental | City Bikes around the wo
+betting | Official Cloudbet API pr
+- | Pregame NBA win probabil
+sports_stats,sports | Unofficial detailed Amer
+fitness | 3D exercise animations:
+- | Free sports slate and ma
+- | Structured disc golf cou
+sports_stats,betting | NBA, WNBA and college ba
+sports,sports_stats | F1 data from the beginni
+- | Fitbit Information
+sports_stats | A simple Open Source Foo
+sports | Embed codes for goals an
+sports | Tables, results, model p
+sports,sports_stats | Standings, fixtures, liv
+sports | Display football standin
+sports | Football data with match
+- | Data for 30,000+ golf co
+betting | Australian sports odds a
+bike_rental | JCDecaux's self-service
+sports | Football data API for li
+sports | Standings for KBO baseba
+ski_reports | Ski resorts across Europ
+sports,betting | Real-time sports intelli
+sports_stats | Current and historical M
+betting | Real-time bet365 soccer
+sports,sports_stats | All NBA Stats DATA, Game
+sports_stats | Current and historical N
+- | Weekly NFL game picks wi
+- | Independent monthly late
+betting | Odds history from multip
+sports,sports_stats | Real-time and historical For
+sports,sports_stats | Football fixtures, results, standings, l
+sports | Crowd sourced sports lea
+betting | Real-time sports odds an
+betting | Real-time Pinnacle odds for
+sports_stats | Player-level Elo ratings
+sports,sports_stats | All Current Premier Leag
+sports | Football teams, leagues,
+sports | Live scores, play-by-pla
+- | List of and resources re
+sports,sports_stats | Historical football stan
+- | Model picks, confidence
+betting | Live odds from 24 Kambi-
+sports,sports_stats | Live scores, fixtures, s
+sports | Live cricket score, play
+sports | Football score/schedule,
+sports,sports_stats | Football from 16 leagues
+sports,sports_stats | Query sports data, inclu
+sports,betting,prediction | Real-time sports data: o
+- | Crowd-Sourced Sports Dat
+- | Upcoming chess tournamen
+- | Get and set activities,
+sports | UFC, PFL, OKTAGON, BKFC
+fitness | Workout manager data as
+logistics,package_tracking | API to update, manage an
+logistics | Integration to provide i
+- | Shipment and Address inf
+plane_tracking | Access real-time and his
+- | Real-time port congestio
+freight_data | Predictive port congesti
+flight_status | Real-time Flight Status
+routes_transit | Geospatial data for Mexi
+ship_sanctions | Screen any ship by IMO f
+traffic | Access traffic data from
+- | Container technical deta
+- | US DOT physical clinics,
+routes_transit | Transitland API
+flights | API for comparing flight
+- | CTS Realtime API
+- | Data-quality grades and
+- | Open APIs that deliver s
+routes_transit | Singapore transport info
+routes_transit,train_status | Delays in subway lines
+- | Schiphol
+- | GS1 SSCC-18 validation,
+fuel | German realtime gas/dies
+routes_transit | Transit Aggregation
+routes_transit | Auckland Transport
+routes_transit,train_status | The iRail API is a third
+- | Third-party VBB API
+routes_transit | Bordeaux Métropole publi
+routes_transit | Budapest public transpor
+routes_transit | Chicago Transit Authorit
+routes_transit | Czech transport API
+routes_transit | Finnish transport API
+- | Deutsche Bahn (DB) API
+routes_transit | Grenoble public transpor
+routes_transit | RMV API (Public Transpor
+routes_transit | Honolulu Transportation
+- | TfL API
+routes_transit | Transport APIs and datas
+- | RATP Open Data API
+- | SEPTA APIs
+- | SPTrans
+train_status | Public trains of Spain
+routes_transit,gov_data | Official Swiss Public Tr
+routes_transit | Swiss public transport A
+- | NS, only trains
+routes_transit | Transport API and datase
+routes_transit | NextBus API
+routes_transit | Washington Metro transpo
+logistics | Car shipping price range
+flight_status | Flight status, airports,
+reviews,restaurants,places | Rating content for a hot
+taxis | Uber ride requests and p
+- | Velib Open Data API
+- | Aircraft valuations, FAA
+car_repair | Find auto body shops by
+- | Read Brazilian license p
+vehicles,vehicle_recalls | Vehicle specs, images, r
+used_cars | Electric and plug-in hyb
+- | Telematics data, remotel
+vehicle_recalls | NHTSA safety recalls by
+vehicle_recalls | Owner complaints, recall
+used_cars,auctions | IAA, Copart and GovDeals
+- | Lock and unlock vehicles
+used_cars | Fair-price valuation and
+used_cars | UK used-car listings wit
+vehicle_recalls,vehicles | US vehicle recalls, comp
+calendar,astrology | Vietnamese lunar calenda
+scheduling | Per-agent calendars with
+- | Detect ambiguous numeric
+- | Display, create and modi
+calendar | Holidays, business days
+scheduling | Appointment booking and
+market_hours | Trading days, holidays a
+prayer_times | Islamic prayer times by
+prayer_times | Islamic prayer times for
+calendar,prayer_times | Public holidays, prayer
+market_hours,calendar | Market holidays and busi
+mini_games | Generate kids' activity
+mini_games | Daily and practice puzzl
+game_items | Daily PSA 10 market cap,
+games | Steam/PC Game Prices and
+mini_games | Solve a 3x3 puzzle cube
+- | Deck of Cards
+- | Information of Disney ch
+- | Third-Party Developer Do
+game_items | FIFA Ultimate Team items
+trivia | Random Fun Facts
+- | Easy way to use the Geom
+jokes | Fetch a random geeky/pro
+games | Guild Wars 2 Game Inform
+jokes,memes | Humor, Jokes, and Memes
+- | Hytale blog posts and jo
+jokes | Programming, Miscellaneo
+quizzes | Jeopardy Question Databa
+books | Marvel Comics
+- | Cross Platform Mod API
+image_recognition | Recognize Pokémon, One P
+mini_games | Free Sudoku puzzles, pri
+esports | E-sports games and resul
+- | Query Minecraft, Steam a
+game_items | Pokémon TCG, One Piece a
+quizzes | Access to various kind o
+game_items | Rust (game) skin prices
+mini_games | Free Sudoku puzzle gener
+- | Steam Web API documentat
+- | Internal Steam Web API d
+- | Tebex API for informatio
+game_items | Daily card prices and hi
+game_items | Final Fantasy XIV market
+game_items | Pokémon TCG cards in EN/
+- | Connect games to nearby
+game_items,games | Steam inventories, item
+- | Retrieve xkcd comics as
+company_data,gov_data | Brazilian company data b
+politics | UK House of Commons MPs,
+legislation | Access to the laws of Br
+gov_contracts | US federal, state and local gove
+gov_contracts | Every open public tender
+legislation | Official Spanish State G
+company_data | Consult companies by CNP
+economics | US labor statistics: inf
+people_search | Brazilian CPF lookup — r
+demographics | The US Census Bureau pro
+- | The primary platform for
+payroll | Brazilian payroll and la
+gov_contracts | Spanish public tenders a
+- | Spanish IAE/CNAE tax act
+gov_data | US police-reported incid
+politics | Contains live datasets i
+politics | This API provides read a
+- | US congressional & execu
+- | US school districts and
+legal_records | Indian court case status
+gov_contracts,gov_data,scholarships | US government data as JS
+gov_contracts | Brazilian public procure
+politics | Source-linked U.S. elect
+politics | Live US election results
+environment,gov_data | Web services and data se
+workplace_safety | Federal enforcement reco
+- | Access information on th
+product_recalls,sanctions | Screen firm names agains
+politics | Information on campaign
+legislation | The Daily Journal of the
+- | Look up, search and vali
+gov_contracts,scholarships | Open public tenders and
+gov_contracts | US state & local governm
+- | International firearm in
+payroll | US minimum wages, payrol
+- | Official IP India Geogra
+geo_lookup,gov_data | Free, keyless Indian sta
+agriculture,commodities | Statutory Minimum Suppor
+geo_lookup,gov_data | Free India PIN code look
+- | Access and search Interp
+- | Japan grants and subsidi
+sec_filings,gov_data | Source-linked US regulat
+places | Data from the US Nationa
+legislation,legal_records | German federal and state
+gov_data,gov_contracts | Data on federally funded
+company_data,gov_data | Spanish company public d
+company_data,gov_data | Real-time queries to 80+
+legislation | US state legislature bil
+real_estate | US FHA and conforming lo
+politics | Election vote-intention
+leads | New restaurant and bar l
+- | Unofficial Philippine Pr
+- | US lawyer advertising ru
+company_data | Brazilian companies (CNP
+company_data | Companies in the officia
+legislation | US federal rulemaking co
+real_estate,flats_to_rent | HUD Fair Market Rents by
+politics | Find Canadian Government
+legislation | Right-to-disconnect empl
+gov_contracts | SAM.gov entities, contra
+- | Every US public, charter
+product_recalls | US CPSC product recall n
+demographics | District-level data for
+- | Ghana's schools, 2026 SH
+legislation | Advertising, subscriptio
+country_risk,disasters | Government travel adviso
+company_data,gov_data | UK Companies House Data
+gov_contracts | Live open UK public sect
+- | GSA lodging and M&IE per
+gov_contracts | German public tenders an
+- | US congressional stock-t
+politics | US election forecasts, c
+visas | US Department of State V
+- | Deterministic hiring pol
+- | Parse resumes and job de
+- | Job titles, skills and r
+- | AI company profiles, ope
+- | Russian IT profession, v
+- | Read-only U.S. career da
+- | Freelance job board and
+aviation_weather | NOAA aviation weather fo
+disasters,weather | Radar-detected hail hist
+weather | Provide weather informat
+tides | US coastal tides, water
+tides,weather | Global marine weather fr
+tides | Worldwide tide times and
+ski_reports,tides | Beach (sargassum, waves,
+animals | Collection of axolotl pi
+animals | Dog breed health scores,
+animals | Pictures of cats from Tu
+animals | Based on the Stanford Do
+animals,wildlife | Retrieve recent or notab
+animals | Information and pictures
+animals,wildlife | IUCN Red List of Threate
+animals | Movement and Migration d
+animals | Random pictures of dogs
+animals | Random pictures of ducks
+animals | Random pictures of foxes
+animals | Random pictures of Shiba
+animals | A public service all abo
+animals,wildlife | Bird recordings
+- | AI-generated images of n
+weather,solar,agriculture | Global solar and weather 
+security_threats,wallet_check | Scam checks for links, do
+calendar,events | Source-verified dates for
+games,ecommerce_data | Steam game key price comp
+weather,air_quality | Korean neighborhood-level
+gov_data,economics | Malaysia Central Bank Ope
+weather,air_quality | Weather forecasts, alerts
+music,movies,tv | Similar artist API (also 
+games,ecommerce_data | Lowest listed PC game key
+gov_data,economics | Brazil Central Bank Open 
+news,country_risk | Live world events geoloca
+vehicles,vehicle_recalls,ev_charging | Free US vehicle data: rec

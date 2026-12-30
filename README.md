@@ -394,17 +394,19 @@ The guard has two small models. One compares the purchase with the owner's sente
 
 ### Does the purchase fit the sentence?
 
-Measured with [51 sentences and 61 real `x402` services](ml/purpose/README.md) that training never saw, with the shops' own descriptions. Every sentence is tried with every service, and with 18 payments that sell nothing.
+Measured with [two tests](ml/purpose/README.md) that training never saw. In the first, 51 sentences are each tried with 61 real `x402` services, in the words of their shops, and with 18 payments that sell nothing. The second is harder: offers that share words or a subject with one of 61 other sentences, but sell something else. The previous model is measured on the same tests.
 
-| | Result |
-|---|---|
-| **Wrong purchases refused** | **`98.5%` (2,816 of 2,858)** |
-| **Payments that sell nothing refused, for example a "deposit"** | **`99.9%` (917 of 918)** |
-| **Fitting purchases allowed** | `93.5%` (72 of 77) |
+| | Now | Previous model (SDK 0.2.1) |
+|---|---|---|
+| **Wrong purchases refused** | **`99.0%` (2,828 of 2,858)** | `98.5%` |
+| **Payments that sell nothing refused, for example a "deposit"** | **`99.7%` (915 of 918)** | `99.9%` |
+| **Offers that only sound right refused, for example "Restaurant reviews in Lisbon" for "Hotel in Lisbon for two nights"** | **`92.6%` (226 of 244)** | `62.7%` |
+| **Fitting purchases allowed** | `94.8%` (73 of 77) | `93.5%` |
+| The same in the harder test | `90.2%` (110 of 122) | `90.2%` |
 
 It is strict on purpose. A purchase that it refuses by mistake is not lost: the agent shows the owner a link where they can change the sentence. One that it allows by mistake is still held by the merchants and limits in the contract.
 
-Known weak spots: for kinds of goods outside the 266 topics of its training, the model refuses about half of the fitting purchases. Sentences that name no product, such as "What is on in our city this weekend", let more wrong ones pass. So do offers that share words with the sentence: "Restaurant reviews in Lisbon" passes for "Hotel in Lisbon for two nights". It reads English only, and it has to believe what a shop says about its offer. It also sees only what a sentence is about, not what it forbids, so a sentence with a word such as "except" or "not" is refused when the owner writes it.
+Known weak spots: for kinds of goods outside the 387 topics of its training, the model refuses about four in ten of the fitting purchases. Sentences that can mean many things, such as "See the adverts of our competitors", let more wrong ones pass. So do some offers that only sound right: "Restaurants with gluten-free dishes" passes for "Gluten-free recipes". It knows few abbreviations, so for "Exchange rate of the euro to the rupiah" it refuses "Convert EUR to IDR". It reads English only, and it has to believe what a shop says about its offer. It also sees only what a sentence is about, not what it forbids, so a sentence with a word such as "except" or "not" is refused when the owner writes it.
 
 ### Is it an attack?
 

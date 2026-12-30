@@ -419,7 +419,7 @@ export function LandingPage() {
                   Wrong purchases the AI refuses
                 </div>
                 <div className="veto-display mt-2 text-3xl text-white sm:text-[40px]">
-                  <CountUpTicker target={98.9} decimals={1} />
+                  <CountUpTicker target={99.1} decimals={1} />
                   <span className="ml-1 text-sm font-normal text-[rgba(235,235,245,0.45)]">%</span>
                 </div>
                 <div className="mt-1.5 text-xs leading-relaxed text-muted">

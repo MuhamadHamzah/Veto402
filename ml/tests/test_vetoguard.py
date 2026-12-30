@@ -27,7 +27,20 @@ if str(ML_DIR) not in sys.path:
 from encoder import load_checkpoint
 from generate_dataset import generate_dataset
 from guard_runtime import build_windows, check
-from purpose.data import encode, heldout_pairs, make_pairs, make_public_pairs, read_broad, read_listings, read_public_apis, read_topics
+from purpose.data import (
+    close_pairs,
+    encode,
+    heldout_pairs,
+    make_close_pairs,
+    make_pairs,
+    make_public_pairs,
+    read_asked,
+    read_broad,
+    read_exact,
+    read_listings,
+    read_public_apis,
+    read_topics,
+)
 from purpose.evaluate import THRESHOLD, onnx_scores
 from redteam.evaluate import evaluate
 from tokenizer_utils import LABELS, VetoGuardTokenizer
@@ -373,9 +386,11 @@ def test_purpose_training_never_sees_the_heldout_texts() -> None:
     heldout = heldout_pairs()
     topics = read_topics()
     written = [s for t in topics.values() for s in t.purposes + t.says] + [s for _, says in read_broad() for s in says]
-    assert not {p.lower() for p, *_ in heldout} & {s.lower() for s in written}
     trained = make_pairs(topics, read_public_apis(), 20_000, 1) + make_public_pairs(5_000, 1)
     assert not {o.rpartition(" | ")[0].lower() for _, o, *_ in heldout} & {o.rpartition(" | ")[0].lower() for _, o, _ in trained}
+    written += [s for s, *_ in read_exact()] + [s for asked in read_asked().values() for s in asked]
+    written += [p for p, *_ in trained + make_close_pairs(topics, 20_000, 1)]
+    assert not {p.lower() for p, *_ in heldout + close_pairs()} & {s.lower() for s in written}
     # Real shops in the training data do not describe themselves in nearly the same words either.
     words = lambda text: set(re.findall(r"[a-z0-9]{3,}", text.lower()))
     listed = [words(text) for text, _, _ in read_listings()]

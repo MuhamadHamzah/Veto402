@@ -61,7 +61,7 @@ function getX402Client(): VetoX402Client {
 
 const server = new McpServer({
   name: 'veto402-mcp',
-  version: '0.2.1',
+  version: '0.2.2',
 });
 
 const isMainnet = process.env.VETO402_NETWORK === 'mainnet';

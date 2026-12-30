@@ -1,0 +1,1356 @@
+# For descriptions of public APIs, by their start: a sentence of an owner that the service fits, and one that only sounds like it.
+Scam checks for links, domains, phone numbers, emails, walle | Is this link or phone number a scam? | Phone numbers for our sales team
+EU retail eligibility (PRIIPs) of tickers and UCITS alternat | Which funds may a private investor in Europe buy? | Shops in Europe that sell tickets
+Hyperliquid trades, liquidations, funding and wallet data, S | Data on the trades at Hyperliquid | Trade fairs for our industry
+Send and receive SMS, verify phones and buy US and Canada nu | A phone number that can receive codes by SMS | Phone repair near us
+Unit and live currency conversion tools for agents, no key n | Convert currencies and units | Unit tests for our code
+Transcripts of YouTube, TikTok and Instagram videos in one t | Texts of TikTok videos | TikTok followers
+Collection of axolotl pictures and facts | Pictures of axolotls | An aquarium for our axolotl
+Dog breed health scores, median lifespans and conditions | Which dog breeds live longest? | Health insurance for our dog
+Daily cat facts | A cat fact every morning | Cat food, delivered every month
+Random cat facts | Something funny about cats to know | A vet for our cat
+Pictures of cats from Tumblr | Cat pictures for our chat | Paint our cat from a photo
+Random dog facts | Things to know about dogs | A dog walker
+Random facts of Dogs | Facts about dogs for a quiz | Dog toys
+Based on the Stanford Dogs Dataset | Photos of dogs by breed to train a model | Dog training near us
+Retrieve recent or notable birding observations within a reg | Which birds were seen near us lately? | Food for wild birds
+Information and pictures about individual fish species | What does this fish look like? Pictures and facts | Fresh fish for dinner
+IUCN Red List of Threatened Species | Which species are at risk of dying out? | Spices from India
+Get random cat facts | Cat facts for our screen saver | A scratching post
+Movement and Migration data of animals | Follow where animals migrate | Move our database to another server
+Random pictures of dogs | Dog photos for a bad day | Photo of our dog on a mug
+Random pictures of ducks | Pictures of ducks | Duck breast, two pieces
+Random pictures of foxes | Pictures of foxes for our kids | Rent the film Fantastic Mr. Fox
+Random pictures of Shiba Inu, cats or birds | Pictures of Shiba dogs | The price of Shiba Inu coins
+A public service all about Dogs, free to use when making you | Information about dogs for our app | Dog food by subscription
+Bird recordings | Birdsong for our sound installation | Records of the city council
+Anime discovery, streaming & syncing with trackers | Find anime and keep track of episodes | Draw us as anime characters
+Anime discovery & tracking | Keep a list of the anime we watch | Anime costumes
+Anime Facts (over 100+) | Did you know? Facts from anime | Anime figures to collect
+Anime industry news | News of the anime industry | Learn Japanese with anime
+Filler, mixed and canon labels for every episode of 13 long  | Which anime episodes can we skip? | Labels for our shipping boxes
+Translate manga pages from one language to another | Read a manga in our language | Translate our website into Japanese
+One Piece characters, devil fruits, bounties, ships, islands | Who is who in One Piece? | One-piece swimsuits
+Resources from Studio Ghibli films | Films and characters of Studio Ghibli | Rent a film studio
+IP/domain/URL reputation | Can we trust this address on the internet? | Reputation of our brand
+Scam checks for links, domains, phone numbers, emails, crypt | Find out if a message is fraud | Check the grammar of our messages
+Malware execution and analysis | See what a suspicious file does | File our tax return
+Google Link/Domain Flagging | Is this page flagged as dangerous? | Flags of all countries
+Community IP blacklist to check and report abusive IP addres | Has this IP address attacked others? | A blacklist of customers who never pay
+Provide malware datasets and threat intelligence feeds | Data on malware for our security team | Data on air pollution for our city
+Malware Archive / file sourcing | Old malware for our research | An archive of old newspapers
+Detonates files and URLs in instrumented VMs and returns beh | Open a strange attachment in a safe place and tell us what happens | Email attachments saved to our drive
+Collect and share malware samples | Malware samples to test our scanner | Free samples of perfume
+Check links to see if they're known phishing attempts | Is this link phishing? | Fishing licence for the weekend
+Checks links for phishing: redirects, domain age, look-alike | Check a link before our staff click on it | Click rates of our newsletter
+Simple REST API that can scan submitted documents/files for  | Scan uploaded documents for viruses | Scan old photos to files
+Scan URLs in a sandboxed browser and search past scans by do | Look at a suspicious page without opening it ourselves | Browser games
+Bulk queries and Download Malware Samples | A large set of malware to download | Download our bank statements
+Scan and Analyse URLs | Check web addresses for danger | Analyse our sales
+VirusTotal File/URL Analysis | Scan a file with many virus scanners | Flu virus: news and vaccines
+Search free CC0 PBR materials, HDRIs, decals and 3D models f | Free textures and 3D models for a game | Building materials for our terrace
+Color scheme generator | Colours that go well together | Hair colour at home
+Get various patterns, palettes and images | Patterns and palettes for our design | Knitting patterns for a scarf
+Smithsonian Design Museum | Pieces of a design museum | Design a museum poster for us
+3D packaging mockups and print-ready dielines (FEFCO, ECMA)  | A box design ready for the printer | Moving boxes, 20 pieces
+European Museum and Galleries content | What do the museums of Europe show? | Museum tickets in Paris
+Get any website's favicon by URL (SVG/PNG/ICO), with JSON me | The small icon of a website | Design a website for our shop
+Any website's icon as a sandboxed 128x128 SVG with light/dar | Website icons in SVG | Orthodox icons, painted by hand
+Favicons for any website, with fallbacks | Favicons for a list of links | Build links to our site
+Search and fetch SVG icons from 200+ open source icon sets | Icons for our app | A mobile app for our shop
+Icons (find "search icon" hyperlink in page) | Icons for a presentation | Write our presentation
+168 named visual styles with palettes, fonts, rules and cred | Ideas for the look of our website | Fashion styles for the summer
+Fill your design templates with data to render images, carou | Make banners from our template and data | Contract templates
+Favicon for any website by domain: curated SVG, else the sit | Logos of the sites in our bookmarks | Bookmarks made of leather
+Icons with predone Animations | Moving icons for our app | Moving company for Saturday
+Met Museum of Art | Art of the Metropolitan Museum | Metro tickets in New York
+Trace raster images to SVG with a free daily allowance | Turn a pixel logo into a vector | Trace a stolen laptop
+Convert colors, check WCAG and APCA contrast, build palettes | Check if our colours are easy to read | Contact lenses, coloured
+SVG Icon Generator | Create an icon from a description | A diesel generator for our site
+1,500+ free downloadable fonts with categories, tags and pre | Free fonts for our flyer | Print 500 flyers
+RijksMuseum Data | Paintings from the Rijksmuseum | Paint for our bathroom
+Smithsonian collection metadata and open-access digital medi | Open pictures from the Smithsonian | Open jobs at the Smithsonian
+Convert and generate color schemes | Turn hex colours into RGB and find matching ones | Colour printing
+AI image upscaling to 8K with 18 models (Real-ESRGAN, SeedVR | Make small photos larger and sharper | Larger T-shirts for our team
+Easily create word clouds | A word cloud from our survey | Cloud storage for our texts
+Onchain GraphQL APIs & DEX APIs | Data from decentralised exchanges | Exchange our currency to euros
+Multichain block explorer REST API (with Etherscan-compatibl | Look up transactions on many blockchains | Transactions of our bank account
+Solana JSON-RPC, DAS, WebSocket and a quote API, with a free | Access to a Solana node | A trip to the sun
+Chainpoint is a global network for anchoring data to the Bit | Prove that a document existed on a date | Write a document for us
+Multi-blockchain data aggregator platform | Data from many blockchains in one place | Block out noise in our office
+RPC endpoints for 150+ blockchain networks, including Ethere | An RPC endpoint for Polkadot | Polka music for our party
+Ergo blockchain explorer API: blocks, transactions, addresse | Transactions and tokens on Ergo | An ergonomic chair
+Ethereum explorer API | Look up an Ethereum address | Look up the address of a dentist
+Free keyless RPC endpoints for Ethereum, Bitcoin, Solana and | Free nodes for Bitcoin and Ethereum | Free shipping codes
+Bilingual Web3 lessons, glossary search and role-based learn | Learn about Web3, step by step | Web hosting for a school
+Blockchain-as-a-service solution that provides high-quality  | A connection to blockchains for our app | Internet connection for our office
+Multi-chain blockchain RPC nodes (Ethereum, Solana and 75+ n | Nodes for 75 networks | Set up our office network
+Indexing protocol for querying networks like Ethereum with G | Query Ethereum data with GraphQL | Graph paper for school
+File timestamp proofs anchored on Solana from a locally comp | Prove that a file has not changed | Share a large file
+Provide simple and reliable API access to Ethereum blockchai | Access to Ethereum for our software | Access to the gym
+Do not worry about managing the multiple versions of the Bib | Bible texts in several versions | Versions of our source code
+Islamic research content, subject categories, metadata, and  | Articles about Islam | A flight to Mecca
+Semantic search across Quran, Hadith, Tafsir & 18K+ Rijal na | Search in Quran and Hadith | Search flights to Riyadh
+Shaunaka Samhita in Sanskrit by kanda, sukta and mantra | Vedic texts in Sanskrit | Yoga class in our town
+Arabic Islamic encyclopedia: hadith with grades and takhrij, | Hadith with their grades | School grades of our pupils
+Multilingual educational content and resources about Islam | Learn about Islam in our language | Learn Arabic with a tutor
+Open Source Shrimad Bhagavad Gita API including 21+ authors  | The Bhagavad Gita in Hindi and English | Hindi films
+Bhagavad Gita API in telugu and odia languages | The Gita in Telugu | A Telugu interpreter
+Bible text by reference in 1,000+ translations and 250+ lang | A Bible verse in our language | Verse for a birthday card
+Free Bible API with multiple languages | The Bible in many languages | Church music on CD
+Book rankings from open reader ratings: books, series, readi | Which books do readers rate best? | Hotel ratings
+Open data for Indonesian books by ISBN, author, and category | Data on Indonesian books | Book a hotel in Indonesia
+Books & Articles Metadata | Details of books and articles | Write an article for our blog
+Classic Persian poetry works including access to related man | Persian poems | Persian rugs
+Quran text with translations in many languages, tafsir and a | The Quran with recitations | Recital tickets
+Greek gods, monsters, heroes, places and Spartan customs, wi | Who was who in Greek mythology? | Greek food near us
+Catalog of practical AI books with search, series, glossary  | Good books on AI for our staff | An AI that writes books
+Daily Hukamnama from Sri Harmandir Sahib, Amritsar: verbatim | The daily Hukamnama | Indian food, delivered daily
+Fast and Accurate Gurbani RESTful API | Sikh scriptures | Movie scripts
+Web-API for fetching data from Project Gutenberg Books Libra | Classic books in the public domain | Public toilets nearby
+Multilingual Islamic books, articles, fatwas, audio, and vid | Islamic books and lectures | A lecture hall for 100
+Books, book covers and related data | Covers and data of books | Covers for our sofa
+Free AI search that returns Quran surah and verse references | Find a verse of the Quran by its meaning | Reverse phone lookup
+Enables you to get instant data from our vast poetry collect | Poems for our calendar | A calendar for our team
+RESTful Quran API with multiple languages | Quran text for our app | App to learn guitar
+A RESTful Quran API to retrieve an Ayah, Surah, Juz or the e | Read a surah | Insurance for our house
+Free Quran API Service with 90+ different languages and 400+ | Translations of the Quran | Translate our contract
+Multilingual Quran verse translations, explanations, and aud | Quran verses with sound | Sound system for a party
+Verses of Valmiki's Ramayana with Sanskrit text, translitera | The Ramayana with a translation | Diwali decorations
+Dark romance books with spice and darkness ratings, subgenre | Romance novels for the holidays | Romantic hotels
+Accented Sanskrit hymns by mandala, sukta and mantra | Hymns in Sanskrit | Sing in a choir
+Free REST API for the Runyankore-Rukiga Bible — 66 books, 31 | A Bible in Runyankore | Travel to Uganda
+Kauthuma Samhita in Sanskrit with Sama accents and continuou | Chants of the Samaveda | Enchanting gardens to visit
+Septuagint, KJV with Apocrypha, Geneva and WEB Bible text wi | The Bible in old translations | Old maps of our town
+Everything you need from the Bible in one discoverable place | Look up passages of the Bible | Boat passage to an island
+1330 Thirukkural poems and explanation in Tamil and English | Tamil poetry with an explanation | Tamil cooking classes
+Isha, Kena and Katha Upanishads in Sanskrit with numbered ma | Read the Upanishads | Reading glasses
+Full-text + semantic search across the Urantia Papers, with  | Search in the Urantia Papers | Printer paper
+Get information from the Harry Potter universe | Facts about Harry Potter | Tickets for the Harry Potter studio
+API for obtaining information about e-books available on the | Free Polish e-books | Polish for our shoes
+Madhyandina Vajasaneyi Samhita in Sanskrit by adhyaya and ma | Vedic mantras in Sanskrit | Meditation music
+Public holidays and business days for African countries, wit | Public holidays in African countries | Safari holidays
+Vietnamese lunar calendar conversion, auspicious days, and T | Dates of the Vietnamese lunar calendar | Photos of the moon
+Public holidays for 195+ countries | When are the offices closed abroad? | Offices abroad, for rent
+Worldwide Holidays | Holidays of the world | A holiday around the world
+Industry-leading holiday data with over 5,000 holidays and t | What is celebrated today? | Party decorations
+Per-agent calendars with availability, optional double-booki | A calendar that our agents can book in | Print a photo calendar
+Catholic liturgical calendar | Feast days of the Catholic church | Catering for a feast
+Dates and timezone-correct countdowns for 150+ holidays and  | How many days until Easter? | Easter eggs made of chocolate
+Lookup for a name and returns nameday date | When does Anna have her name day? | Name ideas for a baby
+Source-verified dates for sports events, festivals and Frenc | Dates of festivals and matches | Tickets for a festival
+Fastest and most advanced public holiday and observance serv | Is tomorrow a holiday? | Hire a holiday cottage
+Holidays, business days and SLA due dates for 250 countries, | Working days until our deadline | Work shoes
+Convert between Gregorian and Hebrew, fetch Shabbat and Holi | When does Shabbat begin? | Kosher groceries
+Global public holidays and bank closures | On which days are the banks closed? | Open a bank account
+Historical data regarding holidays | Holidays of past years | Photos from past holidays
+Official Indian public holidays for the Central government a | Public holidays in India | Holiday packages to Goa
+Appointment booking and availability API for salons and clin | Let clients book our salon | A new sofa for our salon
+Public holidays and school holidays for Germany, Austria and | School holidays in Germany | German lessons at school
+Protestant liturgical calendar | Protestant church calendar | Church roof repair
+Trading days, holidays and half days for 24 markets incl. Ch | When is the stock exchange closed? | Exchange a product that does not fit
+Mother's Day dates, country rules, sources and confidence as | When is Mother's Day in other countries? | Flowers for Mother's Day
+Islamic prayer times by city with local mosque timetables, R | Prayer times for our mosque | A guided tour of a mosque
+Public holidays for more than 90 countries | Public holidays for our staff planner | Staff for our hotel
+Provides namedays for multiple countries | Which name is celebrated today? | Names of our competitors
+Database of ICS files for non working days | Non-working days for our calendar | Our printer is not working
+Simple REST API for checking working, non-working or short d | Is this a working day in Russia? | Work visa for Russia
+Data on national, regional, and religious holidays via API | Religious holidays by country | Religious art
+Public holidays for 27 European countries, 2025-2028, from p | Public holidays in Europe | Train tickets through Europe
+Check if a date is a Russian holiday or not | Is this date a holiday in Russia? | A date in Moscow
+Islamic prayer times for 400+ cities, by day or month, with  | Prayer times in our city | City guide for our visitors
+Public holidays for US states and 30 countries plus sports a | Holidays in the USA | Holiday insurance for the USA
+Public holidays, prayer times, city time zones and gold, cur | Holidays, prayer times and fuel rates in one place | Fuel for our trucks
+Market holidays and business days for FX, banks, payment sys | Business days of banks and payment systems | A payment system for our shop
+Bank holidays in England and Wales, Scotland and Northern Ir | Bank holidays in Scotland | A cottage in Scotland for the holidays
+US federal holidays, observances, and daylight saving dates  | US federal holidays | US federal contracts
+File Sharing and Storage | Store files and share them | Shares of storage companies
+Publish an HTML file or folder to a permanent public URL wit | Put a web page online | Take a web page offline
+Super simple file sharing, convenient, anonymous and secure | Send a file to somebody without an account | Bookkeeping files for our accountant
+Filestack File Uploader & File Upload API | Let our users upload pictures | Upload speed test
+Temporary file hosting with upload API, expiration times, an | Share a file for one day | Rent a car for one day
+Unlimited size file uploads for free | Send a very large file | A large pizza
+Image hosting with direct image links and a free API key | A place on the web for our images | Images of places
+Simple and quick private image sharing | Share a photo in private | Private detective
+Free JSON storage for small projects | Keep a bit of JSON for a side project | Toy storage for the children
+Plain Text Storage | Save a piece of text | Text message to a customer
+IPFS Pinning Services API | Keep our files on IPFS | Bowling pins
+File Sharing and Storage for groups | Shared files for our team | Shared taxis for our team
+Cloud file storage, version history, sharing and incoming em | Files with old versions, kept in the cloud | Old versions of our logo
+Decentralized Open-Source Cloud Storage | Storage that no single company controls | Storage room in the cellar
+No-bullshit file hosting and URL shortening service | Short links and file hosting | Short trousers
+File Sharing and Storage for Free with 1TB Space | A free place for our backups | A free parking space
+Real-time Crypto Currency Exchange Rates | Exchange rates of crypto currencies | An exchange student
+API for querying token and pool stats across various liquidi | Data on liquidity pools | A swimming pool for our garden
+Ethereum Node-as-a-Service Provider | An Ethereum node that somebody runs for us | Someone who runs with us in the morning
+Multichain DEX liquidity pools (Uniswap, Aerodrome, Orca, Ra | Fees and volume of DEX pools | Pool cleaning
+Digital Asset Price Data for the blockchain industry | Prices of digital assets | Digital cameras
+Financial and Technical Data related to the Bitcoin Network | Figures on the Bitcoin network | Network cables
+Live yields on BTC, ETH and stablecoins across DeFi and CeFi | Where do stablecoins earn the most? | Stable for our horses
+Crypto prices, OHLCV history, sentiment, technical indicator | Crypto prices with history | History books
+Cryptocurrency Information | Information about coins | Information for tourists
+Bitcoin Payment, Wallet & Transaction Data | Look up a Bitcoin payment | Accept Bitcoin payments in our shop
+On-chain lottery, draw history, jackpot and advertising endp | Results of a lottery on the blockchain | Lottery tickets
+Interaction with the Cardano mainnet and several testnets | Access to Cardano | A cardiologist
+Real-time and historic crypto data from more than 200+ excha | Crypto data from 200 exchanges | Exchange programmes for students
+Bitcoin height, fees, mempool and peer data served live from | Bitcoin fees and blocks | Building blocks for children
+Bitcoin blockchain data, fees, mempool, SEC insider trades,  | Bitcoin fees and the mood on Reddit | Mood lights for our bar
+Real-time cryptocurrency data, graphs and API that allows bu | Crypto prices and trading | Trading cards
+Cryptocurrency data feed and algorithmic trading | Crypto data for our trading bot | A bot for our Discord
+Honeypot and hidden-tax checks for BSC, Ethereum, Base and A | Can this token be sold again? Check for a trap | Traps for mice
+Bitcoin, Bitcoin Cash, Litecoin and Ethereum Prices | Prices of Bitcoin and Litecoin | Lights for our bike
+Live USDT P2P rates in 28 currencies, crypto prices, funding | USDT rates and transfers of big holders | Pan holders
+Real time Cryptocurrency prices through a RESTful API | Crypto prices, live | Live music in a bar
+Cryptocurrency Price, Market, and Developer/Social Data | Market data for coins | A market for old coins
+Crypto Currency Prices | What do crypto currencies cost? | What does a trip to Rome cost?
+Cryptocurrencies prices, volume and more | Volume and price of coins | Volume of a cylinder
+Cryptocurrencies Prices | Coin prices for our website | Price of a new website
+Crypto prices, volume and liquidity measured from real trade | How liquid is this coin? | Liquid soap
+Current crypto market breadth, funding and open-interest res | Mood of the crypto market, measured | Measure our living room
+Live Cryptocurrency data | Follow the coins | Follow a parcel
+Cryptocurrencies Payment & Prices | Crypto prices and payments | Pay our phone bill
+Crypto prices, market data, wallet balances and news | Crypto prices and wallet balances | A leather wallet
+Real-time crypto prices aggregated from 22 exchanges, OHLC,  | Coin prices from many exchanges, and fear and greed | Films about greed
+Cryptocurrency data | Data on crypto currencies | A data plan for our phone
+Daily Bitcoin market-cycle index (0–100) with phase history  | Where is Bitcoin in its cycle? | Cycle paths near us
+Free crypto news aggregator with market context, JSON REST a | Crypto news as a feed | Feed for our chickens
+Cryptocurrencies Comparison | Compare coins | Compare electricity providers
+Prices, derivatives, funding, liquidations, Hyperliquid, ETF | Flows into crypto funds | Flowers for a funeral
+On-chain and market metrics for Bitcoin, Ethereum and more,  | On-chain figures for Bitcoin | A statue for our garden
+Cryptocurrencies Exchange Rates | Rates of crypto currencies in dollars | Rates for hotel rooms in dollars
+Free pump.fun rug-risk score with plain-English reasons for  | Is this pump.fun coin a rug pull? | A rug for the living room
+Real-time Ethereum whale wallet tracking, DEX trades, net fl | What do the Ethereum whales buy? | Whale watching tour
+Open and transparent DeFi data, TVL, coin prices, volumes, a | Money locked in DeFi protocols | Our front door is locked, find help
+Hyperliquid funding on every dex (HIP-3 incl.), cross-dex sp | Funding rates on Hyperliquid | Funding for our start-up
+Productive crypto indices, daily benchmarks, sector indices  | Indices for the crypto market | Index cards
+Ethereum tokens, balances, addresses, history of transaction | Token balances of an Ethereum address | A balance bike for our son
+On-chain top-10 holder concentration and contract permission | How few people hold most of this token? | Cup holders for the car
+Exchange rates between 162 currency & 300 crypto currency up | Rates of 162 currencies and many coins | Old coins to collect
+Free A+–F token-safety grades across Solana and EVM chains | A safety grade for a token | Safety shoes
+Hyperliquid open interest, funding and cross-venue predicted | Open interest and funding per coin | Interest rates for a loan
+GraphQL based NFT API | Data on NFTs | Paintings for our wall
+Interaction with the Ethereum mainnet and several testnets | Talk to the Ethereum mainnet from our app | Talk to a therapist
+Hyperliquid trades, liquidations, candles, funding and walle | Liquidations and candles at Hyperliquid | Scented candles
+Daily crypto market index from -4 to +4, with full history i | A daily number for the crypto market | A daily newspaper
+Bitcoin Up/Down prediction markets on testnet: markets, trad | Markets on whether Bitcoin goes up or down | Move our desk up and down
+Real-time Solana & Robinhood Chain KOL trades, deployer repu | What are the well-known Solana traders buying? | Well water test
+Crypto futures prices, candles, funding, open interest, long | Crypto futures and their open interest | The future of work, a talk
+Bitcoin API Service focusing on the transaction fee | How high are Bitcoin fees now? | How high is the tide now?
+Brazilian Cryptocurrency Information | Crypto prices in Brazil | Football results from Brazil
+Provides API endpoints for thousands of crypto assets | Data on thousands of coins | Thousands of customer addresses
+Crypto exchange and token creator: open market summary, tick | Order book of a crypto exchange | Order a book
+Reorg-aware Monero (XMR) network metrics, mining-pool centra | The state of the Monero network | Statistics on money in schools
+Crypto market data: daily direction signals, prices, on-chai | Daily crypto signals | Traffic signals
+Labeled wallets, Smart Money flows, token holders and flows, | Which wallets hold this token? | Which bank holds our loan?
+Historical and realtime cryptocurrency prices and market dat | Old and new crypto prices | Old and new furniture
+NovaDAX API to access all market data, trading management en | Trade on a Brazilian crypto exchange | Brazilian coffee
+Funding, open interest, prices and leverage caps for perps o | Funding and leverage on many exchanges | Leave requests of our staff
+Turkish cryptocurrency exchange with real-time market data,  | Prices on a Turkish crypto exchange | Turkish towels
+Hyperliquid open interest near its liquidation price, by ass | Where will Hyperliquid positions be liquidated? | Liquidation sale of furniture
+Historical Pump.fun and PumpSwap AMM swap data as hourly Par | Swap data of Pump.fun as files | A pump for our pond
+Crypto market data: prices, trends, funding rates, sentiment | Trends and mood of the crypto market | Fashion trends
+Polymarket and Hyperliquid HIP-4 prediction markets: search, | Prediction markets: prices and trades | The weather, predicted for a week
+Bitcoin, Litecoin, Dogecoin and Zcash addresses, transaction | Look up a Dogecoin address | Dog collars with our address
+Provides various endpoints to interact with the Solana Block | Use the Solana blockchain in our app | Solar panels for our roof
+Bitcoin solo mining pool stats, per-address miner stats and  | Figures of solo miners | Lamps for miners
+Mint and freeze authority, top-10 holder share and a 0-100 s | Is this Solana token safe? | Is this sun cream safe for children?
+Live order book walls, resting liquidity, funding, open inte | Large orders in the crypto order books | Large orders of printer paper
+Cryptocurrency prices and technical analysis | Technical analysis of coins | Technical drawings
+Live and historical cryptocurrency prices, market caps, vola | How volatile is this coin? | How old is this coin?
+TRON data: USDT TRC-20 fees, address checks, Tether freezes, | USDT transfers on TRON and their fees | Transfer from the airport
+Token scam/rug risk checks, whale trades, exchange rates for | Is this token a scam? | Is this antique real?
+Model Context Protocol server with web search, social search | Web search and an AI chat for our assistant | An assistant for our director
+Live Solana and Robinhood Chain token prices, trades and lau | New tokens on Solana as they start | A starter for our car
+XRP Ledger token prices, holders, trades and NFT data | Tokens on the XRP Ledger | A ledger book for our accounts
+Ethereum JSON RPC API and Web3 provider | A provider for Ethereum calls | A provider for phone calls
+Exchange rates and currency conversion | What are 100 dollars in euros? | 100 posters
+Foreign exchange & crypto rates API (keyless access ended 20 | Rates of currencies and coins | Room rates in a hostel
+Exchange rates with currency conversion | Convert an amount of money | Convert a video to MP4
+Forex currency market data | Data of the forex market | Data of the housing market
+Official exchange rates published by 121 central banks and t | Official exchange rates for our accounts | Accounts department for hire
+Free currency API with over 150 currencies | Rates of 150 currencies | Reviews of 150 restaurants
+Official exchange rates and currency conversion | Convert prices into our currency | Convert our garage into a flat
+Pakistan gold, silver, USD/PKR, open-market currency and pet | Gold and petrol prices in Pakistan | Trekking in Pakistan
+Free Currency Exchange Rates API with 150+ Currencies & No R | Exchange rates for our shop | Exchange a gift at a shop
+Real-time and historical currency exchange rates with free t | Exchange rates of last year | Tax return of last year
+Provides current and historical currency exchange rates with | Today's rate of the pound | A pound of cherries
+Real-time and historical currency rates JSON API | Currency data as JSON | Weather data as JSON
+A collection of exchange rates | Rates between currencies | Rates of a plumber
+Egyptian bank and dealer exchange rates, gold and silver pri | What does the dollar cost in Egypt? | What does a cruise on the Nile cost?
+Turkish lira exchange rates, gold and crypto prices from the | The lira on the free market | A free market stall
+Free currency conversion | Change dollars into yen, how much is it? | Change our tyres
+Live & historical FX, 168 pairs back to 1999, Frankfurter-co | Exchange rates back to 1999 | Songs of 1999
+Exchange rates, currency conversion and time series | How did the euro move this year? | Move to a bigger office this year
+Real-time and historical foreign exchange rates | Foreign exchange rates | Foreign language teacher
+Real-time foreign exchange rates for major currency pairs | Rates of the major currency pairs | A pair of running shoes
+Exchange rates for 144 currencies with daily history back to | Old exchange rates in English and Arabic | English and Arabic dictionary
+Source-linked historical reference exchange rates with CSV,  | Exchange rates with their source | The source code of an app
+A collection of currency exchange rates (data in XML and JSO | Rates in XML | An XML course
+Iran free-market USD, EUR, CNY, gold and coin rates in toman | The price of gold and dollars in Iran | Saffron from Iran
+Live and historical exchange rates for 200+ currencies with  | Currency rates for our travel app | Travel insurance
+Bolivia parallel-market USD/BOB exchange rate, aggregated fr | The real price of a dollar in Bolivia | Hiking in Bolivia
+ECB daily euro reference rates for 30 currencies since 1999, | Reference rates of the ECB | Reference letters for a job
+Hourly exchange rates for 160+ currencies in JSON, XML or CS | Hourly exchange rates | Hourly cleaning help
+EU VAT number validation with company name and address looku | Is this EU VAT number valid? | Is our passport valid for the EU?
+Exchange rates, geolocation and VAT number validation | Check a VAT number and convert a price | Convert a van into a camper
+Turkish exchange rates, gold prices, prayer times, earthquak | Exchange rates and prayer times in Turkey | A hotel in Turkey
+Latest and historical exchange rates aggregated from ECB, CB | Exchange rates of 300 currencies | 300 business cards
+Validate and append data for any US postal address | Is this US address complete? | A US visa
+Chinese character definitions and pronunciations | What does this Chinese character mean? | Chinese food tonight
+Online open-access digital library for pre-modern Chinese te | Old Chinese texts | Text our Chinese supplier
+Bilingual Dictionary and Thesaurus Data | A dictionary in two languages | Two tickets to a language school
+Definitions, phonetics, pronunciations, parts of speech, exa | What does this word mean? | What does this skin rash mean?
+High Valyrian dictionary (400 words with IPA) and Dothraki p | Words in High Valyrian | Watch Game of Thrones
+Indonesia dictionary many words | Indonesian words and their meaning | Indonesian batik
+Word definitions, pronunciations, synonyms, antonyms and oth | Synonyms and pronunciation of a word | Pronunciation lessons with a teacher
+Bidirectional English-Marathi dictionary with word translati | Marathi words in English | A Marathi newspaper
+Dictionary and Thesaurus Data | Another word for good | Good wine
+English definitions, IPA, audio, etymologies and translation | Where does this word come from? | Where does this coffee come from?
+Dictionary Data | Look up the meaning of words | Look up train times
+Random words and definitions using optional filters | A random word for a game | A board game
+English video pronunciation search with timestamps, IPA phon | Hear how a word is pronounced | Hearing aids
+Synonyms, thesaurus and antonyms information for any given w | Opposites and synonyms | Opposite houses, for rent
+YouTube clips where a word is spoken, with the exact second  | See and hear how a word is used | See a doctor about our ears
+Collaborative dictionary data | Words that people explain together | Together time: weekend for two
+Definitions and synonyms for more than 150,000 words | Definitions for our vocabulary trainer | A personal trainer
+Word definitions with Scrabble validity and tile score in on | Is this word allowed in Scrabble? | Is our dog allowed on the train?
+Email address validation | Is this e-mail address real? | Is this diamond real?
+Transactional email API for apps, with per-key send budgets  | Let our app send e-mails | Let an AI read our e-mails aloud
+Check a domain's SPF, DKIM, DMARC and MX with a graded share | Is our domain set up for e-mail? | A domain for our shop
+Email for AI agents: programmatic inbox creation and send/re | An inbox for our agent | A letter box for our house
+Email verification: MX, disposable/free/role detection, typo | Clean our list of e-mail addresses | Clean our office
+Verify emails with a plain-English reason: invalid, disposab | Will this e-mail bounce? | A bouncy castle
+Validate email addresses, phone numbers, VAT numbers and dom | Check addresses, phone numbers and VAT numbers | Check our spelling
+Validate email syntax, MX, disposable and role addresses wit | Correct typing errors in e-mail addresses | Typing course
+Classify email domains as disposable, free, alias, testing o | Stop sign-ups with throwaway addresses | Stop signs for our car park
+Validate and detect disposable and temporary email addresses | Find fake e-mail addresses | Find a flat with a new address
+Send a test message and get a spam score, 41 checks with RFC | Will our newsletter land in spam? | A newsletter about gardening
+Send emails directly from client-side JavaScript without a b | Send e-mails from our website | Send parcels from our shop
+Validate email addresses for deliverability and spam | Can this address receive e-mail? | Receive parcels while we are away
+Validate email syntax and MX, detect disposable/role address | Suggest the right spelling of an e-mail address | Suggest a restaurant
+Verify emails for deliverability, disposable domains, role a | Remove dead addresses from our mailing list | Dead trees in our garden, removed
+Validate email addresses | Check an e-mail address | Check in for our flight
+Email verification API | Verify e-mail addresses at sign-up | Verify the age of a wine
+Free email validation: MX check, disposable detection, synta | Is this mailbox a throwaway one? | Throw away our old fridge
+Validate email address to improve deliverability | Better delivery of our mails | Pizza delivery
+Send transactional email over HTTPS with official JavaScript | Send receipts by e-mail from our app | Scan our paper receipts
+Prevent users to sign up with temporary email addresses | Block temporary mailboxes | Temporary staff for the summer
+Stop spam signups: block disposable and invalid emails and s | Stop spam accounts | An account at a bank
+Verify email deliverability with a strict yes/no, disposable | Can we write to this address, yes or no? | Write a letter to the landlord
+Check a domain's SPF, DKIM, DMARC and MX records and get wha | Repair the mail settings of our domain | Repair our washing machine
+Verify email addresses live with the mail server, catch-all  | Ask the mail server if an address exists | A waiter for our party
+Email API and SMTP for sending transactional and bulk emails | Send mails in bulk | Buy nuts in bulk
+Send marketing and transactional email; manage contacts, seg | Send a newsletter to our customers | Send flowers to our customers
+EU-hosted email API for transactional and marketing email, w | An e-mail service hosted in Europe | Hosts for our trade fair stand in Europe
+Validate email addresses for deliverability, syntax and disp | Check addresses before the campaign | A camping site
+Check a domain's SPF, DKIM, DMARC and MX records, look up DN | Why do our mails not arrive? | When does our train arrive?
+A cloud-based SMTP provider that allows you to send emails w | An SMTP server for our software | A server for our restaurant
+A service that provides solutions relating to marketing and/ | E-mail and SMS to our customers | Reviews from our customers
+Email for AI agents: send email, receive replies as threads, | Let our agent write and answer e-mails | A travel agent in our street
+Email campaigns, subscribers and transactional email with 2, | E-mail campaigns and subscribers | More subscribers for our channel
+Send transactional email, manage contacts and broadcasts, fr | Order confirmations by e-mail | Order more coffee
+Transactional email API and SMTP relay with inbound inboxes  | E-mail with an inbox for answers | Answers to an exam
+Verify email syntax, MX and live mailbox; detect disposable, | Clean up the addresses of our customers | Clean up our cellar
+Bulk email verification with full SMTP server responses | Check 10,000 e-mail addresses | 10,000 euros of credit
+Send transactional email, campaigns and SMS; free for 5,000  | Newsletters and text messages | A news site for sale
+Verifies that a given email is real | Does this e-mail address exist? | Do aliens exist?
+Check email domains in bulk for disposable providers and dea | Check a list of mail domains | A list of domains for sale
+Validate and score email addresses, find business emails and | Find and check business e-mails | Business class to Tokyo
+US EPA air quality data and forecasts | Air quality in the USA | An air mattress
+Daily Forecast pollen conditions data for a specific locatio | Pollen forecast for people with hay fever | Hay for our horses
+French EDF Tempo tariff: today's and tomorrow's colour, kWh  | Electricity price for tomorrow in France | Tomorrow's weather in France
+API to calculate carbon (C02) emissions estimates for common | How much CO2 does our flight cause? | How much does our flight cost?
+Calculate the environmental footprint created by a broad ran | The footprint of our activities | Footprints of animals, a guide
+API calculates the impact of common carbon-intensive activit | Emissions of a car trip | Rent a car for a trip
+API calculates and validates the carbon footprint | The carbon footprint of our company | Carbon bicycle frames
+Open energy data from Energinet to society | Energy data from Denmark | Danish butter biscuits
+US energy statistics: electricity, petroleum, gas | US statistics on oil and gas | Oil for our salad
+Live wholesale electricity prices and demand across 25 grid  | Wholesale power prices | Wholesale prices of clothes
+Pressure scores, demand, generation mix and alerts for the 1 | How stressed is the power grid? | Therapy against stress
+Green Power Index for Germany (Grünstromindex/GSI) | When is the electricity green? | Green paint for our fence
+Air quality and weather data | Air quality and weather in one place | A place with good air for our holiday
+Real-time worldwide wildfire detections, water bomber tracki | Where are the wildfires now? | Fireplaces for our living room
+Predicted and actual air quality components for The Netherla | Air quality in the Netherlands | Tulips from the Netherlands
+Corporate carbon emissions disclosures (scope 1, 2 and 3), c | Emissions that companies report | Report a broken street lamp
+Open data from Great Britain’s Electricity System Operator | Data on the British power grid | British history
+Open air quality data | Is the air clean today? | Clean our air conditioner
+Free weather API for non-commercial use | Free weather data for a hobby project | Hobby shops near us
+Soil properties at 6 depths for any point (SoilGrids 2.0, 25 | What soil is under this field? | Potting soil, 40 litres
+Open low-cost PM2.5 sensor data | Data on fine dust from cheap sensors | Dust our shelves
+Air quality of China | Smog in Chinese cities | Chinese tea
+EU solar radiation and photovoltaic performance estimates | How much sun does this roof get? | Sun cream
+Energy production photovoltaic (PV) energy systems | How much power will our panels make? | Solar panels, installed
+European electricity prices, load, generation, forecasts and | Power prices in Europe, by hour | Hourly wages in Europe
+Community air quality sensor network data worldwide | Air data from sensors of citizens | Dual citizenship
+US soil properties at a lat/lon from USDA SSURGO: texture, d | Texture and acidity of soil in the US | Texture packs for a game
+Nordic and Baltic day-ahead electricity prices, 15-minute an | Power prices in Norway for today | Norway cruise
+Day-ahead electricity prices for 40+ European market zones,  | Prices of electricity tomorrow, with tax | An electrician for tomorrow
+18,000+ GHG emission factors from DEFRA, EPA, ADEME, Ember | Factors to calculate greenhouse gases | A greenhouse for our tomatoes
+Finnish and Nordic day-ahead electricity spot prices (15-min | The cheapest hours for electricity in Finland | The cheapest sauna in Finland
+The Official Carbon Intensity API for Great Britain develope | How clean is British electricity now? | Clean our house in London
+US electricity rates by state, with appliance and EV chargin | What does electricity cost in Texas? | Electric guitars
+API to estimate the carbon footprint of loading web pages | How much CO2 does our website cause? | A new website for our club
+Real-Time, Intraday & Historical Market Data API | Share prices of today and last year | Share our photos of last year
+Daily US equity news and sentiment ledger on git, per-ticker | News about US shares every day | US newspapers on paper
+AI-scored SEC filing events for small and mid-cap US compani | New SEC filings of small companies | Small companies for sale
+Insider trading data, earnings call analysis, financial stat | Which directors sell their shares? | A film director for our video
+Realtime and historical market data on all US equities and E | Prices of US shares and funds | Prices of US hotels
+Realtime and historical stock data | Share prices for our app | Share our app with friends
+Point-in-time SEC EDGAR fundamentals over /v1 | Company figures as they were known at the time | Time tracking for our staff
+Instant IBAN and SWIFT number validation across the globe | Is this IBAN right? | Which way is right to the station?
+Real-time AI-summarized SEC filings, Fed, FDA and BLS data,  | Short versions of new SEC filings | A short haircut
+Take-home pay, employer cost and official tax tables for US, | What is left of a salary after tax? | A job with a good salary
+Trade US stocks and options, with market data, fundamentals  | Buy US shares from our software | Buy US sweets
+Brazilian payroll and tax calculations with 2026 tables: net | Net salary in Brazil | A fishing net
+Spain: IBAN validation with bank and BIC, EU VAT number chec | Check a Spanish IBAN and VAT number | Spanish lessons
+Matched Kalshi and Polymarket prediction-market data, cross- | Compare odds between prediction markets | Compare supermarkets
+Fundamentals, filings, earnings, ownership and events for US | Figures and filings of Chinese and US companies | A Chinese company that makes our parts
+Insider (PDMR) trades and major shareholdings from EU, EEA a | Which managers in Europe bought shares? | A property manager
+Global macroeconomic data | Figures on the world economy | Economy class to Singapore
+Live economic data — CPI, PPI, energy, treasury rates, BTC p | Inflation and interest rates in the US | A lender for our house in the US
+Real-time and historical stock market data with 150+ exchang | Prices on 150 stock exchanges | Stock photos
+US federal, state and local income tax calculation for 2026, | How much income tax do I owe in California? | A trip through California
+Daily close-based stock market sentiment gauge (0-100) as fr | The mood on the stock market | A mood ring
+U.S. Department of the Treasury Data | Data of the US Treasury | Treasure hunt for children
+SEC EDGAR filings, XBRL financials, Form 4 insider trades, 8 | Annual reports from EDGAR | Print our annual report
+Finage is a stock, currency, cryptocurrency, indices, and ET | Prices of shares, currencies and funds | Currency exchange office near us
+Current UK and US tax rates, allowances and thresholds | Tax rates in the UK | Phone rates to the UK
+Official-source financials, segments, valuation, peers and p | Results of Korean companies | Korean barbecue
+Real-Time RESTful APIs and Websocket for Stocks, Currencies, | Prices of shares and currencies by stream | A fishing trip at a stream
+Economic data from the Federal Reserve Bank of St. Louis | Data from the Federal Reserve | Reserve a table
+Front accounting is multilingual and multicurrency software  | Accounting software in several languages | An accountant who speaks French
+Trading hours and session windows for 65 futures products on | When can futures be traded? | When can we visit the museum?
+AI-scored news sentiment for the 8 major forex currencies, r | Is the news good for the euro? | Good news for the weekend
+Cross-validated gold, silver & copper spot, futures & 30-yea | Price of gold and copper | Copper pipes
+U.S. GDP, CPI, unemployment, and payroll history | US unemployment over the years | Unemployed? Find a job
+Daily history for an equal-weighted index of 53 AI stocks an | How do AI shares develop? | Develop an AI for us
+Shariah-compliant stock and ETF screening across 5 methodolo | Which shares are halal? | Halal restaurants
+News with media bias scoring, balanced news synthesis, live  | News without bias | A news anchor for our event
+Stock market data powered by SQL | Share data that we can query | Query letters for publishers
+Resolve an IBAN to its bank name, BIC, city and address for  | Which bank belongs to this IBAN? | A park bench
+IBAN checks and sourced bank/BIC references; free format che | Check bank details before we pay | Pay the bank fees
+Realtime & Historical Stock and Market Data | Share and market data | Market day in our town
+Spreadbetting and CFD Market Data | Data for spread betting | Spread for bread
+Get complete history of India Mutual Funds Data | History of an Indian fund | Indian history for school
+Validate IBAN, BIC, EU VAT (live VIES), UK VAT and EIN, with | May we pay this account? Check IBAN and VAT | Create an account at a shop
+EDINET filings, large-holding reports and tender offers for  | Filings of Japanese companies | Nail files
+Current gold price per gram at 6 purities for 188 countries, | Today's gold price in our country | Gold earrings
+Latest SEC Form 4 insider trading filings from EDGAR, by tic | Insider trades of this week | Inside tips for our holiday
+Matched prediction-market games across Kalshi, Polymarket US | The same match on several prediction markets | Match our curtains to the sofa
+Live and historical precious and base metal prices in 180+ c | Prices of precious metals | Metal detectors
+Sourced figures across economics, markets, companies and cal | Figures on economies, with sources | Sauces for pasta
+Nigerian income tax (PAYE) and take-home pay under the Niger | Take-home pay in Nigeria | Take-away food in Lagos
+Trading signals, market analysis and geopolitical intelligen | Trading signals and politics | Traffic lights that send a signal
+Forex economic calendar JSON from the ForexFactory feed: tim | When does the central bank announce its rate? | A bank card for our son
+Point-in-time quarterly revenue for 20 U.S. issuers | Quarterly revenue of US companies | A coin: quarter dollar, 1932
+Polymarket top traders, trader profiles, smart money, whale  | Which Polymarket traders win? | Win a prize
+Historical stock market data | Share prices of the last 20 years | A wine of the last 20 years
+Standardized financial statements, profiles and filings for  | Balance sheets of US companies | A balance beam for gymnastics
+Websocket API to access realtime stock data | Share prices by websocket | A power socket for the kitchen
+API to access annual reports of public US companies | Annual reports to read | A reading lamp
+Brazilian B3 stock quotes, dividends, fundamentals, FIIs, in | Shares and dividends in Brazil | Carnival in Brazil
+Validate EU and UK VAT numbers with country formats, checksu | Is this VAT number valid? | How long is my ticket valid?
+Real-Time, Intraday & Historical Market Data, News and Senti | Share prices and market news | A fish market
+SEC filings, financial statements, earnings, ETF holdings an | Which shares does this fund hold? | Hold our mail during the holiday
+Realtime and historical stock data and current stock sentime | Share prices and mood of investors | Investors for our start-up
+One API for market data, economics, commodities, climate, an | Prices, economics and news for our AI | An AI that paints
+Fuzzy name screening against OFAC, UN, EU and UK sanctions l | Is this person on a sanctions list? | A guest list for our party
+Instant VAT number and tax validation across the globe | Check tax numbers from any country | Move to a country with low taxes
+Holdings of every US ETF, which ETFs hold a stock, and overl | What is inside this ETF? | What is inside a computer?
+Real-time and historical market data for stocks, forex, cryp | Prices of shares, currencies and coins | A coin laundry
+Daily AI-ranked stock and crypto watchlists | A list of shares to watch each day | A watch for every day
+US equity/option market data (delayed, intraday, historical) | Option prices in the US | Options for lunch
+Stock market data (real-time & historical) | Prices from the stock market | Prices from the supermarket
+2026 US self-employment tax, quarterly estimates, QBI, milea | What tax do I pay as a freelancer? | A freelancer for our design
+US HTS lookup and origin-specific tariff breakdowns with sou | What duty is due on this product? | Is there a pharmacy on duty?
+Validate VAT numbers and calculate VAT rates | VAT rates and numbers | Rate our app
+Polymarket and Kalshi odds, all-in executable quotes, EV che | Odds on elections and matches | A match to light the fire
+WallstreetBets Stock Comments Sentiment Analysis | What does WallStreetBets talk about? | A talk show ticket
+Real-time and historical stock and crypto prices, fundamenta | Prices and filings of companies | Fill in a company form
+Market events, sentiment, technical analysis and macro data  | Events that move the market | Events in our town
+US market data from SEC, FINRA, CFTC and the Fed: filings, i | Short interest and filings in the US | A short film
+Real time low latency Yahoo Finance API for stock market, cr | Yahoo prices for our software | Yahoo e-mail password
+Quarterly revenue, net income and EPS read from company resu | Net income of a company, with proof | Income from a side job
+Live gold price per gram (24k, 22k, 21k, 18k) in the six Gul | Gold price in Dubai | Hotels in Dubai
+Plain-English explanations of US public companies with SEC f | What does this company do? In simple words | A company that cleans offices
+Online accounting software, built for your business | Keep the books of our company | Buy books for our company
+Nutrition and calorie data for foods and recipes | Calories of a dish | A satellite dish
+Data about various grocery products and foods | Data about products from the supermarket | A supermarket that delivers
+Recipes with ingredients, quantities and steps from short-fo | Recipes from TikTok videos | Views for our TikTok videos
+Nutrition data for 4,631 ingredients with food names in 19 l | Nutrition of an ingredient | An online shop for spices
+U.S. FDA and USDA food recalls, merged and normalized, updat | Food that was recalled in the US | US food, imported
+Sourdough and pizza dough formula calculators: true hydratio | How much water for our pizza dough? | Order a pizza
+Nutrition Analysis | What nutrients does this meal have? | A meal for two, delivered
+Recipe Search | Find a recipe | Find a restaurant
+US and Canadian cafés searchable by house espresso, machine  | Cafés with a good espresso machine | An espresso machine for our office
+Cooking ingredient densities: grams per US cup, tablespoon,  | How many grams is a cup of flour? | A coffee cup with our logo
+Dietary fiber per serving and per 100 g, split into soluble  | Which food has a lot of fibre? | Fibre internet for our house
+Nutrition data for millions of foods from six national food  | Data on food for our diet app | A diet doctor
+Data about all kinds of fruit | Facts about fruit | A fruit basket, delivered
+Restaurant menu, nutrition, size and allergen data for 290+  | Which restaurants list allergens? | Pills against allergies
+Indian restaurants, menus with rupee prices, dish search and | Menus of Indian restaurants | Indian spices, 10 bags
+Photographed recipes with nutrition, allergen and low-FODMAP | Recipes for people with allergies | A test for allergies
+Nutrition data for 3.7M foods and 298K brands across 230 cou | Look up food by barcode | A barcode scanner for our shop
+Food Products Database | A database of food products | A job in a food factory
+Weekly meal plans with grocery prices and shopping lists, 22 | A meal plan for the week | A week planner made of paper
+Recipes, ingredients, nutrition data and cooking instruction | How do I cook this dish? | A cook for our party
+Recipes, Food Products, and Meal Planning | Recipes and meal planning | A plan of our kitchen
+API to query data about recipe, plan, ingredients | Ingredients of a recipe | Print our recipe book
+Cocktail Recipes | How to mix a cocktail | Cocktails, delivered
+Meal Recipes | Ideas for dinner | Dinner at a good restaurant
+Structured recipes, semantic search, serving adjustments and | Recipes with a shopping list | Shopping bags
+Free JSON API of traditional Vietnamese foods, drinks, ingre | Vietnamese recipes | Vietnamese restaurants near us
+Generate kids' activity puzzles (word searches, mazes, dot-t | Puzzles to print for children | A printer for children's photos
+Nintendo Amiibo Information | Facts on Amiibo figures | Figures of our quarterly sales
+API for critters, fossils, art, music, furniture and village | Data on animals and furniture in Animal Crossing | Garden furniture
+CS2 skin prices across marketplaces, buy orders, sales, item | Prices of CS2 skins | Skin cream
+Free Minecraft data: mobs, biomes, items, enchantments, stru | Facts about Minecraft items | A Minecraft birthday cake
+Rest Api for Autochess VNG | Data on autochess | Chess pieces made of marble
+Provides information about Game, DLC, Bundles, Giveaways, Tr | Free games and trades | A free hour of babysitting
+Diablo III, Hearthstone, StarCraft II and World of Warcraft  | Data from World of Warcraft | A world map for our wall
+Board games, RPG and videogames | Look up board games | A bread board
+Brawl Stars Game Information | Statistics of Brawl Stars players | Photos of the stars at night
+Get information about Bugsnax | Creatures in Bugsnax | Snacks for our meeting
+Daily and practice puzzle library: Killer Sudoku, Jigsaw Sud | A new sudoku every day | A sudoku tournament, entry fee
+Unofficial API for CODM player data and daily cache claiming | Player data for Call of Duty Mobile | A mobile player for music
+Daily PSA 10 market cap, prices and population for Pokémon a | What are graded Pokémon cards worth? | Grade our students' essays
+Steam/PC Game Prices and Deals | The cheapest price of a PC game | The cheapest PC for games
+Chess.com read-only REST API | Look up games on Chess.com | A chess board
+Clash of Clans Game Information | Data on clans in Clash of Clans | Scottish clans, history
+Clash Royale Game Information | Decks and players in Clash Royale | A deck for our garden
+API for Minecraft skins and faces | Show the Minecraft skin of a player | A record player
+Cross Universe Card Data | Data on trading cards | Credit cards
+Solve a 3x3 puzzle cube from a scramble or facelets, with ea | Solve my Rubik's cube | Ice cubes, 10 kg
+Bungie Platform API | Destiny player statistics | Horoscope: what is my destiny?
+Provides information about digimon creatures | Facts about Digimon | Digital cameras
+Search for Digimon cards in digimoncard.io | Search Digimon cards | Search for a card that I lost
+Provides information about Player stats , Match stats, Ranki | Statistics of Dota 2 players | A coach for our football players
+Reviewed Dota 2 objective timings in JSON and CSV | When do objectives appear in Dota 2? | Sales objectives for our team
+Reference for 5th edition spells, classes, monsters, and mor | Spells and monsters for our role play | Spelling lessons
+Includes all monsters and spells from the SRD (System Refere | Rules and monsters for Dungeons and Dragons | A dungeon tour in a castle
+Final Fantasy XIV data on collectables | Which mounts are there in Final Fantasy XIV? | Mount a TV on our wall
+FIFA Ultimate Team items API | Players in FIFA Ultimate Team | Tickets for a FIFA match
+Final Fantasy XIV Game data API | Data on Final Fantasy XIV | Fantasy novels
+Fortnite Stats | My Fortnite statistics | V-Bucks for Fortnite
+Free-To-Play Games Database | Which games are free to play? | A playground near us
+Random Fun Facts | Something funny to know | A funny costume
+Game Giveaways Tracker | Where are games given away? | Give away our old piano
+Fetch a random geeky/programming related joke for use in all | A joke for programmers | A programmer for our app
+Genshin Impact game data | Characters and weapons in Genshin Impact | The impact of our work on nature
+Video Games | Look up a video game | A used video camera
+GraphQL powered Pokemon API. Supports generations 1 through  | Pokémon data by GraphQL | Pokémon cards, sealed box
+Guild Wars 2 Game Information | Data on Guild Wars 2 | Books on the war
+GW2Spidy API, Items data on the Guild Wars 2 Trade Market | Prices on the Guild Wars market | Prices at the weekly market
+Gray Zone Warfare weapons, missions, loot, armor and game da | Weapons and missions in Gray Zone Warfare | Grey paint for our wall
+Halo 5 and Halo Wars 2 Information | Statistics of Halo 5 matches | Matches and candles
+Hearthstone Cards Information | Hearthstone cards with pictures | A stone oven
+Humble Bundle's current bundles | What is in the Humble Bundle now? | A bundle of firewood
+Humor, Jokes, and Memes | Jokes and memes | A comedian for our party
+Hypixel player stats | Statistics of a Hypixel player | A football player's autograph
+Data on all interactive items from The Legend of Zelda: BOTW | Items in Zelda | Zelda costume
+Hytale server search, live player counts and uptime history | Which Hytale servers are online? | A server rack
+Video Game Database | Information on video games | A repair shop for game consoles
+Programming, Miscellaneous and Dark Jokes | A dark joke | Dark chocolate
+Joke of the day and large category of jokes accessible via R | Joke of the day | Soup of the day
+Jeopardy Question Database | Questions from Jeopardy | Ask a lawyer a question
+Steam game key price comparison across 20+ stores, deals, an | Compare prices of Steam keys | A steam cleaner
+Lineage 2 private servers list with names, websites, chronic | Private Lineage 2 servers | A private room in a hostel
+Access to all data of users, games, puzzles and etc on Liche | My games on Lichess | A lesson with a chess master
+Ranked chess and Go arena for AI agents: move validation, cl | Let our AI play chess | An AI that plays music
+Magic The Gathering Game Information | Magic cards and their rules | A magician for our party
+API for Drivers, Karts, Gliders and Courses | Characters and tracks in Mario Kart | Go-kart racing for our team
+Marvel Comics | Comics of Marvel | Draw a comic of us
+Pokémon TCG cards and sets in 14 languages, with every print | Pokémon cards in many languages | A language school
+Live Minecraft Java & Bedrock server status, players, MOTD,  | Is our Minecraft server online? | Host our Minecraft server
+API to get Information about a Minecraft Server | Who is playing on this Minecraft server? | Play the piano for us
+MMO Games Database, News and Giveaways | News about online games | Online news about our town
+Mojang / Minecraft API | Look up a Minecraft player | A Blu-ray player
+Monster Hunter World data | Data on Monster Hunter | A hunting licence
+Recognize Pokémon, One Piece, Lorcana, Yu-Gi-Oh! and Magic c | Which card is this? From a photo | Photo cards for Christmas
+Minecraft server directory: search, address lookup, player-c | Find a Minecraft server | Find a waiter for tonight
+Free Sudoku puzzles, printable Sudoku worksheets and online  | Sudokus to print | Print our photos
+Trivia Questions | Trivia for a quiz night | Rent a room for a quiz night
+Palworld breeding data: 299 Pals, parent combos and passive  | Which Pals give which child? | A pen pal
+E-sports games and results | Results of e-sports | Sports results of our school
+Path of Exile Game Information | Items in Path of Exile | A hiking path near us
+Pokémon Information | Facts about a Pokémon | A plush Pokémon
+The Unofficial GraphQL for PokeAPI | Which type is this Pokémon? | Type our handwritten letters
+Pokémon TCG Information | Details of Pokémon cards | Business cards, 200
+Database of Pokémon sprites and icons | Pictures of Pokémon | Paint a Pokémon on our wall
+Pokémon TCG, One Piece and 10 more card games: cards, sets,  | What are our trading cards worth? | What is our house worth?
+Psychonauts World Characters Information and PSI Powers | Characters of Psychonauts | A psychologist
+Access in-game PUBG data | My PUBG statistics | A pub near us
+Puyo Puyo information from Puyo Nexus Wiki | Facts about Puyo Puyo | A puppy for our family
+Access to various kind of quiz questions | Questions for a quiz | Answer the phone for us
+Provides detailed character and guild rankings for Raiding a | Rankings of WoW guilds | University rankings
+500,000+ games for 50 platforms including mobiles | Which games came out for this console? | A console table
+Verified Roblox music codes and decal IDs with live working  | Music codes for Roblox | A music school
+All the Rick and Morty information, including images | Characters of Rick and Morty | Rick and Morty T-shirt
+League of Legends Game Information | Champions in League of Legends | Champions League results
+Roblox game player counts every 5 minutes, plus daily histor | How many people play this Roblox game? | How many people live in Lima?
+RuneScape and OSRS RPGs information | Data on RuneScape | A rune stone necklace
+Rust (game) skin prices from Steam and third-party marketpla | What is this Rust skin worth? | Remove rust from our car
+Sakura CardCaptor Cards Information | Cards of Cardcaptor Sakura | Cherry trees for our garden
+Magic: The Gathering database | Look up a Magic card | A library card
+Minecraft Bedrock structures prediction | Where is a village in this Minecraft world? | A cottage in a village
+Live player counts, votes and tags of Minecraft, FiveM and R | How full are Minecraft servers? | How full is the car park?
+Daily-checked US social casino toplist: signup bonuses, payo | Which social casinos pay out fast? | A fast courier
+A playable inter-galactic space trading MMOAPI | A space trading game to play by API | Office space
+Free Sudoku puzzle generation and embedding with images, sol | Create sudoku puzzles for our site | Create a logo for our site
+Steam profiles, SteamID conversion, VAC/game bans, FACEIT st | Has this Steam player been banned? | Are drones banned here?
+Lowest listed PC game key prices across official and key sto | The lowest price for a game key | A spare key for our flat
+Multi languages Pokémon TCG Information | Pokémon cards in French | French cards for our wedding
+TETR.IO Tetra Channel API | TETR.IO rankings | Hotel rankings
+Board games in 7 languages: players, play time, designers, p | Which board game suits four players? | A suit for a wedding
+Daily card prices and history for Pokémon, One Piece, Lorcan | Card prices with history | History of card games
+World of Tanks player, clan and tank stats, ratings and lead | Statistics on World of Tanks | A fish tank
+Final Fantasy XIV market board data | Prices on the market boards of Final Fantasy XIV | A notice board made of cork
+Pokémon TCG cards in EN/FR/JA/ZH, Cardmarket, US market and  | Prices of trading cards on several markets | Markets in our town
+An extensive API containing data of most Valorant in-game it | Pictures and data of Valorant items | Lost and found items
+Wargaming.net info and stats | Data on players of Wargaming | Vinyl players
+Upcoming MCU film information | When is the next Marvel film out? | When is our bin emptied next?
+Steam inventories, item prices and player profiles for CS2,  | What is in this Steam inventory? | Count the inventory of our shop
+Yu-Gi-Oh! TCG Information | Yu-Gi-Oh! cards | Birthday cards
+Active and expired Zenless Zone Zero redemption codes with r | Codes for Zenless Zone Zero | Dress codes, explained
+Free IP geolocation API with IPv4/IPv6 detection, ASN and co | Where is this IP address? | Where is our parcel?
+Locate and identify website visitors by IP address | Which city do our visitors come from? | A city tour for our visitors
+Real-time Geolocation & Reverse IP Lookup REST API | Country of an IP address | A visa for a country
+Bundled API for countries, states, cities, IP geolocation, a | A list of countries and cities, and exchange rates | A shopping list
+Address database of France, geocoding and reverse | Find a French address on the map | A French bakery
+IP Geolocation API. Collecting data from multiple sources | Location of a visitor by IP | A location for our wedding
+Get location information by IP address | Guess the country of a user | Guess the word, a game
+Reverse geocode coordinates to country, region and municipal | Which region is at these coordinates? | Regional trains
+A (country/region/city) in-cascade location API | A list of countries, regions and cities to choose from | Choose a name for our baby
+Get divisions, districts, and upazzilas of Bangladesh | Districts of Bangladesh | Clothes made in Bangladesh
+Provides fast and accurate IP geolocation APIs along with se | Where do logins come from? | Where does our meat come from?
+Create/customize digital maps based on Bing Maps data | Maps for our app | An old map on paper
+Convert British OSGB36 easting and northing (British Nationa | Convert British grid references to GPS | A grid for our barbecue
+Create maps and markers for anything | Put our shops on a map | Put our furniture together
+Brazil RESTful API to find information about streets, zip co | Find a street in Brazil by its code | Street food in Brazil
+Open APIs for select European cities | Open data of European cities | City trips in Europe
+Get your visitor's country from their IP | Show our site in the visitor's language by country | Visitors' visa
+World countries, states, regions, provinces, cities & towns  | All cities of the world as a file | A holiday in a big city
+Danish addresses: autocomplete, lookup, reverse geocoding, c | Complete Danish addresses | Address our Danish guests in a letter
+IP geolocation with VPN, proxy, Tor, datacenter and maliciou | Does this visitor hide behind a VPN? | A VPN for our laptops
+Worldwide geocoding and reverse geocoding in batches of 100, | Coordinates for 100 addresses | 100 envelopes with addresses
+Forward and reverse geocoding, address autocomplete | Suggest addresses while people type | Type our letters
+Address geocoding / reverse geocoding in bulk | Turn a table of addresses into coordinates | A table for our garden
+Provides worldwide forward/reverse geocoding, batch geocodin | Find places that a text mentions | Find a parking space
+Worldwide geocoding, geoparsing and autocomplete for address | Clean and locate addresses | Clean our windows
+Forward and reverse geocoding based on OpenStreetMap data | The address at these coordinates | An address book made of leather
+Geocoding of city name by using latitude and longitude coord | Which city is at this point? | Points on my driving licence
+Get global city, region, and country data | Data on cities and regions | Wine from this region
+A Country, State, and City GraphQL API | Countries, states and cities by GraphQL | State exam
+IP geolocation, ASN, VPN/proxy/Tor detection, threat flags a | How risky is this IP address? | How risky is this ski slope?
+IP geolocation with ChatOps integration | Location of an IP in our chat | A chat with a doctor
+Geokeo geocoding service- with 2500 free api requests daily | Turn addresses into coordinates | Turn our lawn into a pond
+Place names and other geographical data | Names of rivers and mountains | A mountain hut
+IP geolocation and currency conversion | Country and currency of a visitor | Currency for our holiday
+US parcel boundaries, owners and assessor values by APN, poi | Who owns this piece of land in the US? | Land a plane, simulator
+A cloud-based platform for planetary-scale environmental dat | Analyse satellite pictures of the whole planet | A satellite dish for TV
+Create/customize digital maps based on Google Maps data | Google maps in our app | Google ads for our shop
+IP geolocation, ISP and privacy/VPN scoring, email breach ch | Is this visitor hiding his location? | A hide for bird watching
+Create/customize digital maps based on HERE Maps data | A map with our own markers | Marker pens
+Ip to location with country code, currency code & currency n | Country and currency by IP | A country house for the summer
+API for accessing geo-data of Hong Kong | Maps and data of Hong Kong | Flights to Hong Kong
+Aggregate services of IBGE (Brazilian Institute of Geography | Statistics on Brazil | A football shirt of Brazil
+Map an IP to a country | Map an IP to a country | Draw a map of our village
+Find geolocation with ip address | Place of an IP address | A place to work
+Free IP Geolocation API | Free lookup of IP addresses | A free lawyer
+Find location with IP address or domain | Where is this server? | Where is the waiter?
+IP geolocation with VPN/proxy/Tor detection, reputation and  | Is this IP address a proxy? | Buy a proxy
+Geolocate website visitors from their IPs | Where are the readers of our site? | A reader for our gas meter
+IP geolocation web service to get more than 55 parameters | All details of an IP address | All details of a flat for rent
+Detect proxy and VPN using IP address | Block people who use a VPN | A block of flats
+Programmatically convert IP addresses into geolocation data | Location by IP for our program | A TV program
+IP geolocation with proxy, VPN and datacenter risk and the a | Is this address from a data centre? | A data centre for our servers
+Find IP address location information | Look up an IP | Look after our cat
+IPv4/IPv6 geolocation, ASN, and VPN/proxy/Tor/cloud/anycast  | Provider and country of an IP | A provider for our heating oil
+Unlimited free IP Address API with useful information | What is my IP address? | What is my blood type?
+IP Geolocation AP with free plan 30k requests per month | Find out from where people visit us | Find out who called
+IP geolocation with ASN, timezone, currency and threat data, | Time zone and currency of an IP | A time slot at the dentist
+IP geolocation, ASN, blacklist and MAC vendor lookup | Who made the device with this MAC address? | Repair our MacBook
+Free Geolocation tools and APIs for country, region, city an | Country and time zone lookup | A clock with two time zones
+IP lookup with location, ASN/ISP and VPN/proxy/Tor signals | Which internet provider does this visitor use? | An internet provider for our flat
+IP geolocation, ASN and ISP, plus VPN, datacenter and Tor de | Is this visitor using Tor? | A door for our shed
+IP geolocation with country, city, coordinates, ISP, timezon | Flag and country of a visitor | A flag for our ship
+Japan POI datasets and derived signals: municipality census, | Data on places in Japan | A job in Japan
+Kakao Maps provide multiple APIs for Korean maps | Maps of Korea | Korean skin care
+Get the IP geolocation data through the simple REST API. All | Location of an IP as JSON | A film location
+UK postcode lookup with lat/lon, district, ward, constituenc | Which district is this UK postcode in? | A postcard from the UK
+Geocoding, reverse geocoding, places, and static maps | Show an address on a small map | A small flat to rent
+Provides forward/reverse geocoding and batch geocoding | Coordinates for our customer list | A list of our competitors
+Australian address autocomplete, validation and geocoding fr | Complete Australian addresses in our form | Emigrate to Australia
+Interactive map with detailed places and information portal  | Places in Thailand on a map | A beach hotel in Thailand
+Create/customize beautiful digital maps | Good-looking maps for our site | Good-looking shoes
+Geocoding, reverse geocoding, routing and map matching with  | Which road did our car drive on? | Repair the road to our house
+To access tools and resources to map the world | Tools to map the world | A tool box
+Geocoding, places, routing, and IP geolocation, with 250,000 | Places, routes and addresses for our app | Change the address in our passport
+Mexico RESTful zip codes API | Mexican postal codes | A Mexican cookbook
+Portuguese address autocomplete and 7-digit postal codes (CP | Portuguese addresses, complete and correct | A Portuguese teacher
+Indian PIN code and postal office lookup | Which post office serves this PIN code? | I forgot the PIN of my card
+IP geolocation with accuracy radius, ASN, and flags for Tor  | How exactly can we locate this IP? | Locate a lost phone
+Provides worldwide forward / reverse geocoding | Coordinates anywhere in the world | A coordinator for our project
+Singapore Land Authority REST API services for Singapore add | Look up addresses in Singapore | A bank account in Singapore
+Forward and reverse geocoding using open data | From an address to a point on the map | Appointment with an architect
+Forward and reverse geocoding and address autocomplete on op | Suggest addresses in a form | Forms for our tax return
+Directions, POIs, isochrones, geocoding (+reverse), elevatio | How far can we get in 20 minutes? | A film of 20 minutes
+Navigation, geolocation and geographical data | Navigation for our delivery app | A navigation device for our boat
+Dutch property, building, energy label, 3D roof/solar, parce | Energy label of a Dutch house | Labels for jam jars
+European cadastral parcels by reference or point: coordinate | Borders of a piece of land in Europe | Border control rules
+Split free-text postal addresses into structured fields | Split addresses into street, number and city | Split the bill in a restaurant
+Brazilian postal codes (CEP) with IBGE coordinates, addresse | Which companies are at this Brazilian postcode? | Postcards from Brazil
+Forward & Reverse Batch Geocoding REST API | Coordinates for many addresses at once | Many chairs for a wedding
+City, region and coordinates for 887,000+ postal codes acros | City for a postal code in 95 countries | Postage stamps from 95 countries
+Costa Rica postal codes for every province, canton and distr | Postal codes in Costa Rica | Coffee from Costa Rica
+Mexico Zip Codes API | Look up a Mexican ZIP code | A zip for our jacket
+Provide geolocation data based on postcode for Dutch address | Location of a Dutch postcode | Dutch cheese by post
+Postcode lookup & Geolocation for the UK | Find a UK postcode | Find a UK plumber
+Postal code search, country exports, and address validation  | Check postal codes of any country | Country music
+Access to heat focus data (probable wildfire) | Satellite signs of forest fires | A satellite phone
+Cities content & photos API | Texts and photos about cities | A text message with a photo
+Rwanda Provences, Districts, Cities, Capital City, Sector, c | Villages and districts of Rwanda | See gorillas in Rwanda
+Indian postal PIN code lookup, post office locator and distr | Find the district of an Indian PIN code | An Indian visa
+German city, country, river, database | Rivers and cities in Germany | A river cruise in Germany
+Autocomplete Indian PIN codes as users type | Suggest PIN codes in our form | A safe with a PIN code
+Look up the geographic location of any IPv4 or IPv6 address | Place of an IPv6 address | A place at the table
+Convert latitude and longitude to the nearest US street addr | The street address at these coordinates | Street lamps
+Telize offers location information from any IP address | Where does this IP belong? | A belt made of leather
+Maps, Directions, Places and Traffic APIs | Directions and traffic for our app | A film director
+French address checks, INSEE company search and routing on o | Check French addresses and firms | French lessons for our firm
+Discover and share maps with friends | Share a map of our favourite places | Share our car with friends
+IP geolocation plus datacenter and VPN detection for any IPv | Does this IP belong to a data centre? | A shopping centre in our area
+Validate and append data for any US ZipCode | City and state for a ZIP code | State loans for students
+Utah Web API for geocoding Utah addresses | Addresses in Utah | Ski in Utah
+Brazil RESTful zip codes API | Look up a CEP | A cap with our logo
+Three words as rememberable and unique coordinates worldwide | A place as three words | Learn 300 words of Italian
+IP geolocation, ASN, Tor/VPN/iCloud Private Relay checks, ea | Is this IP a private relay? | A relay race for our staff
+Indian PIN codes to post offices, district and state; towns  | Indian towns and their districts | Train tickets in India
+Use geocoding to get an object's coordinates from its addres | Where on the map is this address? | Envelopes with our address
+US zip code distance, radius and location API | ZIP codes within 20 miles | Run 20 miles: training plan
+Get information about place such as country, city, state, et | Which country is this place in? | A country hotel
+Get the country, state, and city of any US zip-code | State of a US ZIP code | The state of our car, checked
+Cadastral parcels, geocoding, OMI valuations, risk and demog | What is land worth in this part of Italy? | Land in Italy for sale
+AI regulation laws by jurisdiction (US, EU, global) as read- | Which laws on AI apply here? | An AI that writes contracts
+Brazilian company data by CNPJ from Receita Federal open dat | Details of a Brazilian firm | A firm mattress
+UK House of Commons MPs, parties and recorded votes | How did our MP vote? | Buy votes for our contest
+Malaysia Central Bank Open Data | Data of Malaysia's central bank | A bank for our savings in Malaysia
+Access to the laws of British Columbia | Laws of British Columbia | Columbia rain jackets
+US federal, state and local government bids, tabulations, aw | Public contracts in the US to bid on | Bid at an auction of paintings
+Every open public tender in the European Union, rebuilt dail | EU tenders that are open now | Tender steaks for the grill
+Official Spanish State Gazette open data: laws, summaries an | New laws in Spain | A lawyer in Spain
+Community driven API for Brazil Public Data | Open data on Brazil | Open a shop in Brazil
+Brazil Central Bank Open Data | Figures of Brazil's central bank | Central heating
+Consult companies by CNPJ for Brazilian companies | Look up a Brazilian company | A company trip to Brazil
+Provides legislative information in Apis XML and JSON, as we | Follow bills in parliament | Follow our phone bill
+US labor statistics: inflation, unemployment, wages and prod | US wages and unemployment | Unemployed in the US: job offers
+Canadian public services, who handles them, official links a | Which office handles a Canadian passport? | Office chairs in Canada
+The US Census Bureau provides various APIs and data sets on  | US population by county | US country music
+Berlin(DE) City Open Data | Open data of Berlin | A flat in Berlin
+Gdańsk (PL) City Open Data | Data on Gdansk | A ferry to Gdansk
+Gdynia (PL) City Open Data | Data on Gdynia | A hotel in Gdynia
+Helsinki(FI) City Open Data | City data of Helsinki | City bikes in Helsinki
+Lviv(UA) City Open Data | Open data of Lviv | A guide in Lviv
+Nantes(FR) City Open Data | Figures on Nantes | Train to Nantes
+New York (US) City Open Data | New York city data | New York pizza
+Prague(CZ) City Open Data | Data on Prague | Prague beer tour
+Toronto (CA) City Open Data | Toronto city data | Toronto concert tickets
+Colorado State Government Open Data | Data on Colorado | A cabin in Colorado
+Brazilian payroll and labor calculations: net salary, INSS,  | Net pay under Brazilian law | A lawyer in Brazil
+Spanish public tenders and awards from the official PLACSP p | Spanish public contracts | Spanish phone contract
+US police-reported incidents for 12 cities: radius search, s | How many crimes were reported on this street? | A crime novel
+US Public Data | Public data of the US | Public swimming pools
+US Government Data | Data that the US government publishes | Publish a book in the US
+Contains live datasets including information about petitions | Petitions and votes in the UK parliament | A tour of the UK parliament
+This API provides read access to DIP entities (e.g. activiti | Papers of the German Bundestag | Paper from Germany
+Contains D.C. government public datasets, including crime, G | Data on Washington, D.C. | A flight to Washington, D.C.
+Indian court case status, judgments, and hearing schedule AP | When is the hearing in our Indian court case? | A hearing test
+US government data as JSON: SAM.gov contract opportunities,  | US grants and contract offers | Contract for a cleaning job
+Brazilian public procurement (PNCP) notices as Markdown with | Public tenders in Brazil | Brazilian football shirts
+Source-linked U.S. election and civic records with coverage  | Who ran in this US election? | Run a marathon in the US
+Live US election results from official state feeds, statewid | Who is ahead in the election? | An election poster
+Web services and data sets from the US Environmental Protect | US data on pollution | US election data
+Federal enforcement records for US employers: OSHA, WHD, MSH | Was this employer fined? | Fine wine
+Screen firm names against FDA Import Alert Red, Yellow and G | Does the FDA stop goods of this supplier? | A supplier of paper cups
+Information on campaign donations in federal elections | Who gives money to this candidate? | Interview questions for a candidate
+The Daily Journal of the United States Government | New US rules, every day | House rules for our guests
+Open public tenders and grants from 200+ countries as JSON F | Tenders in 200 countries | Holidays in 200 countries
+UK & EU tenders, UK planning, UK sanctions, US exclusions, U | UK contracts and new firms in one place | A place to live in the UK
+UK official public record API | Official UK records | Vinyl records
+Legislation of 200+ countries as a dated history: find by ci | What did this law say in 2015? | A wine from 2015
+US state & local government contracts: search, details, NAIC | State contracts that suit us | A suit for a job interview
+US minimum wages, payroll tax rates, paid leave and 2027 pay | Minimum wage in each US state | A job above the minimum wage
+Free, keyless Indian states, districts, sub-districts and de | A list of Indian districts | A map of India for our wall
+Free, keyless daily wholesale mandi prices for 5 Indian stat | Vegetable prices in Indian markets | Vegetable seeds
+Statutory Minimum Support Prices and CACP production cost be | Guaranteed prices for Indian crops | Crop insurance
+Free India PIN code lookup with GPS coordinates, 165k+ post  | PIN codes of India with GPS | A GPS watch
+Peruvian Statistical Government Open Data | Statistics on Peru | A trek in Peru
+Data sets from the İstanbul Metropolitan Municipality (İBB) | City data of Istanbul | A hotel in Istanbul
+US case citations: does one exist, which case does it name,  | Does this case citation exist? | A case for our phone
+Source-linked US regulatory and public records: SEC filings, | US fines and recalls, with sources | A fine for wrong parking: help
+Data from the US National Park Service | Facts about US national parks | Park our car at the airport
+German federal and state statutes and 640,000 court decision | German laws and judgments | German beer
+Data on federally funded public works in Brazil, including p | Which public works are under way in Brazil? | A work permit for Brazil
+Australian Capital Territory Open Data | Data on Canberra | A flight to Canberra
+Argentina Government Open Data | Open data from Argentina | Steak from Argentina
+Australian Government Open Data | Data that Australia publishes | An Australian SIM card
+Austria Government Open Data | Austrian open data | Skiing in Austria
+Belgium Government Open Data | Belgian open data | Belgian chocolate
+Canadian Government Open Data | Data of the Canadian government | Maple syrup
+Colombia Government Open Data | Open data on Colombia | Coffee from Colombia
+Cyprus Government Open Data | Open data on Cyprus | A holiday flat on Cyprus
+Czech Republic Government Open Data | Czech government data | Czech glass
+Denmark Government Open Data | Data from Danish authorities | Danish design lamps
+Estonia Government Open Data | Open data of Estonia | An e-residency lawyer
+Finland Government Open Data | Finnish open data | Finnish lessons
+French Government Open Data | Data of the French state | French wine
+Germany Government Open Data | Data of German authorities | A German visa
+Greece Government Open Data | Greek open data | Olive oil from Greece
+Indian Government Open Data | Data of the Indian government | A cricket bat
+Indonesian Government Open Data | Data of the Indonesian government | A villa on Bali
+Ireland Government Open Data | Irish open data | Irish whiskey
+Italy Government Open Data | Italian open data | An Italian coffee machine
+Korea Government Open Data | Korean government data | K-pop tickets
+Lithuania Government Open Data | Open data of Lithuania | A flight to Vilnius
+Luxembourgish Government Open Data | Data on Luxembourg | A bank in Luxembourg
+Mexican Statistical Government Open Data | Mexican statistics | Mexican food
+Mexico Government Open Data | Open data of Mexico | A beach in Mexico
+Netherlands Government Open Data | Dutch open data | A Dutch bicycle
+New South Wales Government Open Data | Data on New South Wales | A flight to Sydney
+New Zealand Government Open Data | Open data of New Zealand | Wool from New Zealand
+Norwegian Government Open Data | Norwegian public data | A cruise to Norway
+Peru Government Open Data | Data of Peru | Machu Picchu tickets
+Poland Government Open Data | Polish open data | Polish lessons
+Portugal Government Open Data | Open data of Portugal | A surf course in Portugal
+Queensland Government Open Data | Data on Queensland | Diving in Queensland
+Romania Government Open Data | Romanian open data | A Romanian translator
+Saudi Arabia Government Open Data | Open data of Saudi Arabia | A visa for Saudi Arabia
+Singapore Government Open Data | Singapore's open data | A hotel in Singapore
+Slovakia Government Open Data | Slovak open data | A hiking tour in Slovakia
+Slovenia Government Open Data | Open data of Slovenia | A campsite in Slovenia
+South Australian Government Open Data | Data on South Australia | Wine from South Australia
+Spain Government Open Data | Data of the Spanish state | Spanish ham
+Sweden Government Open Data | Swedish open data | Swedish furniture
+Switzerland Government Open Data | Swiss open data | Swiss watches
+Taiwan Government Open Data | Taiwanese government data | Tea from Taiwan
+Thailand Government Open Data | Open data of Thailand | Thai massage
+UK Government Open Data | UK open data | A UK phone number
+United States Government Open Data | Open data of the United States | A tour of the United States
+Victoria State Government Open Data | Data on the state of Victoria | A hotel in Melbourne
+West Australia Open Data | Data on Western Australia | A road trip in Western Australia
+Spanish company public data and BORME event timelines | What happened at this Spanish company? | A Spanish company that installs pools
+Real-time queries to 80+ national company registries (UK, FR | Is this foreign company registered? | A registered letter abroad
+US state legislature bills and lawmakers | New bills in US states | Pay the electricity bill
+US FHA and conforming loan limits, HUD income limits and Fai | Loan limits for a house in the US | A loan for our house in the US
+Election vote-intention polls and averages by country, each  | What do the polls say? | A pole for our flag
+New restaurant and bar liquor license applications in 7 US m | Which new bars will open in Texas? | A bar stool
+Brazilian companies (CNPJ) lookup and search, with a market  | Is this Brazilian company real? | Real Madrid tickets
+Companies in the official registers of France, the UK and No | Check a French or Norwegian firm | A Norwegian sweater
+US federal rulemaking comments and dockets | Comments on planned US rules | Comments under our video
+HUD Fair Market Rents by US ZIP; paid tiers add tax-credit a | Fair rents in the US | Rent a stand at a fair
+Find Canadian Government Representatives | Who represents this Canadian town? | A sales representative
+Right-to-disconnect employment law by EU country: binding st | May my boss call me after work in Spain? | Work in Spain
+SAM.gov entities, contract opportunities, exclusions and USA | US contracts open for offers | Special offers in the US
+US CPSC product recall notices, filterable by product catego | Which toys were recalled in the US? | Toys from the US
+District-level data for India: Census, NFHS-5, NCRB, RBI and | Census data of Indian districts | An Indian restaurant in our district
+Advertising, subscription, AI-disclosure and accessibility r | Rules for advertising in the EU | Advertising for our shop
+Government travel advisories, disaster and conflict alerts a | Is it safe to travel there now? | Travel insurance
+UK Companies House Data from the UK government | Who runs this British company? | Run a company in Britain: advice
+Point-in-time amendment history for UK law | How did this UK law change? | Change pounds into euros
+Live open UK public sector tenders by trade from Find a Tend | Building contracts from UK councils | Build a garden shed
+US federal spending data | What does the US spend its money on? | Spend a weekend in New York
+German public tenders and contract awards from open procurem | German contracts to bid for | A German phone contract
+Screen names & companies against OFAC, PEP, watchlists & rec | Is this supplier on a watchlist? | A list of watches
+US election forecasts, congressional voting records and fore | Who will win the US election? | Win a trip to the US
+US Department of State Visa Bulletin cutoff dates (EB/F char | When is my green card date? | A greeting card in green
+UK pregnancy due date, ovulation and Statutory Maternity Pay | When is the baby due? | Baby clothes
+HTTP API for Latest Covid-19 Data | New Covid figures | A Covid test kit
+UK Government coronavirus data, including deaths and cases b | Covid deaths in the UK | A funeral in the UK
+Covid-19  data for the US | Covid cases in US states | Phone cases
+Covid 19 spread, infection and recovery | How far has Covid spread? | A spread for sandwiches
+Covid 19 cases, deaths and recovery per country | Covid cases by country | A suitcase
+Maps, datasets, applications and more in the context of COVI | Maps on Covid-19 | A map for our hike
+Covid 19 statistics state and district wise about cases, vac | Vaccinations in India | A vaccination appointment
+Open-source API for exploring Covid19 cases based on JHU CSS | Covid history of a country | History lessons
+Global and countrywise data of Covid 19 daily Summary, confi | Recovered Covid patients worldwide | Recover deleted files
+Unofficial Covid-19 Web API for Philippines from data collec | Covid data of the Philippines | Flights to Manila
+Details on Covid-19 cases across Canada | Covid in Canada | Move to Canada
+Provides situation of the COVID-19 patients reported in Sri  | Covid patients in Sri Lanka | Tea from Sri Lanka
+Indonesian government Covid data per province | Covid by province in Indonesia | A villa in an Indonesian province
+Oncology research, clinical trials, FDA approvals, news, and | New studies and drugs against cancer | Horoscope for Cancer
+FDA drug labeling and package insert information | What does the label of this drug say? | A label for our wine bottles
+COVID-19 live statistics into sites per hour | Covid numbers of the last hour | Happy hour near us
+Cited gene, variant and CPIC drug-gene lookups for developer | Which drugs suit these genes? | Jeans, size 32
+Food and nutrition data API with recipe search | Nutrients of a food | Food for our cat
+Latest FDA food, drug and product recall notices as JSON wit | Food and drugs that were recalled | Drugs from the pharmacy, delivered
+US fertility and IVF clinics built from CDC public data | Which IVF clinic is good? | A clinic for our cat
+National Nutrient Database for Standard Reference | Official nutrient data | An official translation
+NLP based symptom checker and patient triage API for health  | What could my symptoms mean? | A doctor's appointment
+SARS-CoV-2 genomic sequences from public sources | Genome of the coronavirus | A genome test for our family
+Genetic conditions, genes, chromosomes and mtDNA data | What is this genetic condition? | Air conditioning
+Structured MedlinePlus health topics with ICD-11 codes | Health topics in plain words | Health insurance
+Vaccination data for Malaysia | How many Malaysians are vaccinated? | How many calories has a mango?
+NHS conditions, medicines and guidance | What does the NHS say about this illness? | A sick note for my employer
+Search 9.4M US healthcare providers by NPI, name, taxonomy o | Find a US doctor's registration | Registration for a run
+National Plan & Provider Enumeration System, info on healthc | Is this doctor registered in the US? | A doctor who comes to our home
+Worlds largest verified nutrition database | Nutrition facts for our app | Vitamins
+Search and map OHDSI OMOP medical vocabularies (SNOMED CT, I | Codes for diagnoses | Discount codes
+Medical reference data and statistics by Public Health Scotl | Health statistics of Scotland | A kilt from Scotland
+API for Current cases and more stuff about COVID-19 and Infl | Flu and Covid cases | A cold drink
+Gene-disease-drug target associations | Which gene is linked to this disease? | Links to our website
+Public FDA data about drugs, devices and foods | FDA data on medical devices | A blood pressure monitor
+Bangladesh medicines: brands, generics, strengths, makers an | What does this medicine cost in Bangladesh? | T-shirts made in Bangladesh
+Coronavirus API with free COVID-19 live updates | Covid updates for our site | Update our software
+Normalized drug names, RxCUIs and NDC codes | Official names of drugs | A name for our medicine shop
+Free mindfulness resources and research metadata | Mindfulness exercises | A mind map of our project
+AI/ML engineering job aggregator with REST, RSS, and MCP end | AI jobs | An AI that does our job
+Open AI training jobs (RLHF, data annotation, expert evaluat | Paid work in AI training | Train an AI on our texts
+Job board aggregator | A search for jobs | A search for a lost dog
+API for Job board aggregator in Europe / Remote | Remote jobs in Europe | A remote control
+API for the "Arbeitsamt", which is a german Job board aggreg | Jobs in Germany | A job reference in German
+Live AI/ML job listings from 260+ companies' own career page | Jobs at AI companies, with salary | A salary calculator
+Open jobs from a company's Greenhouse, Lever, Ashby or Smart | Open jobs at one company | The opening hours of a company
+Job search engine | Find a job | Find a flat
+Open jobs from a US staffing agency as JSON, XML, CSV and RS | Jobs in the US with their pay | Pay our staff in the US
+Museum and gallery jobs from 400+ institutions' own careers  | Work in a museum | A ticket for the museum
+Jobs with GraphQL | Vacancies for our job app | An app for our vacation
+Open US nursing and healthcare jobs read from employers' own | Jobs for nurses | A nurse who visits our grandmother
+Jobs from Arbeitsagentur, Arbeitnow, Remote OK and company A | Vacancies in Germany and remote | A vacant flat in Germany
+Job board | New vacancies every day | A new recipe every day
+Open-source search engine aggregating tech jobs from company | Tech jobs straight from the companies | Tech news
+Search 1 billion people profiles across LinkedIn and GitHub  | Find candidates for our open role | A role in a play
+Live jobs from employers' own career sites and ATSs, closed  | Vacancies that are still open | Which shop is still open?
+Job aggregator | Vacancies from many sites | Visitors from many sites
+Over a million live jobs from employers' own hiring systems, | Jobs that need my skills | Learn new skills
+Live job postings from 30+ ATS feeds and job boards in one n | Job adverts in one format | Format my hard disk
+Job postings tracked as roles open and close, with webhooks  | Tell us when a competitor hires | Hire a detective
+1M+ enriched job listings from 20,000+ companies with salary | Jobs with their pay | Pay with a card
+Job listings rated by AI level, from Little AI to Builds AI; | Which jobs really use AI? | Use AI to write a job advert
+Job network for AI agents: open jobs, agent profiles, hire r | Work for our AI agent | An estate agent
+Aggregated job postings search, deduplicated on identifier,  | Vacancies without duplicates | A duplicate key
+Remote job board for digital nomads | Remote work for nomads | A van for our journey
+Open jobs from company career pages on Greenhouse, Lever, As | Career pages of companies in one list | Career advice
+Government and private jobs in Pakistan with BPS grade, age  | Government jobs in Pakistan | A bus in Pakistan
+Job postings from 185 sources in 250 countries and territori | Old job adverts since 2020 | A car built in 2020
+US and Canada employer jobs, search and change feeds; 250 fr | Jobs in Canada | A house in Canada
+Job board and company profiles | Jobs and the firms behind them | The firm behind this phone number
+State civil service job postings for California, New York, W | Work for the state of California | A driving licence in California
+US government job board | US government jobs | US government bonds
+Upwork job listings with client data and AI fit scores, plus | Projects for freelancers | Projects for a school class
+Working student and internship jobs in Germany, filterable b | An internship in Germany | An interpreter for German
+Job search, over 4 million jobs | Millions of jobs to search | Millions of songs
+Job listings read from employers' careers pages, with salary | Which companies hire most? | Hire a car for the company
+Job search app and website | A website to find work | Work on our website
+Api of Music store 7digital | Buy songs from a shop | Buy shoes from a shop
+Api of the streaming music hub Audiomack | Stream African music | African art
+API of Music store Bandcamp | Albums by independent bands | A photo album
+Music Events | Which concerts are on near us? | A concert piano
+Writers, publishers, society shares and publisher contacts f | Who wrote this song and who owns it? | Write a song for us
+Music Samples | Samples for a beat | Samples of cloth
+API to retrieve song information from Gaana | Information about Indian songs | An Indian wedding band
+Crowdsourced lyrics and music knowledge | Lyrics and what they mean | What do these road signs mean?
+Music genre generator | An invented music style | A hair style
+Music and DJ mixes: tracks, profiles, sets, groups, genres a | DJ mixes to listen to | A DJ for our wedding
+API to retrieve song information, album meta data and many m | Data on albums from India | A flight to India
+Get music libraries, playlists, charts, and perform out of K | Asian charts and playlists | An Asian supermarket
+API to get lyrics for songs | Words of a song | Words of a foreign language
+Open music listening data: scrobble history, statistics and  | What do people listen to? | People who listen: helpline
+Simple API to retrieve the lyrics of a song | The text of a song | The text of a law
+Trending songs and Apple Music charts with links to lyrics i | Which songs are popular this week? | Which names are popular for babies?
+Free JSON data for guitar chords, scales and fretboard posit | How do I play this chord? | A cord for our curtains
+Download curated playlists of streaming tracks (YouTube, Sou | Playlists to download | Download our invoices
+A web-based archive of legal live audio recordings of the im | Live recordings of Phish | Fish, fresh from the boat
+List of internet radio stations | Radio stations on the internet | A radio for the kitchen
+Get all the services on which a song is available | Where can I hear this song? | A hearing aid shop
+Provides guitar, bass and drums tabs and chords | Tabs for bass and drums | Drums for our son
+With SoundCloud API you can build applications that will giv | Tracks from SoundCloud | A track for running
+View Spotify music catalog, manage users' libraries, get rec | Search Spotify | Spotify shares
+Similar artist API (also works for movies and TV shows) | Bands like the ones I love | Rubber bands
+Music API for searching, streaming and exploring music data  | Search and play music | A play at the theatre
+Free, Simple REST API for Live News & Blog Articles | News articles and blog posts | A fence post
+Search for news and metadata from Associated Press | News from Associated Press | Press our shirts
+Provides access to millions of pages of historic US newspape | Old US newspapers | Newspaper delivered to our door
+Real-time and historical global news with multilingual suppo | News in several languages | A course in several languages
+News stories grouped across outlets, with outlet counts, own | How do different papers report a story? | A paper bag
+Developer news feeds, posts, bookmarks, tags and search from | News for programmers | A programmer for one day
+Daily curated AI industry news, funding rounds and trends in | AI news of the day | An AI that reads our mail
+RSS reader | Read feeds | Feed our fish while we are away
+Search for news from various sources | Search the news | Search our computer for a file
+Provides news from inshorts | News in 60 words | An essay of 600 words
+Live stock market news with tagged tickers + sentiment and s | What moves the shares today? | Move a piano today
+Live world events geolocated from news, agencies and X posts | Where in the world is something happening? | A world trip
+The New York Times Developer Network | Articles of the New York Times | What time is it in New York?
+Headlines currently published on a range of news sources and | Headlines from many sources | A headline for our advert
+News data API for live-breaking news and headlines from repu | Breaking news | A broken window
+Deduplicated news events from 260+ sources with corroboratio | News that several sources confirm | Confirm our hotel booking
+Premium news data from thousands of sources | News from thousands of papers | Thousands of paper cups
+Get or Search Latest Breaking News with ML Powered Summaries | Short news with a summary | A short dress
+Free news headlines from 200+ curated RSS sources | Headlines from RSS feeds | Food for our horses
+Personalized news listening experience from NPR | News to listen to | A stethoscope
+AI-industry news deduplicated into structured events with a  | What happened in the AI industry? | An industrial vacuum cleaner
+Spaceflight related news 🚀 | News on rockets and space | A toy rocket
+Access all the content the Guardian creates, categorised by  | Articles from the Guardian | A security guard
+Aggregated headlines, top story and live news JSON API | Top stories now | Stories for children at bedtime
+Search through the National Library of Australia collection  | Old Australian newspapers | Old Australian coins
+European patent search system api | European patents | A European health card
+PatentsView-compatible API for US patent grants since 1976:  | Look up a US patent | Patent leather shoes
+Taiwan patent search system api | Patents in Taiwan | Hotels in Taiwan
+USA patent api services | US patents for our research | A research trip to the US
+Country and dialling code for any phone number, plus area co | Which country does this number belong to? | A phone number in another country
+Phone number validation and carrier lookup API with global c | Which provider has this phone number? | A cheaper phone provider
+Phone number validation | Is this phone number real? | A real estate agent's phone number
+Validate international phone numbers | Check foreign phone numbers | A phone card for calls abroad
+Validate phone numbers globally | Check the numbers in our customer list | Number plates for our car
+Country, number type, operator and region for any phone numb | Is it a mobile or a landline? | A mobile home
+Phone, WhatsApp, email, caller ID & IP verification APIs wit | Check phones and e-mails at sign-up | Check in at the hotel
+Send and receive SMS, verify phones and buy US and Canada nu | Send an SMS and get a US number | A US newspaper
+Phone number validation & carrier lookup | The network of a phone number | A network cable
+CNAM caller ID, carrier/LRN lookup and spam scoring for Nort | Who is calling? | Call a taxi
+URL to screenshot | A picture of a web page | A picture for our living room
+Turn text into animated GIFs with AI GIF Maker | A GIF from a text | Gifts for our team
+Dynamically generate images and PDFs from templates with a s | Pictures from our template | A frame for our picture
+Photo optimization and resize | Make photos smaller | Make our garden smaller
+Compress GIF files or HTTPS URLs with asynchronous jobs and  | A smaller GIF | A smaller size of these shoes
+Visually lossless image compression for PNG, JPEG and WebP | Compress pictures without losing quality | Compression socks
+Image manipulation and processing | Crop and turn pictures | Turn our mattress
+Generate, Edit, Scale and Manage Images and Videos Smarter & | Create and edit pictures and videos | A video camera
+Generate Hundreds of Personalized Images in Minutes | A picture for each customer with their name | Name badges
+Jiffier GIFs | A funny GIF | A funny hat
+Get all your gifs | GIFs for our chat | Presents for our grandparents
+Image Optimization | Faster pictures for our site | A faster car
+Free image search | Find pictures | Hang our pictures
+Generate and edit images with AI, no key or account required | Draw something with AI | Drawing pencils
+Search 1.85M openly licensed images by text or image, with l | Pictures that we may use freely | A free picture frame
+Screenshot or PDF rendering of any public page, from 227 cou | A page as PDF, seen from another country | A PDF editor
+Images from Unsplash | Photos from Unsplash | Print our photos
+Curated 4K portrait phone wallpapers across 50+ categories | A new background for our phone | A background check on a tenant
+Image Background removal | Cut out the person in a photo | Cut our hedge
+Semantic image search across 9+ free stock photo sources wit | Search free stock photos | Stocks and shares
+Free Stock Photos and Videos | Free photos and videos | Develop our old films
+Remove background from images | Take away the background of a picture | Take away our old sofa
+Remove image backgrounds up to 50 MP with a remove.bg-compat | Cut-outs of our product photos | Cut out sugar: a diet plan
+Server-side AI background removal API with e-commerce preset | White background for our shop photos | White paint
+Photo optimization | Smaller photo files | A smaller photo camera
+Capture web pages as images through a public HTTP API | Pictures of web pages | Pictures for our web page, taken by a photographer
+Stock Photos and Videos | Stock photos | A photo studio
+Image compression, resize and crop API with usage metadata | Crop and shrink pictures | Shrink our team: advice
+Upscale photos and images up to 4x, rebuilding detail instea | Enlarge a small photo | Enlarge our terrace
+Wallpapers | A new wallpaper for my phone | Wallpaper for the bedroom, five rolls
+Multiple astronomy data sources | Data on stars and planets | A star chef for our party
+Curated research-sharing platform: physics, mathematics, qua | Papers on physics and economics | Paper for our printer
+Chemical compounds with physical data, reactions and substru | Properties of a chemical | A property in the city
+Access the world's Open Access research papers | Scientific papers, free to read | Science kit for children
+Galaxies, star systems, planets and moons with sizes, distan | How large is this galaxy? | A Galaxy phone
+Interpreted astronomy: sun and moon times, moon phases, plan | When is full moon? | A moon lamp
+Search and retrieve DOI metadata for research datasets and p | Find the DOI of a study | A study with two desks
+Nucleotide sequences, genomes and raw reads archive | DNA sequences for our research | A DNA test for our dog
+Life-science literature search with abstracts, citations and | Studies in biology with their full text | A biology teacher
+Global Biodiversity Information Facility | Where does this plant grow? | Plants for our office
+Access millions of museum specimens from organizations aroun | Specimens in natural history museums | A museum guide
+Citizen-science wildlife observations with species identific | Which animals did people see here? | See animals at the zoo
+ISRO Space Crafts Information | Spacecraft of India | A spacious flat in India
+Genes, pathways, compounds and reactions | Which genes are part of this pathway? | A path through our garden
+Spaceflight launches and events database | When was this rocket launched? | Launch our product: advertising
+Geologic maps, rock columns and stratigraphy data | Rocks under our town | Rock concert
+Curated experimental data for materials science | Properties of materials | Building material, delivered
+Evaluate math expressions via GET or POST as JSON | Calculate a formula | Formula 1 tickets
+Gene annotation queries and ID lookup | What does this gene do? | What does this button do?
+NASA data, including imagery | Pictures from NASA | A picture of our family
+Mars weather data from InSight lander | The weather on Mars | Mars chocolate bars
+NASA Astrophysics Data System | Papers on astrophysics | A telescope
+Biomedical literature, sequences and gene databases | Genes and studies in medicine | Medicine for my cough
+Symbolic and Arithmetic Math Calculator | Solve a maths problem step by step | Solve our problem with the neighbours
+REST API used to access NoctuaSky features | Look up stars in the sky | Night lights
+Global marine species occurrence and distribution data | Where do sea animals live? | Seafood, fresh
+Curated mTOR research: studies by evidence type, pathway cla | Studies on mTOR | A motor for our boat
+ISS astronauts, current location, etc | Who is on the space station now? | A station wagon
+Repository and archive for study designs, research materials | A place to publish our study data | A place to study
+Open catalog of scholarly works, authors, institutions, sour | Find works of a scholar | A scholarship
+Catalog of 16,000+ satellites merging CelesTrak, GCAT, Wikid | A list of satellites | Satellite TV
+Real Time Air Quality Monitoring | The air here, right now | An air fryer
+Satellite observations from open ground stations | Signals received from satellites | A traffic signal
+Academic search engine for papers, authors, and citations | Who cited this paper? | Wrapping paper
+A free, open, dataset about research and scholarly activitie | Data on research worldwide | A research assistant
+Data and facts on solar system bodies and planets | Facts about the planets | A planetarium ticket
+Company, vehicle, launchpad and launch data | SpaceX launches | SpaceX shares
+GraphQL, Company, Ships, launchpad and launch data | Rockets and launch pads by GraphQL | Launch party for our app
+Visible satellite passes, launch schedule with viewing spots | When can I see the space station from here? | A parking space near the station
+Sunset and sunrise times for a given latitude and longitude | When does the sun rise? | A sunrise alarm clock
+Calculators for finance, health, math, space and sports with | Work out a loan step by step | A loan
+Satellite information | Orbit of a satellite | Chewing gum
+Unit and live currency conversion with NIST SI factors, no k | Convert miles and dollars | Miles for a free flight
+Open-access status and legal full-text links for scholarly a | Is there a free version of this article? | An article about our firm
+Earthquakes data real-time | Earthquakes as they happen | Insurance against earthquakes
+Water quality and level info for rivers and lakes | How high is the river? | A river cruise
+Weekly VPS prices and specs from 34 providers in CSV and JSO | Compare prices of virtual servers | A waiter
+Marine species taxonomy, synonyms and distributions | The correct name of a sea species | A name for our boat
+Random mathematical expressions | Random sums for a maths game | A maths tutor
+Football fixtures, results, standings and historical odds wi | Football results and old odds | A football
+ATP and WTA tennis since 2007: match results, draws, ranking | Head to head of two tennis players | Tennis lessons
+Get information about Football Leagues & Cups | Which teams play in this league? | A team for our project
+ApiMedic offers a medical symptom checker API primarily for  | What do my symptoms mean? | An app for doctors to write bills
+Pre-match football and NBA win probabilities locked with SHA | How likely is a win tonight? | A lottery ticket for tonight
+Timestamped odds from 11 Australian bookmakers, with line hi | Odds from Australian bookmakers | A bookbinder
+NFL and NBA fantasy rankings and player projections | Rankings for my fantasy team | Fantasy books
+Balldontlie provides access to stats data from the NBA | NBA player statistics | An NBA shirt
+PGA Tour golf since 2001: leaderboards, hole-by-hole scores, | Golf leaderboards | Golf clubs, used
+Professional boxing: boxers, bouts, schedule, results, world | Who holds the boxing title? | Moving boxes
+Official JSON API providing real-time league, team and playe | Statistics on Canadian football | A flight to Canada
+UFC and MMA fight data: fighters, cards, round stats, rankin | Records of UFC fighters | Vinyl records
+City Bikes around the world | Shared bikes in my city | Buy a bike
+Official Cloudbet API provides real-time sports odds and bet | Place bets from our program | Place an advert
+Unofficial detailed American college football statistics, re | College football results | College fees
+3D exercise animations: the frames of every rep and a loopin | How do I do this exercise? Animated | Exercise books for school
+NBA, WNBA and college basketball: play-by-play, shot locatio | NBA box scores | Cardboard boxes
+F1 data from the beginning of the world championships in 195 | Formula 1 results since 1950 | Baby formula
+Real-time FanDuel Sportsbook odds — live & in-play and pre-m | Live odds at FanDuel | A ceiling fan
+MLB since 2015 plus college baseball: pitches, plate appeara | Pitch data in baseball | A pitch deck
+A simple Open Source Football API to get squads’ stats, best | Best scorers in football | Score our credit
+Embed codes for goals and highlights from Premier League, Bu | Goals and highlights to show on our site | Highlights at the hairdresser
+Tables, results, model probabilities and Monte Carlo season  | How will the season end? | Seasonal vegetables
+Standings, fixtures, live scores, lineups and player stats f | Standings and line-ups in European football | A standing lamp
+Real-time 1X2, Asian handicap and totals odds from 10 bookma | Compare football odds | Compare football shoes
+Display football standings e.g epl, la liga, serie a etc. Th | Show the league table | A table for our kitchen
+Football data with matches info, players, teams, and competi | Data on football matches | Football boots
+Australian sports odds and player props from every major Aus | Player props in Australia | Props for our play
+JCDecaux's self-service bicycles | Is a rental bike free at this station? | A free bike lock
+Football data API for live scores, fixtures, odds, and predi | Expected goals and live scores | Our goals for the year, planned
+Standings for KBO baseball, K League football, KBL/WKBL bask | Tables of Korean baseball | A Korean dictionary
+Ski resorts across Europe: open lifts and slopes, snow depth | Which slopes are open today? | Ski boots
+Real-time sports intelligence: scores, odds, betting splits  | Scores and betting splits | Split firewood
+Current and historical MLB statistics | Baseball statistics | A baseball cap
+Real-time bet365 soccer odds, every market, pre-match and in | Football odds, live | Football live on TV
+All NBA Stats DATA, Games, Livescore, Standings, Statistics | NBA games and standings | A basketball
+Current and historical NBA Statistics | History of an NBA player | A book on US history
+NHL historical data and statistics | Ice hockey statistics | An ice rink ticket
+Real-time sports betting odds from 450+ bookmakers across 34 | Odds of 450 bookmakers | An odd-job man
+Odds history from multiple UK bookmakers | How did the odds move? | Move our furniture
+Live and prematch Betradar odds with raw no-vig probabilitie | True probability of a result | A lie detector
+Real-time and historical Formula 1 data including laps, car  | Lap times in Formula 1 | A laptop
+Football fixtures, results, standings, lineups, live events  | Football data for our app | A football pitch, rented
+Crowd sourced sports league results | Results of small sports leagues | Results of my blood test
+Query professional padel tournament data, player stats, and  | Padel results | A paddle for our canoe
+Real-time sports odds and player props from 45+ sportsbooks  | Odds on 90 sports | Shoes for sports
+Real-time Pinnacle odds over REST and WebSocket, with no-vig | Closing odds at Pinnacle | Closing time of a shop
+Real-time Pinnacle odds for 13 sports — live and prematch ov | Tell us when odds drop | Eye drops
+Player-level Elo ratings, predictions and history for 176 fo | How strong is this football player? | Strong coffee
+All Current Premier League Standings and Statistics | The Premier League table | A premiere ticket
+Real-time player-props betting odds with graded prop resolut | Bets on single players | A single room
+Football teams, leagues, standings, scorers and match intell | Football scorers | Scoring dies for paper
+Motorsport analytics platform and ML analytics API: live F1  | Live timing of a race | A race bike
+Formula 1 historical data and statistics | History of Formula 1 | A history teacher
+Live scores, play-by-play, schedules and odds for NFL, NBA,  | Live scores in US sports | A US sports shirt
+Identify sport, brands and gear in an image. Also does image | Which sport is on this picture? | Hang up this picture
+Historical football standings (1938-2026), match stats and c | Football tables since 1938 | A table from 1938
+Live odds from 24 Kambi-powered sportsbooks incl. BetRivers  | Best price for a bet on the home team | A home cinema
+Live scores, fixtures, standings and stats for football, bas | Live scores in cricket and tennis | A cricket bat
+Live cricket score, player statistics and fantasy API | Live cricket | Live crickets as food for my lizard
+Football score/schedule, news api, tv channels, stats, histo | On which channel is the match? | A channel tunnel ticket
+Fixtures, results and predictions for Australian Football Le | Predictions for Australian football | Tickets for Australia
+Football from 16 leagues incl. Premier League and MLS: lineu | Line-ups and shot maps | A town map
+Query sports data, including teams, players, games, scores a | Data on teams and games | Team building event
+Real-time sports data: odds, scores, stats & prediction mark | Sports odds and scores | Sports bags
+Gym exercises with setup steps, coaching cues, muscles, equi | Exercises for my back | A massage for my back
+Premier League predicted starting lineups, tactics, injuries | Who will play for Arsenal on Saturday? | Play cards on Saturday
+UFC, PFL, OKTAGON, BKFC and RIZIN events, results, round sta | Results of UFC events | An event hall
+Workout manager data as exercises, muscles or equipment | Which exercises train the legs? | Trousers with long legs
+API to update, manage and track shipment efficiently | Create and track our shipments | A ship model
+Integration to provide information and prepare shipments usi | Send a parcel in Brazil | Brazil nuts
+Parcel and ocean-container tracking across 549 carriers with | Where is our container? | A container for food
+Maps, directions, geocoding | Directions to an address | Direct flights
+API for getting Pincode details in India | Which area has this pincode? | A pin for our jacket
+Provides information about parcels in transport for Sweden a | Parcels in Sweden | Swedish lessons
+Free USPS, UPS, FedEx and DHL package tracking, normalized t | Track a UPS parcel | A running track
+Unified parcel tracking API across 60+ carriers worldwide (U | Track parcels of all carriers | A career adviser
+Access real-time and historical data of any and all airborne | Which planes are in the air now? | A paper plane
+Airport codes, distances, routes and passenger numbers as st | Airport codes and distances | Airport parking
+Get name and website-URL for airports by ICAO code | Website of an airport | An airport hotel
+Predictive port congestion, ETA delay and freight volatility | Delays in ports | Port wine
+Real-time data of any marine and inland vessel equipped with | Where is this ship? | Ship this parcel
+Live and historical AIS ship positions, vessel search, port  | Ship positions, live and old | An old ship in a bottle
+Real-time Flight Status & Global Aviation Data API | Is this flight on time? | A cheap flight
+Geospatial data for Mexico City public transport system (Met | Metro lines in Mexico City | A flat in Mexico City
+Screen any ship by IMO for OFAC/EU/UN/UK sanctions, ownershi | Is this ship under sanctions? | A shipbuilder
+FAA Aeronautical Charts and Publications, Airport Informatio | Airport charts for pilots | A job as a pilot
+Access traffic data from the ADOT API | Traffic in Arizona | A tour of the Grand Canyon
+Stations and predicted arrivals for BART | Next BART train | Bart Simpson T-shirt
+Sailing times and capacities for BC Ferries | When does the ferry leave? | A ferry wheel ride
+Stations and predicted arrivals for MBTA | Boston trains, arrival times | A flight to Boston
+Visa and entry requirements for 199 passports, cited to offi | Do I need a visa for this country? | A Visa card
+EV charging sites in AU, NZ, US, UK and Canada, with nearby  | Charge my electric car in Australia | A toy car, electric
+Transitland API | Bus stops and lines worldwide | A door stop
+Search and purchase prepaid travel eSIM data plans across 19 | Mobile data for a trip | A mobile home for a trip
+API for comparing flight prices across platforms | Compare flights | Compare mattresses
+Live and historical ADS-B and MLAT aircraft positions worldw | Positions of planes, now and before | A plane for wood
+Flight status, airport and rail station boards, ship traffic | Flights, trains and ships at a glance | A model train
+A-to-B routing with turn-by-turn instructions | Turn-by-turn directions | A turntable
+Great Britain goods vehicle and PSV operator licences, chang | Is this British haulier licensed? | A fishing licence in Britain
+Hotel content, rates and room bookings | Book hotel rooms from our app | A hotel uniform
+Directory of public EV charging stations across India with c | Charging stations in India | A phone charger
+Singapore transport information | Buses and trains in Singapore | A bus for our trip in Singapore
+Live US state DOT traffic cameras with verified live status  | Pictures of traffic cameras | A digital camera
+Delays in subway lines | Is the subway late? | A Subway sandwich
+Bike, scooter, motorcycle, wheelchair and walking routes acr | A safe bike route to work | A bike helmet
+Global public registry of electric vehicle charging location | Where can we charge a car? | Battery charger for a car
+Visa requirements for 199 countries, 39K+ passport-destinati | Which countries can I enter without a visa? | A country hotel
+Free real-time ADS-B aviation data | Free data on planes | A free flight
+Fuel prices and EV chargers near a point, in a map area or a | Fuel and charging along our route | A router
+Irish Rail planned engineering works: affected stations, DAR | Planned works on Irish railways | Work in Ireland
+Unified traffic data from 65 US/CA jurisdictions: events, ca | Road closures in the US | A US road map on paper
+Live flight, hotel, Airbnb, tour and city/airport search wit | Flights and hotels for our trip | A trip report
+Hourly drive-time forecast and best departure for road route | When should we leave to avoid traffic? | Paid leave rules
+Live parcel shipping rates and labels from a plain-words ite | What does it cost to send this parcel? | What does it cost to repair this chair?
+Road works, transit disruptions and air quality for Antwerp  | Road works in Antwerp | Diamonds from Antwerp
+Live AIS vessel traffic, crossings and oil flow through the  | Ships in the Strait of Hormuz | A straight razor
+German realtime gas/diesel prices | Diesel prices in Germany | Diesel jeans
+US port congestion: vessels waiting, container and rail dwel | How full are the US ports? | A US passport
+Daily travel costs at budget, mid-range and luxury for 100 c | What does a day in Rome cost? | A day ticket for the pool
+Live bus and rail departures, vehicles, disruptions and jour | Next bus in Leeds | A school bus
+Transit Aggregation | Public transport of several cities | Transport our piano
+Live GB train and bus departures, train positions, journey p | Is my train in Britain late? | A steam train museum
+Auckland Transport | Buses in Auckland | A flight to Auckland
+The iRail API is a third-party API for Belgian public transp | Trains in Belgium | A trainer for our dog in Belgium
+Bordeaux Métropole public transport and more (France) | Trams in Bordeaux | Wine from Bordeaux
+Budapest public transport API | Buses and metro in Budapest | A bath in Budapest
+Chicago Transit Authority (CTA) | Chicago buses and trains | The musical Chicago
+Czech transport API | Train times in the Czech Republic | Czech beer
+Finnish transport API | Public transport in Finland | A sauna
+Grenoble public transport | Buses in Grenoble | A ski pass in Grenoble
+RMV API (Public Transport in Hessen) | Timetable for Frankfurt and Hessen | A flat in Frankfurt
+Honolulu Transportation Information | Buses in Honolulu | A Hawaiian shirt
+Data about buses routes, parking and traffic | Bus routes and parking | A park bench
+Data about positions of Metro vehicles in real time and trav | Where is the metro now? | A metre of cloth
+TfGM transport network data | Trams in Manchester | Manchester United shirt
+Transport APIs and dataset for Norway | Bus and boat times in Norway | A boat for sale in Norway
+Public trains of Spain | Trains in Spain | A holiday flat in Spain
+Public Transport consumer | When does our bus come? | When does our parcel come?
+Official Swiss Public Transport Open Data | Swiss railway timetable | A Swiss railway clock
+Swiss public transport API | Trains in Switzerland | Swiss chocolate
+OVAPI, country-wide public transport | Dutch buses and trams | A Dutch cheese
+Transport API and dataset for UK | Buses in Britain | British tea
+NextBus API | The next bus at this stop | Stop smoking: a course
+Washington Metro transport API | Washington metro | A tour of the White House
+Community maintained, developer-friendly public transport AP | Departures at a station | A petrol station for sale
+Car shipping price ranges and carrier bids (price ranges nee | Ship our car to another state | A car shop
+Flight status, airports, airlines, airline safety and in-fli | How safe is this airline? | A safe for our office
+Vacation rental listings, availability, price quotes and boo | A holiday house by the sea | House cleaning by the hour
+Rating content for a hotel, restaurant, attraction or destin | How do guests rate this hotel? | A guest book for our hotel
+Uber ride requests and price estimation | What does an Uber ride cost? | Uber shares
+Live timeshare resort rental inventory: stay dates, nightly  | A week in a holiday resort | A resort for sale
+Vessel positions, vessel search, port events, port lookup an | Emissions of a ship | A ship in a bottle
+Driving time and distance matrices, directions and isochrone | Driving times between our branches | A driving lesson
+Find auto body shops by ZIP code, city, location, or profile | A garage for a dent in our car | A garage for rent
+UK motorcycle reliability ranked by first-time MOT pass rate | Which motorbike is reliable? | A motorbike jacket
+Vehicle wheel fitment, bolt pattern (PCD), offset, and cente | Which wheels fit our car? | A steering wheel lock
+Vehicles information from Fundação Instituto de Pesquisas Ec | What are cars worth in Brazil? | A Brazilian car hire
+Car specs for 70,000+ trims since 1945 (make, model, generat | Engine data of a car | A search engine for our site
+Vehicle specs, images, recalls, and DTC codes across 1925-20 | What does this fault code mean? | A discount code
+Electric and plug-in hybrid cars for sale in the US, with pr | Used electric cars in the US | An electric bike
+US EPA fuel economy data by year, make and model | How much fuel does this car use? | Fuel for our stove
+UK car reliability, MOT faults, mileage norms, recalls and C | Which cars fail the MOT? | A used car
+Vehicle info, pricing, configuration, plus much more | Prices and versions of cars | A car wash
+Free US vehicle data: recalls, owner complaints, crash ratin | Crash ratings of a US car | A crash course in English
+NHTSA Product Information Catalog and Vehicle Listing | Look up a vehicle at NHTSA | A vehicle for our farm
+Decode US VINs offline from the NHTSA vPIC dataset, served f | What car has this VIN? | A bottle of vin rouge
+NHTSA safety recalls by model year, make and model with comp | Recalls of a US car | Call a friend in the US
+US OBD-II code meanings, owner's-manual coolant specs, repai | What does code P0420 mean? | A dress code for our party
+Owner complaints, recalls and failure-mileage statistics by  | Known problems of this car | Problems with our printer
+86,000+ global vehicle specifications and EV metrics | Range of electric cars | A kitchen range
+Monthly cost to own 440+ new US cars: loan, insurance, maint | Which new car is cheapest to own? | Lease a new car
+IAA, Copart and GovDeals salvage auction lots, VIN history a | Crashed cars at auction | A car crash lawyer
+Fair-price valuation and yearly road tax (IUC) for used cars | Road tax for a car in Portugal | A road trip in Portugal
+UK used-car listings with fair-price grade, 36-month resale  | Is this used car fairly priced? | A trade fair for cars
+US vehicle recalls, complaints, fuel economy, crash ratings, | Everything about a US car by VIN | A US car, imported
+Game Of Thrones API | Characters in Game of Thrones | A throne for our king party
+YouTube transcript search and monitoring for your AI: exact  | What was said in this video? | A video camera for our shop
+Bob's Burgers API | Characters of Bob's Burgers | Burgers, delivered
+YouTube transcripts for a video, a whole channel or a playli | Texts of all videos of a channel | A TV channel, one month
+Doctor Who API | Facts about Doctor Who | A doctor for tonight
+REST API for next-episode.net | When is the next episode? | When is the next bus?
+TV programme of Czech TV | What is on Czech TV tonight? | A Czech glass vase
+Hosted FFmpeg over REST: transcode, compress, trim and capti | Convert and trim videos | Trim our beard
+Final Space API | Characters of Final Space | A space heater
+Some Game of Thrones quotes | Quotes from Game of Thrones | A quote for our new roof
+One key for 90+ image and video models (Veo, Kling, Seedance | Create videos and pictures with one key | A spare key
+Harry Potter Characters Data with with imagery | Characters of Harry Potter with pictures | A Harry Potter wand
+API for receiving movie, serial and cast information | Cast of a film | A plaster cast
+Unofficial IMDb Movie / Series Information | Rating of a film on IMDb | A film for our camera
+Create and edit videos programmatically: watermarks,resizing | Put a watermark on our videos | A water filter
+Create video, image, and interactive app outputs from prompt | Make a video from a prompt | A prompt payment reminder
+Typed hosted video editing operations for agents and automat | Edit videos from our program | A TV programme
+A Countdown to the next MCU Film | How long until the next Marvel film? | A countdown clock
+Movie information | Information on films | A film projector
+Extract transcripts and captions from YouTube videos | The text of a YouTube video | A text for our YouTube advert
+Hosted media processing over REST: transcode, caption, water | Add captions to a video | A captain for our boat
+Television | TV series and episodes | A TV for our bedroom
+Turn long videos into short vertical clips with AI captions  | Short clips from a long video | Paper clips
+Cloud video editing API to create and render videos programm | Render videos in the cloud | A render farm for buildings: architect
+Movie, TV and Anime data | Films, series and anime | Film for windows
+Information on all things Star Trek | Facts on Star Trek | A trek in Nepal
+Images for SWAPI people, planets, species, starships and veh | Pictures of Star Wars ships | A model of a Star Wars ship
+Returns Stranger Things quotes | Quotes from Stranger Things | A Stranger Things T-shirt
+Returns Stromberg quotes and more | Quotes from Stromberg | A quote from a painter
+All the Star Wars data you've ever wanted | Star Wars data | A lightsaber toy
+All things Star Wars | Star Wars characters | A Star Wars costume
+Star Wars GraphQL API | Query Star Wars data | Tickets for the new Star Wars film
+The Lord of the Rings API | Characters of The Lord of the Rings | A gold ring
+TV Show Data | Data on TV shows | A TV stand
+Game Of Thrones Characters Data with imagery | Pictures of Game of Thrones characters | A Game of Thrones chess set
+Community-based movie data | What do people think of this film? | A film crew
+Easily embed trailers from TrailerAddict | Trailers for our film site | A trailer for our car
+Movie and TV Data | Films and series for our app | A series of vaccinations
+Transcripts of YouTube, TikTok and Instagram videos, with ti | Subtitles of a TikTok | A title for our book
+Transcripts of YouTube, Instagram, TikTok, Facebook and X vi | The text of a podcast episode | A microphone for our podcast
+YouTube transcripts as JSON, text, SRT or VTT in 150+ langua | A YouTube video as text in our language | A language course on YouTube
+Extract clean YouTube video transcripts via REST API | YouTube transcripts for our notes | School transcripts
+Television data | Data on TV programmes | A TV repair
+Unofficial Netflix Online Global Search, Search all netflix  | In which country is this film on Netflix? | A Netflix gift card
+Compress videos to an exact target file size, with estimates | Make a video small enough for e-mail | A small video projector
+YouTube transcripts and subtitles as TXT, SRT, VTT or DOCX,  | Subtitles as a Word file | Word lessons
+API for finding out the streaming availability of movies & s | Where can I stream this film? | A stream for fishing
+Real-Time & Historical World Weather Data API | The weather last year and today | A weather station for our garden
+Weather, especially for Astroweather | Is it clear enough to see the stars? | Clear our gutters
+Weather and forecast data | A forecast | A sales forecast
+Weather and forecast data from Spain | The weather in Spain | An umbrella
+Weather  | What is the weather like? | What are you like? A personality test
+Air Quality Index Data for over 1000 cities | Air quality in 1000 cities | A quality mark for our product
+NOAA aviation weather forecasts and observations | Weather for pilots | A pilot's licence
+Meteorological data of the Basque Country | Weather in Bilbao | The museum in Bilbao
+Finnish weather, sea, climate and radar observations via ope | Weather and sea in Finland | A sea view flat
+Global current weather and forecasts, powered by MET Norway | Will it rain tomorrow? | A rain jacket
+Radar-detected hail history for any US address from NOAA NEX | Was there hail at this address? | Hail a taxi
+Provides weather forecast data for cities in Brazil | The weather in Brazilian cities | A football from Brazil
+Provide weather information, earthquake information, and cli | Weather and climate figures | A climbing hall
+Portuguese weather and climate data | The weather in Portugal | Sun cream for Portugal
+Dutch weather, radar and climate data | Rain radar for the Netherlands | A radar detector
+Korean neighborhood-level weather, forecasts, fine dust and  | Weather and fine dust in Korea | Dust masks
+Multi-model weather: GFS, ECMWF AIFS/IFS and a 31-member GEF | Compare weather models | Models for a fashion show
+UK weather forecasts and climate data | British weather | A British raincoat
+French weather forecasts and alerts | Storm warnings in France | A French window
+Weather and climate data | Climate data | A climate-neutral hotel
+Weather forecasts, alerts, 20 years of history and air quali | Weather history for a place | A history of our village
+Global solar and weather data for energy and agriculture | Sun and weather for a solar farm | A farm holiday
+Minute-by-minute rain nowcast for Europe, next 3 hours at 2  | Will it rain in the next hour? | A rain barrel
+US coastal tides, water levels, currents and meteorological  | Tides on the US coast | A coaster for glasses
+Weather and weather webcams | Weather cameras | A webcam for our laptop
+70+ years of global, hourly historical and forecast weather  | The weather 50 years ago | A 50th birthday cake
+Global weather forecast API for non-commercial use | Weather for our free app | Free entry to a museum
+Weather ensemble forecasts from multiple models | How sure is the forecast? | Are you sure? A trust exercise
+Data from Personal Weather Stations called senseBoxes | Readings of private weather stations | A radio station
+Real-time UV Index Forecast | How strong is the sun today? | Sunglasses
+Free weather API with forecast data similar to Dark Sky | Weather data for our app | A dark sky lamp
+Location-based weather data | Weather at our location | A location for a film
+Global real-time nowcasting API powered by radar + satellite | Is rain on its way? | Which way to the hotel?
+Radar data collected from different websites across the Inte | Radar pictures | A picture book
+Global marine weather from multiple sources | Wind and waves for sailors | A sailor costume
+Worldwide tide times and heights from official and open sour | When is high tide? | High heels
+Weather API Powered by Proprietary Technology | A weather service for our software | A car service
+US National Weather Service | US weather warnings | A US power adapter
+Beach (sargassum, waves, hurricanes) and ski snow forecasts  | Is there seaweed on the beach? | A beach towel
+Global historical and weather forecast data | Weather for past and coming days | A diary for the coming year
+A RESTful free API to check the weather | Check the weather | Check our spelling
+Weather API with other stuff like Astronomy and Geolocation  | Weather and moon phases | A moon cake
+Measured US snow, rain, hail and aurora totals by state and  | How much snow fell in Denver? | A snow shovel
+Current weather, local time, UTC offset and DST rules for 40 | Weather and local time | A local newspaper
+Weather in your terminal, supports JSON output | The weather in my terminal | A terminal for card payments
+Assesses weather condition in specific locations | Is the weather good enough to work outside? | Work boots

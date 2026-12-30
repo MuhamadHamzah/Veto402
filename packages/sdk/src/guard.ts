@@ -802,7 +802,7 @@ const MAX_THREADS = 4;
 const PURPOSE_TOKENS = 64;
 const DESCRIPTION_TOKENS = 144;
 const PATH_TOKENS = 44;
-const PURPOSE_THRESHOLD = 0.9;
+const PURPOSE_THRESHOLD = 0.5;
 
 /** What the shop says it sells: its description and the address that is paid for. */
 export function readOffer(payload: unknown): { description: string; path: string } {

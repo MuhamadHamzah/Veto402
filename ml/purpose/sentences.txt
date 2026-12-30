@@ -1,250 +1,389 @@
-# Whole sentences as owners write them, by topic of `topics.txt`. Used as they are.
-weather: Tell me each morning whether I need an umbrella; Keep our farm informed about frost and storms; Temperature and wind for the sailing club; The agent plans picnics, so it needs forecasts
-aviation_weather: Our pilots need METAR reports before take-off; Check whether it is safe to fly the drone
-climate: How warm did summers get over the last fifty years?; Numbers on global warming for a school talk
-air_quality: Warn asthma patients on smoggy days; Is the air clean enough to go running?
-stocks: Follow the shares in my portfolio; What NVIDIA and Apple trade at; Quotes from the stock exchange for our app
-forex: What the dollar is worth in euros; Turn prices in yen into dollars; Rates for changing money before a trip
-crypto_prices: What Bitcoin costs right now; Value my coins once an hour; Quotes for Ether, Solana and Stellar lumens
-crypto_derivatives: Watch how much leverage traders use on BTC; Funding on Hyperliquid and Binance
-crypto_news: Keep me posted on what happens with Bitcoin; Headlines about blockchains for our newsletter
-onchain: Look into transactions of an address; Read data from the Ethereum chain; Find who holds a token
-gas_prices: When is it cheap to send Ether?; Network costs before we send a transaction
-wallet_check: Do not deal with shady wallets; Who am I sending crypto to?
-sanctions: Make sure that none of our clients is blacklisted; Compliance needs a check of every new supplier
-token_safety: Warn me before I buy a scam coin; Is this memecoin a trap?
-contract_check: Look for holes in our smart contracts; Review a contract before we sign
-defi: Where do stablecoins earn the most interest?; Compare lending pools
-prediction: Odds from Polymarket; What do betting markets say about the election?
-trading_signals: Tell me when to buy and when to sell; Entry points for swing trades
-economics: Inflation and unemployment numbers for the finance team; How fast is the economy growing?
-company_data: Who owns this company?; Look up businesses before we sign with them; Facts about suppliers
-sec_filings: Read what public companies report each quarter; Which directors sold their shares?
-leads: Find new customers for our sales people; Addresses of dentists in Texas that we can call
-people_search: Find the professional profile of a person
-news: What is going on in the world; Stories from newspapers each morning; Keep the team up to date with current affairs
-finance_news: What moves the markets today; Business headlines for the board
-tech_news: What developers talk about; New gadgets and startups
-politics: Follow the election; Who votes for what in parliament
-gov_data: Official statistics of the city; Open government records
-legislation: New laws that affect our business; Follow bills in congress
-legal_records: Court cases against a company; Judgments and dockets for our lawyers
-gov_contracts: Tell us when a city looks for a builder; Public contracts that a small firm can bid for
-permits: Where will new houses be built?; Roofers want to know who got a permit
-demographics: How many people live there and what they earn; Population of districts
-sports: Scores of last night's games; How did my football team do?
-sports_stats: Statistics on players for fantasy football
-esports: When does the next Counter-Strike match start?
-betting: Odds for this weekend's matches
-games: Small games to play in a break; A daily puzzle
-movies: What to watch tonight; Facts about films and actors
-music: Songs and albums for our playlist app
-podcasts: Find shows about history to listen to
-books: Look up novels by title or ISBN; Summaries of non-fiction books
-research_papers: Studies about sleep; Find literature for my thesis; Who cites this article?
-patents: Has someone already invented this?
-education: Teach my daughter fractions; Material for our maths lessons
-translation: Put our menu into Spanish and Japanese; Translate letters from customers
-dictionary: What does this word mean?; Synonyms for a writing app
-encyclopedia: Background on people, places and things; Explain terms that the reader does not know
-web_search: Search the web; Find pages about a subject; The agent may google things
-scraping: Get the text of articles as Markdown; Fetch pages from our competitors' sites; Read a URL and give me the content
-screenshots: Pictures of how our site looks on a phone
-browser_sessions: A Chrome in the cloud that the agent can click in
-llm: Let the agent ask a bigger language model; Answers from GPT or Claude; Text generation
-llm_prices: Which model gives the most for the money?
-embeddings: Vectors for semantic search
-summarize: Shorten long reports for me
-coding_help: Review our pull requests; Write unit tests
-package_data: Which version of a library is the newest?; Facts about npm packages
-code_security: Find weak spots in our code
-security_threats: Is this file or link malicious?; Tell us about new vulnerabilities in our software
-prompt_safety: Stop poisoned text before it reaches our chatbot
-site_security: Remind us before the certificate of our shop expires; Is our web server set up safely?
-site_audit: Find broken links and slow pages on our site
-monitoring: Wake me when the website goes down; Let me know when a page changes
-domains: Who registered this domain?; Is a name still free for our startup?
-email_check: Clean our mailing list; Does this address exist?; Remove dead e-mail addresses
-email_domain: Why do our mails land in spam?; Check our DMARC setting
-email_send: Send invoices to our clients by mail; Mail the weekly report to the team
-sms: Text customers when the parcel leaves; Send codes to phones
-phone_numbers: Is this phone number real and who is the carrier?
-hosting: Put our website online
-compute: Rent a graphics card for a few hours; Servers to run our jobs
-storage: Keep our backups somewhere safe
-ip_lookup: Which country do our visitors come from?
-geo_lookup: Turn addresses into coordinates; Postcodes and cities for our order form
-maps: Draw a map of our shops
-traffic: How long is the drive to the office right now?
-routes_transit: When does the next bus leave?; Get from the station to the hotel by metro
-trains: Is my train late?; Timetables of the railway
-parking: Where can I leave the car downtown?
-ev_charging: Where can I charge my electric car?; Free charging points along the motorway
-fuel: Where is petrol cheapest?
-energy: When is power cheap enough to run the washing machine?; How green is the grid right now?
-commodities: What gold and oil cost
-agriculture: Harvest figures for corn and wheat; Advice for growing tomatoes
-satellite: Pictures of our fields from above
-space: When can I see the space station?; Phase of the moon tonight
-disasters: Alert us to floods and wildfires; Storm damage near our warehouses
-tides: When is high water at the beach?
-flights: Find me a cheap flight to Rome; Is flight BA117 on time?; Book air travel for the team
-airport_info: Which airport is closest to our office?; Codes and runways of airports
-airport_status: Are there delays at JFK?
-plane_tracking: What plane is flying over my house?
-ships: Where is our container ship?
-hotels: Rooms for the conference in Vienna; A place to sleep near the airport; Compare hotel prices
-vacation_rentals: A beach house for August
-travel: Plan our holiday in Portugal; Sights and tips for a weekend trip
-country_risk: Is it safe to send staff there?; Political tension in countries where we sell
-visas: Do I need a visa for India?
-places: Dentists and shops near an address; Opening hours of museums
-restaurants: Book a table for four; Good sushi places nearby
-food_delivery: Order lunch for the office
-groceries: Do the weekly shopping at the supermarket
-food_info: Calories and allergens in a meal; What is in this product from the supermarket?
-recipes: Ideas for dinner with what is in the fridge
-health_info: Explain symptoms in simple words
-medical: Studies that recruit patients; Find a doctor by name
-pharmacy: Which medicines must not be taken together?
-fitness: A training plan for my first marathon
-images: Photos for our brochure
-image_gen: Paint a picture for each blog post; Make cover art
-image_edit: Remove the background from product photos
-image_recognition: What is in this picture?
-video_gen: Make short clips from a script
-audio_gen: Read our articles aloud
-transcription: Write down what was said in the meeting; Subtitles for our videos; Turn voice messages into text
-ocr: Read text from photographed receipts
-documents: Get tables out of PDF files; Convert Word files to PDF
-presentations: Make slides for Monday's meeting
-e_sign: Get the lease signed online
-letters_fax: Post a paper letter to a customer
-social_media: What people post about us on X and Reddit; Read the timeline of a politician; Posts from Instagram accounts
-buzz: Is our brand being talked about?; Which topics are taking off?
-marketing: Write ads for our spring sale
-seo: Which words do people type into Google?; Rank higher in search results
-ecommerce_data: What our competitors charge in their online shops
-reviews: What buyers say about a product
-product_shopping: Buy printer paper when we run low; Find the cheapest washing machine; Compare products on Amazon
-gift_cards: A voucher for my sister's birthday; Thank our volunteers with shopping vouchers
-real_estate: Flats to rent in Lisbon; What is this house worth?
-jobs: Open positions for nurses; Find me work as a designer; Who is hiring in our town?
-identity_check: Is this customer who they say they are?
-validation: Check the IBAN before we send money; Is this VAT number valid?
-payments_fx: Pay a supplier abroad
-logistics: Get quotes for shipping pallets; Send a parcel to Canada; Find a haulier for our goods
-tariffs: What will customs charge us for shoes from Vietnam?; Find the right HS code
-package_tracking: Where is my parcel?
-vehicles: Look up a car by its number plate; What a used Golf should cost
-vehicle_recalls: Tell our drivers if their van is recalled
-product_recalls: Take unsafe toys off our shelves in time
-insurance: Insure our new office
-smart_home: Turn the heating down when nobody is home
-tickets: Two seats for the opera; Concerts and festivals near me
-calendar: On which days are the banks closed?; Count the days until the deadline without weekends
-time_zones: What time is it in Sydney?; Find an hour when all offices are awake
-random_numbers: Draw the winner of our raffle fairly
-religion: When is evening prayer today?; A Bible verse every morning
-history_facts: What happened on this day?
-quizzes: Questions for our pub quiz
-jokes: Make my colleagues laugh
-nft: Look up the price of digital art
-datasets: Data to train our model with; Tables that we can load into our notebook
-api_discovery: Find the best service for a task and tell me; Look for new tools that the agent could use
-seller_checks: Do not let the agent pay fraudsters; Check that a shop is honest before we pay
-payment_test: Try out whether payments work; Spend a few cents on test calls
-payment_receipts: Did the customer's transfer arrive?; Check that an invoice has been paid
-attestation: Prove that our file existed today
-workplace_safety: Has this builder broken safety rules?
-rss: Follow the feeds of ten blogs
-surveys: Ask a hundred people what they think of our logo
-# Short, as people type them.
-weather: Weather; Forecast for tomorrow; Just the weather, please; Rain radar for cyclists
-stocks: Stocks; What my shares are worth; How the stock exchange did today
-crypto_prices: Coins; The price of Bitcoin, every hour; Follow Bitcoin and Stellar; Only what coins cost, no advice
-trading_signals: Signals; Advice on what to trade; Tips for day traders
-crypto_news: Crypto headlines
-news: News; The morning papers
-llm: LLM tokens; AI tokens; Prompts to a chat model; ChatGPT; Let an AI write texts
-image_gen: AI pictures; Images made by AI; Drawings from a prompt
-translation: Translations; Our product pages in French; From English to German
-sms: Text messages; Send a text to our clients; A message to every driver's phone
-email_send: Newsletters
-audio_gen: An AI voice; Speech from text
-transcription: Write down our phone calls
-music: Music; Songs for a party
-movies: Films
-video_stream: Movies to stream; Rent a film for tonight
-books: Books; Novels; E-books for my holiday; Children's books
-kids: Stories for my children before bed
-games: Games; Credits for my favourite game
-flights: Flights; Plane tickets under 300 euros; Fly to Paris in May
-hotels: Hotels; A hotel in Rome; Cheap rooms near the beach
-trains: Train rides
-travel: Travel; Ideas for a trip
-food_delivery: Pizza; Lunch
-restaurants: Dinner out
-groceries: Groceries; Food for the week
-clothing: Clothes; A winter coat
-electronics: A new laptop; Cables and chargers
-gift_cards: Gift vouchers
-scraping: Web scraping; Page contents as text; Open a link and read it
-web_search: Search engine results; Google results
-research_papers: Research papers; Academic articles; Papers for my thesis
-screenshots: Screenshots
-coding_help: Code reviews; Help with Python
-domains: A domain for our project
-hosting: A server
-compute: GPU hours
-storage: Disk space in the cloud
-maps: Maps; Directions
-jobs: Job ads
-leads: Leads
-seo: SEO data
-social_media: Tweets; Instagram posts
-marketing: Ads
-forex: Currencies; Euro to dollar
-commodities: The gold price
-energy: Power prices
-sports: Football results
-betting: Betting odds
-real_estate: House prices
-pharmacy: Painkillers
-education: Online classes
-tickets: Concert tickets; Tickets for the match
-parking: Parking
-coffee_tea: Coffee; We are out of coffee; Keep the coffee machine filled
-furniture: A chair for the new colleague
-flowers: Send my mother flowers
-gifts: A present for my wife
-beauty_booking: Get me a haircut
-cleaning: Keep the office clean
-laundry: Wash my shirts
-home_repair: The tap is dripping, find somebody
-appliances: A new fridge
-baby: Nappies and milk for the baby
-outdoor_gear: Gear for our hike
-instruments: A guitar for my son
-car_rental: Rent a car in Lisbon
-taxis: Taxis; A ride home
-bike_rental: Bikes for our weekend
-car_repair: Get my car through its yearly inspection
-coworking: A desk in the city for a day
-catering: Food for fifty guests
-printing: Print our flyers
-bookkeeping: Do our books
-tax_help: Help with my tax return
-legal_advice: A lawyer for my landlord trouble
-human_tasks: Let a person check it
-databases: Somewhere to run SQL
-webhooks: Ping me on Slack
-scheduling: Remind me of my appointments
-maths: Do the sums for my homework
-genealogy: Who were my ancestors?
-branding: Find a name for our startup
-letters_writing: Write a speech for my father's birthday
-proofreading: Correct my essay
-interviews: Prepare me for my job interview
-childcare: Somebody to look after the children tonight
-donations: Plant trees; Give to charity
+# Whole sentences as owners write them, by topic of `topics.txt`. Each has to fit everything that the topic
+# offers; sentences about one certain thing are in `exact.txt`. Used as they are.
+weather: Tell me each morning whether I need an umbrella; The agent plans picnics, so it needs forecasts; Just the weather, please; Look up the weather whenever I ask; Our app shows the weather, buy what it needs; What will the weather be like?; weather stuff; What it is like outside, here and elsewhere; Will we get wet at the weekend?; Sun, rain and wind for our events; Meteorology for our app; Conditions outdoors; Weather info; Weather updates; Weather forecast service; Weather for our app
+aviation_weather: Our pilots need METAR reports before take-off; Check whether it is safe to fly the drone; Weather briefings for our flight school; Conditions for flying; Can we take off?; Wind and clouds along our flight; Briefing for pilots; Is it calm enough for the drone?
+climate: Numbers on global warming for a school talk; How is the climate changing?; Climate figures for our annual report; Background data on climate change; Global warming in numbers; Data on the changing climate; Emissions and temperatures over the years; Facts for our climate project; Climate data; Climate figures; Climate research
+air_quality: Warn asthma patients on smoggy days; Is the air clean enough to go running?; How dirty is the air outside?; Data about air pollution for our health app; Smog, dust and pollen; Can I open the window without coughing?; What are we breathing?; Pollution levels for our health service; Air quality; Air pollution data; Clean air check
+grid_carbon: How green is the grid right now?; Run our heavy jobs when the electricity is clean; Is the power from wind or from coal at the moment?; Tell me how clean our power is; Charge when wind power is plentiful; Emissions of our electricity; Wind, sun or coal?; Green hours of the grid
+power_grid: How much electricity does the country use right now?; Warn us when the power grid is under stress; Demand and generation for our grid study; How high is the load?; Electricity use of the nation; Is there enough power tonight?; Numbers from grid operators
+stocks: Follow the shares in my portfolio; Quotes from the stock exchange for our app; Stocks; What my shares are worth; How the stock exchange did today; Look up share prices; The agent may ask what a share costs; Prices from the stock market, no advice; Wall Street data for our app; Equities; What are the markets paying for these companies?; Numbers on listed shares; Data feed for our investment tool; Tickers and charts; Shares; Stock market; Share prices; Stock quotes
+market_mood: Are investors nervous today?; Is the market calm or in panic?; The mood on the stock exchange in one word; Greed or fear?; How do investors feel?; Panic on the markets; Sentiment; Market sentiment; Mood of the market
+market_hours: Is Wall Street open today?; Do not wake me when the exchange is closed; Can we trade right now or is the exchange closed?; When does trading start?; Is it a trading day?; Opening bell; Closed exchanges
+forex: Currencies; Rates for changing money before a trip; What is our money worth abroad?; Exchange rates for our web shop; Keep the currency table on our site up to date; How many dollars do I get for a euro?; Money of other countries; Foreign money, what it is worth; FX; What do banks pay for other currencies?; Currency rates; Money conversion; Forex data
+people_search: Find the professional profile of a person; Look somebody up; Who is this person?; Background on the people we meet; Find out who somebody is; Information on individuals; Look for an old friend; Person search for our recruiters; People search; Find a person
+finance_news: What moves the markets today; Business headlines for the board; News that investors should know; Tell me what happens in the economy and on the markets; Articles about companies and markets; What is written about companies and markets; Reports for our investors in the morning; Stories that move prices; Wall Street headlines; Finance news; News on the markets; Business news
+tech_news: What developers talk about; New gadgets and startups; What is new in technology?; Tech headlines for our newsletter; Keep up with news on AI and software; Gadgets, software and startups in the press; Read about the latest from Silicon Valley; What is going on in the world of IT?; Articles for our engineers; Tech news; Technology headlines
+politics: Follow the election; What happens in politics?; Politics; Keep our lobbyists informed about parliament; Governments, parties and elections; Who will govern after the vote?; Parliament and politicians; Reports on what our politicians do; Political facts
+legislation: New laws that affect our business; Follow bills in congress; Which rules apply to us?; Tell the legal team when a law changes; Laws and bills, nothing else; What does the law say?; Statutes and rules for our compliance team; Changes in the law; Keep track of what parliament decides; Laws; New laws; Rules and laws
+legal_records: Court cases against a company; Judgments and dockets for our lawyers; Has this firm been sued?; Search the archives of the courts; Rulings and lawsuits; What did the courts decide?; Look up trials and claims; Records from the courthouse; Court cases
+contracts: Draft agreements for our freelancers; Write the paperwork for our lawyers; Contract templates; Papers that we can sign with partners; Legal texts, ready to fill in; Agreements for our business; Write a contract for us
+sports: Scores of last night's games; Sports results; Who won?; Keep the fans in our app up to date with scores; Results of the league; How did my team do?; Final scores and standings; Games of today and their results; Live scores for our bar; Match days and results; Scores; Live scores; Results of matches
+sports_stats: Statistics on players for my fantasy league; Numbers about teams and players; Who are the best players this season?; Performance of athletes in numbers; Data for our sports analysts; How good is this player?; Figures for my fantasy team; Sports statistics; Player stats; Stats of players and teams
+sports_news: News from the world of sports; What do people write about our club?; Sports headlines; Reports from matches and training camps; Read about my club; Articles for sports fans; Stories about athletes
+betting: Odds for this weekend's matches; Betting odds; Which bookmaker pays most?; What are the odds?; What do bookmakers offer?; Prices for sports bets; Find the best line for a bet; Chances of the teams according to bookmakers; Odds; Betting; Bets
+casino: Let me play a round of roulette; Chips for the casino; Gambling with a small budget; Slots, cards and roulette; An evening at the online casino; Play for money; Bets at the card table
+lottery: Buy me a lottery ticket; Take part in the raffle; Try my luck in the lottery; Numbers for the big draw; Win something in a draw; Tickets for the jackpot; Scratch and win
+prediction: Odds from Polymarket; What do people bet on, and at which odds?; How likely is it, according to prediction markets?; Follow the prediction markets; What does the crowd expect to happen?; Chances of future events; Markets where people bet on the future; Forecasts by people who put money on them; Prediction markets; Forecasts of events
+esports: Results and dates of esports; Who plays in the next esports tournament?; Follow professional gaming; Pro gaming scores; Tournaments of professional players; Who won the final in the game league?; Teams and matches in competitive gaming
+movies: What to watch tonight; Facts about films and actors; Films; Which film is good?; Everything about movies for our film blog; Cinema data for our app; Find something good to watch; Info on motion pictures; Movies; Film facts; Cinema and films
+tv: What is on TV tonight?; Episodes and seasons of series; When does the next season start?; Shows and series; What is running on television?; Programmes for this evening; Keep track of my favourite series; TV; TV series; Series
+video_stream: Movies to stream; Rent a film for tonight; Let the children stream a film; Watch something online; Films and shows to watch right now; A movie night at home; Pay to watch a video; Streaming for the weekend; Streaming; Films to watch; Movie night
+music: Songs and albums for our playlist app; Songs for a party; Something to listen to; Tunes for our shop; Tracks and albums; Sound for our video; Music that I like; Listen to something new; Songs for us
+podcasts: Find shows to listen to on the train; New podcast episodes; Which podcasts talk about this?; Podcasts; Shows for my commute; Audio shows about any subject; Interviews and stories to listen to; Talk shows on the internet
+books: Books; Novels; Something to read; Find out about a book; Books and what they are about; The agent runs our book club; Literature for my holiday; Things to read on my e-reader; Titles and authors for our shop; Buy a good read; Reading material; Book; Books for the family
+libraries: Search the catalogues of libraries; Old newspapers and scans from archives; Which library has it?; Old documents and catalogues; Research in archives; Holdings of libraries around the world; Historic papers and prints
+research_papers: Find literature for my thesis; Academic articles; Papers for my thesis; What does science say about it?; Look for studies; Scientific literature, nothing else; Studies and journals; Publications by scientists; Evidence for our medical blog; Read up on the science; Sources for my dissertation; Papers; Studies; Scientific literature
+patents: Has someone already invented this?; Search patents before we build it; Patents of our competitors; Who holds the patent?; Inventions that are protected; Is our idea new?; Intellectual property research; Filings of inventors; Patents; Patent search; Patent data
+education: Online classes; Something to learn from; Lessons for our trainees; Help the children with school; Courses; Study for my exams; Courses and exercises; Get better at school; Learning for adults; Teach me something useful; Online learning; Teaching material
+language_learning: Learn a language before the trip; Teach me the language of my grandparents; Vocabulary and lessons; Practise speaking a foreign language; Practise before the holiday abroad; Speak better with foreigners; Exercises in a new tongue; Grammar and vocabulary for beginners; Languages; Learn a language
+dictionary: What does this word mean?; Synonyms for a writing app; Look up words; Definitions of difficult words; Words and what they mean; Vocabulary help; Find a better word for this; Spelling, meaning and origin of words; Dictionary; Words and meanings; Definitions
+translation: Translate letters from customers; Make our texts readable for foreign guests; Turn texts into other languages; Translate whatever I send; From one language to another; Say it in another language; Multilingual versions of our site; Put this into the reader's language; Interpreter for our documents; Translate texts; Text in other languages
+kids: Stories for my children before bed; Keep the kids busy on a rainy day; Something nice for the children to do; Tales and crafts for little ones; Rainy-day ideas for a six-year-old; Fun and learning for my daughter; Something for the nursery
+jokes: Make my colleagues laugh; A joke for the newsletter; Something to laugh about; Cheer me up with a joke; Humour for our chat; Something to smile about; A gag for my speech; Lighten the mood
+memes: A funny picture for the chat; Memes for our channel; Reaction images for our group; Funny images for social channels; GIFs for every situation; Pictures that make people laugh; Something viral for our group; Funny pictures
+history_facts: What happened on this day?; Stories from the past; Look up historical events; Facts for a history lesson; How people lived long ago; Wars, kings and revolutions; Events of past centuries; Material for our history podcast
+art_history: Works and artists for our museum guide; Who painted this?; Background on paintings; Collections of museums; Painters and their paintings; What hangs in the museums?; Masterpieces and where to see them; Art collections for our app
+web_search: Search the web; Find pages about a subject; The agent may google things; Search engine results; Google results; Research on the internet; Find websites for me; Let the agent search for whatever it needs to know; Find answers on the web; Use a search engine; See what the internet says; Look for information; Internet research for our team; Internet search; Searches on the web
+scraping: Get the text of articles as Markdown; Fetch pages from our competitors' sites; Read a URL and give me the content; Page contents as text; Open a link and read it; Load a page and return what it says; Copy the content of web pages; Pull data from sites; Read the text behind a link; Turn web pages into data; Gather content from the web; Web data; Web pages as text; Website content; Extract web pages; Read websites
+screenshots: Pictures of how our site looks on a phone; Screenshots; Take a picture of a web page; What does the page look like right now?; Images of web pages; See how a site looks; Snapshots of our competitors' home pages; Photograph a website; Website screenshots; Pictures of web pages
+llm: Let the agent ask a bigger language model; Text generation; AI tokens; Prompts to a chat model; Let an AI write texts; Ask an AI; Calls to language models; Our bot needs a model that answers; Chat with a language model; Have an AI answer; Model calls for our assistant; Words written by a machine; GPT and similar models; Let a big model think about it; AI answers; Language models; Chat with AI; LLM access
+embeddings: Vectors for semantic search; Turn our texts into vectors; Find similar texts; Embeddings; Meaning of texts as numbers; Search by meaning; Match similar documents; Vector data for our search engine; Vector embeddings; Vectors for texts
+summarize: Shorten long reports for me; Tell me briefly what a long text says; Summaries; Give me the main points; Make it short; What is the gist?; I have no time to read it all; Boil documents down to the essentials; Summary; Shorten texts; Summaries of texts
+coding_help: Help our programmers; Fix bugs in our app; Programming; Let an AI help our developers; Software written or fixed for us; A second pair of eyes for our developers; Write a script; Debug this program; Get my code to work; Code; Coding; Help with code; Coding help
+developer_docs: How do I use this library?; Documentation for the frameworks that we use; Look things up in API docs; Manuals for programmers; How does this API work?; Reference for our coding agent; Look up functions of a framework; Docs for developers; API docs; Developer docs
+domains: Domain facts; Everything about internet domains; Web addresses for our project; Who owns this site?; A name for our website; Records of internet names; Domains; A web address
+hosting: Put our website online; A server; Somewhere to run our site; Hosting; Get our web app online; A home for our website; Run our backend; Rent a server; Deploy our page; Servers; Host our app
+storage: Keep our backups somewhere safe; Disk space in the cloud; Save our files; A place for our files; Upload documents and keep them; Room for our photos; Archive our data; Keep copies in the cloud; Host a file; Storage; Cloud storage; Space for files
+proxies: Surf through another country; Proxies for our price robot; IP addresses for our crawler; Look like a visitor from another place; Different IPs for our scraper; Route traffic through other machines; Avoid being blocked while crawling; Proxies; Proxy access; Proxy servers for us
+vpn: Surf safely in hotels; A VPN; Hide my internet connection; Browse without being watched; Encrypt my connection; Safe internet in cafés; Privacy online; VPN; VPN service
+ip_lookup: Which country do our visitors come from?; Where does this IP address belong?; Look up the addresses in our server log; Where are our users?; Origin of web traffic; Who is behind this IP?; Location of a visitor from their address; IP data; IP lookup; IP addresses
+geo_lookup: Turn addresses into coordinates; Postcodes and cities for our order form; Where exactly is this address?; Complete the addresses of our customers; Coordinates for a street address; Where on the map is it?; Clean up postal addresses; Find the town that belongs to a postcode; Coordinates; Addresses and coordinates
+maps: Draw a map of our shops; A map for our flyer; Show it on a map; A plan of the city; Show our branches on a page; Geographic pictures for our brochure; Map images for the app; Map data; City maps
+traffic: How long is the drive to the office right now?; Is there a traffic jam?; Which roads are closed?; Traffic; Jams, accidents and roadworks; Will we be stuck on the motorway?; State of the roads for our couriers; Live view of the streets; Traffic data; Jams and roadworks
+parking: Where can I leave the car downtown?; Parking; Find a parking space; Pay for parking; Somewhere to put the car; Pay the parking meter; A garage near the theatre; Spaces for our visitors; A place to park
+ev_charging: Where can I charge my electric car?; Charging points; Keep my electric car running on a long trip; Charge the car; Power for my electric vehicle; Plug in on the way; Where our e-fleet can load; Electricity for the car; Charge our cars; EV charging
+fuel: Where is petrol cheapest?; Fuel; Fill up the car; Diesel for our van; Gas for the car; Refuel cheaply; What does a litre cost?; Petrol and diesel
+agriculture: Data for our farm; What farmers have to know; Crops; Facts for our farming app; Harvest, soil and pests; Help our farmers with data; How are the fields doing?; Information for growers; Farming; Farm data; Crops and harvests
+satellite: Pictures of our fields from above; See the site from space; Images from satellites; Look down on the Earth; Views from orbit; Watch land from space; Earth observation; Pictures from space; Satellite data
+space: Astronomy; Stars, planets and the moon; Data for our astronomy club; Planets, rockets and stars; Everything about space; What happens in space?; Data for sky watchers; Space; Space data; Stars and planets
+science_data: Data for our laboratory; Measurements for our research project; Scientific data; Values and structures for researchers; Results from laboratories; Reference data for chemists and biologists; Open data from science
+tides: Tides and waves for surfers; Conditions at sea; Sea conditions for our surf school; When is the water high?; Waves and water levels; The sea today; Data for sailors and surfers
+hotels: A place to sleep near the airport; Compare hotel prices; Hotels; Cheap rooms near the beach; Somewhere to stay; Rooms for our sales team; Find me a hotel; A bed for the night; Book rooms for our guests; Accommodation; Where can our guests sleep?; Overnight stays for business travellers; A double room for the weekend; Reserve lodging; Nights away from home; Hotel; Hotel booking
+tourism_stats: How many tourists came last summer?; How full are the hotels in this region?; Numbers on tourism for our report; Visitors per year; Is tourism growing?; Beds, guests and nights; Data for our hotel investors
+flights: Book air travel for the team; Plane tickets under 300 euros; Find me a cheap flight; I want to fly home; Tickets for the plane; Compare air fares; Get me on a plane; Fly somewhere warm; Seats on an aeroplane; Airline tickets for our staff; Book the journey by air; Air travel; Flying; Flight prices
+trains: Timetables of the railway; Train rides; Go there by train; Trains; Seats in the train; Travel by rail; Tickets and times for the railway; Book seats on the night train; Ride the train to my parents; Train; Railway tickets
+train_status: Is my train late?; Tell me when the train is delayed; Where is the train that I want to take?; Has my train left yet?; Trouble on the line; When does it really arrive?; Trains in real time
+vacation_rentals: A beach house for August; Holiday flats; A cabin for a week; Somewhere for the whole family to stay; A house by the sea; Rent a cottage for our holiday; An apartment instead of a hotel; Stay in somebody's flat; Holiday rentals
+travel: Sights and tips for a weekend trip; Ideas for a trip; Plan our holiday; Where should we go this summer?; A guide for our city trip; Make the most of our days abroad; What should we see there?; A plan for our journey; Tourist information; Inspiration for the next trip; Trips; Travel tips; Our next trip; Travel planning
+visas: Do I need a visa?; Papers for the trip; Entry rules for our travellers; Visas; May I enter the country?; Documents for crossing a border; Get the paperwork for our trip done; Permission to travel; Visa rules; Entry rules
+restaurants: Good places to eat nearby; Dinner out; Find us a table; Restaurants; Where can we eat?; Book somewhere to eat; Where is the food good?; A nice dinner for two; Eat out tonight; Pubs and bistros in the area; Restaurant; Eating out; Places to eat
+food_delivery: Order lunch for the office; Lunch; Get us something to eat; Food at the door; Hungry, order something; Have a meal brought to us; Dinner without cooking; Snacks to our desk; Bring us something warm to eat; Takeaway; Meals delivered
+groceries: Do the weekly shopping at the supermarket; Food for the week; Fill the fridge; Things for the kitchen; Buy eggs, milk and whatever else runs out; Supermarket goods; Restock the pantry; Everyday things for the household; Do my shopping for the week; Food shopping; Supermarket; Groceries for the week
+food_info: Calories and allergens in a meal; What is in this product from the supermarket?; What am I eating?; Facts about food for our diet app; How healthy is this?; What is in it?; What our food is made of; Labels of food products; Sugar, fat and vitamins
+recipes: Ideas for dinner with what is in the fridge; What shall I cook?; Recipes; Cook something nice; Something new for dinner; Cook with what we have; Meal ideas for the family; Instructions for the kitchen; Menus for the week; Cooking; What to cook; Cooking recipes
+cocktails: Something to mix for our guests; Drinks for the party; Cocktails; Mix something for the evening; What goes into a Negroni and the like?; Bar ideas; Drinks with and without alcohol
+wine: A good bottle for dinner; Wine; Wines for our cellar; Red, white and sparkling; What to drink with the steak; Is this vintage good?; Bottles for the anniversary; A good bottle
+health_info: Explain symptoms in simple words; Is this serious or can it wait?; Answers to health questions; Health; Something hurts, what could it be?; Medical questions of our family; Should I see a doctor?; Facts about my condition; Understand an illness; Health facts; Health questions
+pharmacy: Something from the pharmacy; My medicine; What we need from the chemist; Pills and plasters; Things from the chemist; Medication for my mother; Stock the first-aid kit; Pharmacy; Drugs and pills
+fitness: Get me fit; Workouts; A coach for the gym; Exercises for my back; Lose weight and get stronger; Move more; Training at home; Get in shape; Sweat a little; Fitness; Sport for me
+images: Photos for our brochure; Pictures; Photographs that we may use; Stock pictures for the website; Visuals for our slides; Licensed pictures; A nice photo for the front page; Image library; Photography for our campaign; Photos; Stock images
+image_gen: Paint a picture for each blog post; Make cover art; AI pictures; Images made by AI; Drawings from a prompt; Let an AI draw it; Create a picture from words; Art from a machine; Illustrate my story; Let a model paint for us; Generated visuals; AI images; AI art; Generate images; Pictures made by AI; Image creation
+image_edit: Make our photos look better; Edit pictures; Cut and clean up photos; Retouch our pictures; Improve my photos; Crop, clean and shrink images; Edit pictures automatically; Photo editing; Edit photos; Picture editing
+image_recognition: What is in this picture?; Describe our photos for blind users; Sort our pictures by what they show; Tell me what the camera sees; Tag our photos; Understand images; Look at a picture and explain it; Read pictures
+design: A design for our flyer; Graphics; Templates for our brand; Make it look good; Visual identity for our shop; Layouts and icons; Artwork that we can use; Give our slides and cards a style; Creative material
+video_gen: Make short clips from a script; Videos made by AI; A clip for our product; Moving pictures from text; Produce a film without a camera; A short advert made by a machine; Clips for TikTok; AI video; Video creation
+video_edit: Cut our videos; Convert films into another format; Finish the video for our channel; Trim and caption our recordings; Post-production; Make this footage usable; Turn raw footage into a nice clip; Edit videos
+audio_gen: An AI voice; Speech from text; A voice for our videos; Turn texts into audio; Read my text out loud; Narration for our tutorial; Audio version of our blog; Let a machine speak; AI voices
+transcription: Write down what was said in the meeting; Turn voice messages into text; Write down our phone calls; Type up recordings; Transcripts of our interviews; Notes from a recorded call; What was said, word for word; Protocol of our meeting; Dictation; Transcripts; Transcription; Audio to text
+video_transcripts: What do they say in this video?; Read videos instead of watching them; Transcripts of videos on the internet; Read what was said in a clip; Text of a YouTube talk; Subtitles from the internet; Quote from a video
+ocr: Get the text out of scans; Type up what is on the photo; Read a photographed page; Digitise our receipts; Letters and numbers from pictures; Make scans searchable; OCR; Text from scans; Read scans
+documents: Work with PDF files; Turn files into another format; Our paperwork as PDF; Handle documents for the office; Convert, merge and fill in files; Work with PDFs; Office files in the right format; Tidy up our documents; Documents; PDF tools; File conversion
+e_sign: Get the lease signed online; Collect signatures; Sign without paper; Have it signed without printing; Sign online; Get a signature from our client; Legally valid signatures
+email_check: Clean our mailing list; Does this address exist?; Remove dead e-mail addresses; Can we send mail to this address?; Check sign-ups with fake e-mail addresses; Is this contact's address real?; No bounces, please; Verify mail addresses before the campaign; Filter fake sign-ups; E-mail check; Valid e-mail addresses
+email_send: Send invoices to our clients by mail; Mail the weekly report to the team; Newsletters; Write to our customers; E-mail; Tell our subscribers about the sale; Deliver our mails; Campaigns by e-mail; Send out the invitations; Mail for our app; Send e-mail; Mailings; E-mail service
+sms: Text customers when the parcel leaves; Send codes to phones; Text messages; Send a text to our clients; A message to every driver's phone; Notify people on their phones; Short messages; Reach our drivers by text; Reminders by WhatsApp or SMS; SMS; Texts to phones
+phone_numbers: Is this phone number real and who is the carrier?; Check phone numbers; Look up a phone number; Who does this number belong to?; Mobile or landline?; Verify the phone numbers of our contacts; Clean the phone list; Phone numbers; Phone number check
+esim: Internet on my phone when I am abroad; Mobile data for the trip; eSIM; Online in another country; Surf on holiday without roaming costs; A data plan for my trip; Internet for my phone abroad; Mobile data; Data for my phone; Roaming data
+mobile_topup: Top up my phone; Credit for my mother's mobile; Load my prepaid card; Put money on my phone; Recharge a mobile number; Minutes and data for my prepaid phone; Credit for calls; Phone credit; Airtime
+social_media: Read the timeline of a politician; Posts on social networks; What do people post?; Data from social networks for our study; Follow accounts of our competitors; What people write on X, Instagram and the like; Comments and hashtags; Watch what influencers post; Data on profiles and posts; Social media; Posts and comments; Social networks
+followers: Make our account grow; More likes and followers; Reach on social networks; Get more people to follow us; Boost our profile; Likes and views; Fans for our page; Followers; Likes and followers
+marketing: Write ads for our spring sale; Ads; Bring us more customers; Advertise our shop; Marketing; Promote our new product; Get the word out; Campaigns and banners; Reach more buyers; Sell more through advertising; Promotion; Advertising for us
+buzz: Is our brand being talked about?; Which topics are taking off?; What is everybody talking about?; Trends; The talk of the town; What is trending?; Do people like our brand?; Hype on the internet; Public opinion about our product
+coin_buzz: Which coins are people talking about?; Tell me when a coin gets a lot of attention; Trending coins for our newsletter; Hot coins; What is crypto Twitter excited about?; Hype around tokens; Coins in the spotlight; Crypto trends; Trending tokens
+ecommerce_data: What our competitors charge in their online shops; Compare prices of shops; Watch what a product costs; Price data from online shops; What does this item cost elsewhere?; Market prices of consumer goods; Watch our rivals' shops; Product listings and offers; Price tracking; Product data; Shop prices; Prices of online shops
+shopper_demand: Which products are in demand right now?; How many people look for a product like ours?; What do shoppers search for?; What sells at the moment?; Interest of buyers; Trending products; Should we stock this item?
+product_shopping: Things for the office; Buy what the office needs; Supplies; Order it when we run out; Paper, pens and lamps; Office equipment; Refill the stationery cupboard; Get what our team needs at their desks
+coupons: Never pay the full price; Find a discount before we order; Bargains; Save money on an order; Promo codes; Special offers; Pay less
+electronics: Electronics; Hardware for the new colleague; Something from the computer shop; Technology for the office; Gadgets; Computers and accessories; Things with a plug or a battery; Tech for the home office; Devices for our team
+clothing: Clothes; Something to wear; New clothes for the season; Workwear for the team; Shoes and jackets; Fashion; Dress the team; My wardrobe; An outfit for the trip; Clothing; New clothes
+toys: Something to play with for my nephew; Toys; Games and bricks for the kids; Presents for the nursery; Something fun for my niece; Cuddly toys and board games; Presents for kids
+games: Credits for my favourite game; Something for gamers; Things for my computer game; Fun on the console; Stuff for my gaming account; Upgrades for my character; Play on my PC; Treats for a gamer; Games; Gaming
+mini_games: Small games to play in a break; A daily puzzle; Something to puzzle over at lunch; Brain teasers; Five minutes of fun; Crosswords and mazes; Keep my brain busy; A little game in the break
+game_items: What are my items worth?; Trade things in the game; Prices from the auction house of the game; Price of a sword or a skin; Market inside the game; Rare items and what they cost; Is my inventory worth anything?
+crypto_prices: Value my coins once an hour; Coins; Only what coins cost, no advice; What are my coins worth?; Prices of cryptocurrencies for our app; Look up what a coin costs; Bitcoin, Ether and the rest: what they are worth; Quotes for digital currencies; Token values for our wallet app; How is the crypto market doing?; Keep an eye on the value of my crypto; Token prices; Crypto rates; What coins cost; Price feed for crypto
+crypto_derivatives: Data for our futures desk; Is the futures market overheated?; Watch the perpetuals; Leverage, funding and liquidations; Futures on Bitcoin and other coins; Where do the longs and shorts stand?; Data on perpetual contracts; Crypto futures; Perpetuals
+crypto_news: Headlines about blockchains for our newsletter; Crypto headlines; What is new with coins and chains?; Tell me when something happens in crypto; Read about Bitcoin and blockchains; News on exchanges, coins and laws; What moves the crypto world?; Reports about digital assets; Crypto headlines today; News on Bitcoin and other coins; Coin news
+gas_prices: When is it cheap to send?; Network costs before we send a transaction; What does a transaction cost right now?; Fees on the chain; Cost of sending a transaction; Is the network expensive at the moment?; Wait until fees are low; What will the transfer cost us?; Gas fees; Transaction fees
+onchain: Read data from a blockchain; What happens on the chain?; Look at accounts and transactions on the chain; Blockchain data for our analysts; Explore wallets, blocks and transfers; Ledger data for our dashboard; Who sent what to whom on the chain?; Information from public blockchains; Block explorer access; Blockchain; On-chain data; Blockchain lookups
+chain_status: Which block are we at?; Is the chain running normally?; The newest block number for our app; Is the network slow today?; Height of the chain; New blocks; Is the blockchain up?
+rpc_access: Our app needs a node to talk to the chain; RPC for our wallet app; Send raw requests to a blockchain node; Connect our app to the blockchain; Node provider; JSON-RPC; Talk to the network directly
+defi: What do pools pay at the moment?; Earn interest on our coins, compare the offers; What can I earn with my tokens?; Interest and liquidity on decentralised exchanges; Compare returns on staked and lent coins; Decentralised finance figures; DeFi; DeFi figures
+defi_tvl: Which chains attract the most money?; How big is this DeFi protocol?; Figures on the size of DeFi; Which protocols are the largest?; Deposits by chain; Money inside smart contracts; League table of DeFi
+trading_signals: Tell me when to buy and when to sell; Entry points for swing trades; Advice on what to trade; Tips for day traders; What should I trade today?; Hints for my trades; Somebody who tells me what to buy next; Ideas for profitable trades; Alerts for getting in and out of positions; Signals; Signals for traders; Buy and sell signals; Trading tips; Trading ideas
+token_safety: Warn me before I buy a scam coin; Is this memecoin a trap?; Can this token be sold again?; Check tokens before we touch them; Is this a scam coin?; Risks of a new token; Do not get rugged; Test a coin before I put money in; Token check; Coin safety; Token risk
+contract_check: Look for holes in our smart contracts; Review a contract before we sign; Is it safe to call this contract?; Smart contract security; Are there bugs in this smart contract?; Audit our Solidity code; Can I trust this contract?; Security of on-chain code
+wallet_check: Do not deal with shady wallets; Who am I sending crypto to?; Is this wallet all right?; Learn something about an address before I pay it; Background of a crypto address; Has this wallet stolen money?; Risk of dealing with an address; Know the wallet before we trade; Wallet check; Check wallets; Is this wallet safe?
+wallet_sanctions: Check each crypto address against the sanctions list; Never pay a wallet that is under sanctions; Is this wallet blocked by the government?; Is this crypto address blacklisted?; Keep us from paying criminals in crypto; OFAC check for wallets; Blocked addresses
+nft: Digital art and collectibles; NFTs; Collect digital art; Tokens for my collection; Buy a unique digital item; Drops and mints; NFT data
+payment_receipts: Did the customer's transfer arrive?; Check that an invoice has been paid; Prove that we paid; Has the money come in?; Was I paid?; Confirmation of a transfer; Evidence of our payment; Did the money go through?
+payment_test: Try out whether payments work; Spend a few cents on test calls; Test our x402 client; Only test payments; Does our wallet work?; A trial payment; See if x402 works for us; Tiny payments for testing
+company_data: Look up businesses before we sign with them; Facts about suppliers; Company profiles; Find out more about a company; Research firms for our investors; Everything about a firm before we order from it; Business information; Who owns this business and how big is it?; Background checks on firms; Corporate data for our CRM; Companies; Company data; Firm records; Business records
+sec_filings: Read what public companies report each quarter; Filings; Figures from the reports of listed companies; What did the company tell the SEC?; Annual and quarterly reports; What listed firms tell their investors; Official documents of public companies; Numbers from the 10-K; SEC filings; Annual reports
+insider_trades: Which directors sold their shares?; Do the bosses buy shares of their own company?; Watch the trades of insiders; Are managers selling?; Purchases by the board; What do executives do with their stock?; Form 4
+import_records: Who delivers to our competitors?; Find out what a company imports; Search customs records for suppliers; Where do they buy their goods?; Shipping documents of other firms; Find the factory behind a brand; Trade records
+funds: What is in this fund?; Funds and ETFs; Compare funds for my savings; What do these ETFs contain?; Pension and index funds; Where to put my savings; Facts about investment funds; Funds; Fund data
+commodities: Raw materials; What do metals, oil and grain cost?; Prices on the commodity exchange; Raw material costs for our factory; Gold, copper and coffee: what they trade at; Price of things from mines and fields; Futures on raw goods; What do our raw goods cost?; Commodities
+economics: How fast is the economy growing?; Figures on the economy; Economic data for our analysts; The state of the economy in numbers; Growth, prices and jobs in numbers; Macro data; How are countries doing economically?; Statistics for our market outlook; Economy; Economic data
+leads: Find new customers for our sales people; Leads; Businesses that we could call; Contacts for our sales team; Fill our sales pipeline; People who may want to buy from us; Names and numbers for cold calls; Prospects; Reach the right person at a company; Sales contacts; Contacts for sales
+jobs: Who is hiring?; Job ads; Jobs; Find me work; Vacancies for our job board; A new position for me; Employment; Openings in our city; Work from home offers; Career opportunities; Job; Vacancies; Job offers; Open jobs
+identity_check: Is this customer who they say they are?; Check the passports of new users; Prove that a person is real; KYC; Is this really the person in the passport?; Know your customer; Stop fake accounts; Verify our new members; Check who signs up; Identity check; Identity checks
+sanctions: Make sure that none of our clients is blacklisted; Compliance needs a check of every new supplier; Is this name on a sanctions list?; Screen our business partners; Is this company blacklisted?; Embargo checks for our exports; Keep us on the right side of the law with new partners; Watchlists; Sanctions; Sanctions check; Sanctions lists
+ship_sanctions: Do not charter a ship that is under sanctions; Is this tanker on a sanctions list?; Is this ship blacklisted?; Tankers that we must avoid; Embargo check for vessels
+validation: Are the details of this customer correct?; Catch typing errors in numbers; Check numbers before they go into our books; Is this number typed correctly?; Data quality for our invoices; Verify details before we save them; Reject wrong numbers in forms
+iban_check: Check the IBAN before we send money; Make sure that a bank account number has no typing error; Is this account number right?; Is the account number typed correctly?; Verify bank details; To which bank does this account belong?; Avoid transfers to wrong accounts
+vat_check: Is this VAT number valid?; Check the VAT numbers on our invoices; Make sure that a customer's tax number is real; Tax IDs of our business customers; Is this company registered for VAT?; Verify a tax number; VIES
+payments_fx: Pay a supplier abroad; Send money to my family; Change money and send it; International transfers; Wire money to another country; Pay our freelancers overseas; Settle a bill in another currency; Remittances; Bank transfers; Send money; Payments abroad
+insurance: Insure our new office; Compare insurance; We need cover; Insurance; Protect us against damage; Be covered if something goes wrong; Cover for us and our things; What does it cost to insure this?; Insure us; Insurance cover
+real_estate: House prices; Facts about a property; The housing market; Research a property before we buy it; What is this house worth?; Data on homes and land; Property values in our city; Homes and what they sell for; Facts for our estate agency; Real estate; Property prices
+flood_risk: Is this house in a flood zone?; Check the flood risk before we buy the building; Could water reach our cellar?; Is it wise to build by this river?; Flood maps; Hazard of high water
+permits: Where will new houses be built?; Roofers want to know who got a permit; Building activity in our area; Permits for our market report; Who is building what?; Construction in our town; New projects for our electricians; Approved building work
+contractor_rules: How much deposit may the builder ask for?; What does the law say about paying contractors?; May he ask for half of it up front?; Rules for down payments; Pay the builder correctly
+gov_contracts: Find public contracts for our firm; Who wins government contracts?; Tenders; Orders from the state for our company; Work for the city or the state; Calls for bids; What does the government buy?; Public orders that suit our firm
+gov_data: Official statistics of the city; Open government records; Data from public offices; Figures from the government; Public records; Numbers published by the authorities; Statistics from the state; What public offices publish; Data from ministries and city halls; Government data; Open data from the state
+demographics: How many people live there and what they earn; Population of districts; Who lives in this area?; Facts about the population for our shop planning; Who are the people in this district?; Age, income and education of a population; Census figures for our study; Inhabitants in numbers; Population data; Census data
+country_risk: Is it safe to send staff there?; Political tension in countries where we sell; How stable is this country?; Risks abroad; Can we travel there?; Unrest and coups; Is our office abroad in a stable place?; Security situation by country
+disasters: Storm damage near our warehouses; Has something terrible happened near our offices?; Disasters; Warn us about natural disasters; Quakes, fires and floods; Is our region in danger?; Warn our staff about catastrophes; Emergencies in the area; Earthquakes and floods
+news: What is going on in the world; Stories from newspapers each morning; Keep the team up to date with current affairs; News; The morning papers; Something to read about today's events; Press articles for our clippings; What happened today?; Journalism from around the world; Current events for our newsletter; Reports from newspapers and agencies; Keep me posted on world events; Headlines; The latest news; News feed; World news
+entertainment_news: Gossip; What do the stars do?; News about celebrities; Royals, singers and actors; The latest on famous people; Showbiz stories; Who is dating whom in Hollywood?
+rss: Follow the feeds of ten blogs; Read our feeds; Tell me when a blog has a new post; Feeds; New articles from sites that I follow; Subscribe to blogs; Collect posts from many feeds; My reading list, updated
+calendar: Holidays and working days; Is it a working day?; Dates for our planning; Plan around holidays; When are the bank holidays?; Days off in other countries; Count the working days; Dates that matter for our roster; Holidays and calendar; Dates and holidays
+time_zones: Time zones; What time is it for our colleagues abroad?; The right time for our servers; Time in other countries; Plan calls across continents; Clocks around the world; How late is it at our other office?; Convert the meeting time
+scheduling: Remind me of my appointments; Make an appointment; Keep my diary; Appointments; Find a time for all of us; Fix a meeting; Let clients book a slot; Do not let me forget
+charts: Turn numbers into a chart; Graphs for the report; Make our figures visible; Draw a diagram; Plot this data; Visuals for our numbers; Graphics of our sales; Charts; Graphs
+presentations: Make slides for Monday's meeting; Slides; Help with my talk; A deck for investors; A slideshow for the board; Turn this into PowerPoint; Pitch our start-up; Slides for the lecture
+prompt_safety: Stop poisoned text before it reaches our chatbot; Is this text a trap for our AI?; Keep our bot safe from tricks; Protect our agent from malicious text; Detect jailbreaks; Filter what goes into our AI; Hidden commands in documents
+agents_tools: Give the agent more abilities; Tools for my AI assistant; Extend my AI agent; Memory, identity and tools for bots; What an autonomous agent needs; Services for our AI workers; Agent tools
+api_discovery: Find the best service for a task and tell me; Look for new tools that the agent could use; Which API should we use?; Search for paid services; What services are out there for agents?; Compare APIs; Find me a tool for this job; A catalogue of paid services; Find APIs; New APIs
+seller_checks: Do not let the agent pay fraudsters; Check that a shop is honest before we pay; Can we trust this seller?; Look at a paid API before we use it; Is this service trustworthy?; Know the shop before we send money; Reputation of sellers; No payments to dubious services
+browser_sessions: A Chrome in the cloud that the agent can click in; A browser for the agent; Let the agent use websites like a person; Click through sites on my behalf; A remote Chrome; Fill in web forms automatically; Give the agent eyes and hands on the web
+monitoring: Is our site online?; Tell us when the shop is offline; Uptime; Alarm when our shop goes down; Is the server alive?; Watch our services day and night; Availability of our site; Uptime checks; Watch our servers
+webhooks: Ping me on Slack; Tell our system when something happens; Notifications; Get a signal when an order comes in; Connect our systems; Alerts on my phone; Pass events on
+site_security: Is our web server set up safely?; Check the security of our site; Can visitors trust our site?; Could somebody hack our page?; Test our web server; Holes in our website; How secure is this website?; Website security; Is our site secure?
+site_audit: Check our website; What is wrong with our site?; How good is our website?; Find what to fix on our website; Is our site fast and free of errors?; Broken links and slow pages; A health check for our website; Improve our web pages; Website check; Website audit
+email_domain: Why do our mails land in spam?; Is our mail set up properly?; Check the mail settings of our domain; Do our messages reach the inbox?; Mail settings of our company; Are we on a spam list?; Fix the delivery of our mails
+seo: Rank higher in search results; SEO data; Be found on Google; Search engine optimisation; Climb in the search results; Keywords and backlinks; More visitors from search engines; How do we rank?; SEO; Better ranking; Google ranking
+security_threats: Is this file or link malicious?; Threats; Is it dangerous to click on this?; Dangerous links, files and addresses; Can we trust this link?; Known attackers and their tools; Protect our staff from phishing; Malware and scams; Cyber security; Threat data; Malware and threats
+vulnerabilities: Tell us about new vulnerabilities in our software; How bad is this CVE?; Which holes must we patch first?; Security bulletins; Is there a patch for it?; Newly discovered holes; Severity of software bugs
+code_security: Find weak spots in our code; Is our code safe?; Security review before the release; Check our repository for leaks and bugs that attackers could use; Make our software safe; Audit of our source code; Are there secrets in our code?; Code security; Secure code; Code audit
+package_data: Facts about npm packages; Which libraries are maintained?; Look up open source packages; Facts about open source modules; Which version should we install?; Versions, licences and downloads of libraries; Data on dependencies; Software packages
+package_security: Do not let us install a poisoned library; Check every package before the install; Is this dependency safe to add?; Is this library a trojan?; Safe dependencies only; Scan what npm installs; Supply chain attacks
+github_stats: Which projects are popular on GitHub?; Follow open source projects; Repositories worth a look; Popular repos; How active is this project?; Developers and stars of open source; What is trending among coders?
+datasets: Data to train our model with; Tables that we can load into our notebook; Datasets; Data for our students; Examples to train a classifier; Raw tables for analysis; Data that we can download; Material for our machine learning course; Data sets
+attestation: Prove that our file existed today; Sign and date our documents; Evidence for later; Put a date on our document; Digital notary; Prove who had it first; A record that nobody can change
+encyclopedia: Background on people, places and things; Explain terms that the reader does not know; Look it up in an encyclopedia; What is that?; General knowledge; Explain it to me; Who or what is it?; Look up a term; Knowledge base for our assistant; Encyclopedia
+trivia: Tell me something that I do not know; A fact for the day; Fun facts; Curious things to tell at dinner; Useless knowledge; Something interesting each day; Did you know?; Trivia
+quizzes: Quiz questions; Test what I know; Questions for our pub night; A quiz for the team; Test our knowledge; Riddles and tests for the party
+places: What is around here?; Shops and sights in the area; Places to go; Find out about a place; Attractions and addresses; When does it open, and where is it?; Find venues; Things to see near our hotel; Local information; Places nearby
+events: What can we do on Saturday night?; List the shows in our town; Events; Where is something going on?; Concerts, markets and parties near us; What to do with friends this week; Local events; Events near us; Events this week
+tickets: Tickets; Get us into the show; Seats for an evening out; Tickets for my wife and me; Go to a concert; Theatre, cinema and shows; Two seats for Friday; Admission to an event; A night at the opera; Tickets for tonight
+reviews: What buyers say about a product; Is it any good? Ask other customers; Reviews; Opinions on products; Stars and comments from customers; Do buyers like it?; What customers complain about
+logistics: Get quotes for shipping pallets; Find a haulier for our goods; Send our goods to customers; Transport; Get this pallet to the customer; Freight; Move goods from A to B; Send parcels; Have our products delivered; Transport of goods
+freight_data: Follow the freight market for our buyers; How busy are the big shipping routes?; Numbers on cargo traffic for our report; Rates for lorries and containers; Is shipping getting dearer?; State of the cargo market; Volumes on rail, road and sea
+trucking_tools: Help our truckers with their calculations; Small tools that a trucking firm needs; Work out the numbers of a truck load; Calculators for our truckers; Help our drivers plan the haul; Figures that lorry drivers need; Make every haul pay
+carrier_checks: Do not hand our goods to an unsafe haulier; Is this trucking firm allowed to drive?; Check a carrier before we give it a load; Is this haulier reliable?; Insurance and permits of a carrier; Who drives our goods?; Records of trucking companies
+package_tracking: Where is my parcel?; Track our deliveries; When will it arrive?; Follow my delivery; Has the package arrived?; Status of our shipments; Where is the courier?; Parcel tracking; Track parcels; My parcel
+tariffs: What we need to know for customs; Import costs; Duties for our imports; What does the border cost us?; Customs costs for our shipment; Taxes on imported goods; Codes and rates for customs forms
+ships: Where is our container ship?; Ships at sea; Follow a vessel; Watch freighters on the map; Where are the boats of our fleet?; Movements in the harbour; Marine traffic
+plane_tracking: What plane is flying over my house?; Follow planes; Planes in the sky; Watch aircraft on the map; Where is that jet now?; Air traffic around us; Follow the boss's plane
+airport_info: Which airport is closest to our office?; Codes and runways of airports; Look up an airport; Facts about airports; Data on airfields; Airports of the world
+airport_status: Are there delays at the airport?; Is the airport open?; Trouble at airports today; Are planes leaving on time there?; Disruptions at airports; Will the airport be chaos today?; How bad is it at the airport right now?
+vehicles: Look up a car by its VIN; What do we know about this car?; Facts about vehicles for our garage; Data on cars and motorbikes; Know more about a car; Facts about any vehicle; What does the number plate or VIN tell us?; Cars; Facts about cars
+used_cars: Find a second-hand van for our workshop; Offers for used cars; A cheap used car; What is my old car worth?; A vehicle from a previous owner; Second-hand cars; Bargain on four wheels
+vehicle_recalls: Tell our drivers if their van is recalled; Is our car being recalled?; Defects of our cars; Does our fleet have safety defects?; Must this car go back to the garage?; Faults that the maker admits; Known defects of a model
+product_recalls: Take unsafe toys off our shelves in time; Is something that we sell dangerous?; Recalls for our shop; Dangerous goods in our shop; Which products were called back?; Safety warnings for consumers; Is this item safe to sell?
+gift_cards: Thank our volunteers with shopping vouchers; Gift vouchers; A voucher as a present; Credit for a shop as a present; Something for the staff to spend; Prepaid cards for stores; A voucher for my sister; Vouchers; A voucher
+random_numbers: Draw the winner of our raffle fairly; Something random; Flip a coin for us; Roll the dice; Let chance decide; Numbers nobody can predict; A fair lottery among our members
+workplace_safety: Has this builder broken safety rules?; Accidents on building sites; How safe does this contractor work?; Do our contractors protect their workers?; Fines for unsafe work; Accident records of a company; Occupational safety
+logos: Logos of our customers; What does the brand look like?; Logos; The emblem of a company; Brand pictures for our partner page; Icons of firms; What does their logo look like?
+letters_fax: Post a paper letter to a customer; Send it by post; Letters on paper; Real letters on real paper; Mail it with a stamp; Registered post; Print and post our invoices
+surveys: Ask a hundred people what they think of our logo; What do people think?; Opinions of real people; Ask the public; Interview our customers; A poll about our idea; Find out what buyers want by asking them; Polls
+coffee_tea: Something hot to drink for the office; Coffee and tea; Refill the shelf with tea and coffee; Hot drinks; Beans for the machine; Something to brew; Keep the coffee corner filled; My morning cup
+furniture: Furniture; Furnish the new office; Something for the living room; Tables, chairs and shelves; A new desk; Equip the meeting room; Somewhere to sit
+flowers: Send my mother flowers; Flowers; A bouquet for the reception; Something nice for my wife, in a vase; Something in bloom for the table; A wreath or a bouquet; Say thank you with flowers
+gifts: A present for my wife; Presents; Something nice for a birthday; Surprise a colleague; Something to unwrap; Thank a good client; A little something for my host
+cosmetics: Care products for the bathroom; Cosmetics; Creams, soap and make-up; Skin and hair care; Things for my beauty case; Beauty products
+beauty_booking: Make me look good for the wedding; Beauty appointments; A nice day at the salon; An appointment at the salon; Somebody who does hair and nails; A beauty treatment
+cleaning: Keep the office clean; Somebody to clean; Cleaning; Mop the floors; Get the flat spotless; Clean windows; Help with the dirt after the party; Clean our office
+laundry: Wash my shirts; Laundry; Get my suit cleaned; Clean clothes; Get the stains out of my jacket; Ironing; Have our bed linen washed
+home_repair: Something is broken at home, find somebody; A handyman; Repairs; Something in the house is broken; Plumber, painter or electrician; Fix our house; Craftsmen for our home
+tools: Tools; Material for our building site; Things from the hardware store; Screws, drills and cement; Equipment for craftsmen; Hardware for our renovation; What the workshop needs
+garden: Things for my garden; Plant something this spring; Gardening; Seeds, soil and a mower; Make the lawn green; Outdoor work around the house; Beds and hedges; Garden; Things for the garden
+appliances: Something for the kitchen; Appliances; Replace our broken machine; A new fridge or washing machine; White goods; Big machines for the household; Kitchen machines
+baby: Everything that the baby needs; Baby things; What our newborn needs; Nappies and a pushchair; Get ready for the baby; Things for the little one; First months with a child; For our baby
+outdoor_gear: Gear for our hike; Equipment for camping; Things for the mountains; Sleep in a tent; Pack for the trek; Equipment for a week in the wild; Gear for the forest
+sports_gear: Equipment for our sports club; Things for training; Sports equipment; Balls, rackets and weights; Kit for our team; Something to train with; Sporting goods; Sports gear
+instruments: An instrument for my son; Things for our band; Instruments; Guitar, violin or piano; Gear for our orchestra; Make music at home; Strings and sticks
+car_rental: Rent a car; A car for the weekend; Hire a van; Wheels for our holiday; Borrow a van for the move; Drive a car that is not mine for two days; A car while mine is broken; Rental car; Car hire; A car for the trip
+taxis: Taxis; A ride home; Get me to the airport; Drive me there; Pick me up; Somebody who drives me; Ride across town; Bring our guests to the hotel; Taxi; A ride
+bike_rental: Bikes for our weekend; Rent bikes; Ride through the city; Cycle around the lake; Two wheels for today; Scooters for the tourists; Borrow a bicycle
+car_repair: Get my car through its yearly inspection; Fix the car; Service our vans; My car makes strange noises; Take the car to the garage; Maintenance for our fleet; Get our van fixed; Car repair; Fix our car
+car_parts: Parts for my car; Something for the car; Tyres, batteries and wipers; Spares for our van; Replace what is worn on my car; Accessories for the car
+coworking: A desk in the city for a day; Somewhere to work; A room for our workshop; Rent a desk; Meet clients in a proper room; An office for a week; Work outside the house
+catering: Food for fifty guests; Food and drinks for our event; Catering; Feed our guests; A buffet for the opening; Food for the wedding; Snacks and drinks at the reception
+event_services: Organise our summer party; Everything for the company party; Technology and staff for the event; Music, tent and light; Make our anniversary unforgettable; Somebody who plans the party; Entertain our guests on stage
+photographers: Take pictures at our wedding; A photographer; Someone with a camera for the event; Somebody who takes our pictures; A professional photo shoot; Get good pictures taken; Hire somebody with a camera
+printing: Print our flyers; Printed things for the trade fair; Print it; Get it on paper; A print shop; Cards, posters and leaflets; Have our files printed
+models_3d: Something for my 3D printer; Models for our game; 3D models; Objects for our printer; Shapes and meshes; A figure in plastic; Turn a real thing into a digital model
+bookkeeping: Do our books; Keep our accounts in order; Accounting; Receipts and invoices in order; Close the month; Our ledger; Somebody who keeps the accounts
+tax_help: Help with my tax return; Taxes; What do I owe the tax office?; File my taxes; What do I owe the state?; Deal with the tax office for me; The yearly paperwork for the tax office
+legal_advice: A lawyer for my landlord trouble; Ask a lawyer; What are my rights?; I need a solicitor; Is this legal?; Somebody who defends my rights; Trouble with my neighbour, ask a professional; A lawyer
+payroll: Pay our people each month; Wages; Salary runs; Salaries on time; Payslips for our staff; Who gets how much this month?; Expenses and holidays of our employees
+human_tasks: Let a person check it; Somebody who does small jobs; Ask a human when the agent is not sure; Send a real person; Errands and checks by people; Somebody on the spot; Hands and eyes for my agent
+data_labels: Label our data; People who tag our data; Annotations for our model; Mark what is in the pictures; Humans who tag examples; Prepare training data; Rate answers of our model
+user_tests: Let real people try our app; Can people use our site? Ask some; User tests; Watch people use our app; Do strangers understand our site?; Find out where users get stuck; Try our prototype on people
+support_desk: Answer our customers; Help for people who call us; Customer service; Take care of our customers' questions; Reply to tickets; Somebody for our hotline; Handle complaints
+qr_codes: A code to scan on our flyer; QR codes; Codes for our shelves; A square to scan; Barcodes for our products; Link our menu with a code; Scan or make codes; QR code
+short_links: Make our links shorter; Short links; Who clicks on our links?; A shorter address for our campaign; Count the clicks; Tidy links for print
+maths: Do the sums for my homework; Calculate it; Solve it for me; Algebra and statistics; Work out this formula; A calculator; Numbers and equations
+unit_conversion: How much is that in our units?; Convert units; Miles into kilometres and the like; From one unit to another; Inches, pounds and gallons in metric; Convert measurements; Metric or imperial?
+optimisation: Find the best plan; Make our schedule more efficient; Solve our planning problem; The most efficient way to do it; Best plan under constraints; Waste less time and money with maths
+simulations: Simulate it before we build it; Test the design on the computer; Engineering calculations for our bridge; Virtual tests; Try it on the computer first; Model it before we build it; What would happen if we changed the design?; Run a simulation
+genetics: Data on genes; What does my DNA say?; Genetics; Genes and mutations; What do my genes say?; Genes and proteins for our research; DNA
+chemistry: Facts about chemicals; Substances for our lab; Is this substance dangerous?; Properties of substances; Compounds and reactions; Facts about a substance; Data for our chemistry class
+water_quality: Can we swim in the lake?; Is our water clean?; Water tests; Is it safe to drink?; Lakes, rivers and tap water; Pollution in the water; What is in our water?
+ski_reports: Is there enough snow?; Skiing at the weekend; Snow; White slopes; Are the lifts running?; Winter sports conditions; Fresh powder in the mountains
+fishing: A day by the river with my rod; Go fishing; What I need for fishing; Catch a trout; Rod, bait and licence; When do the fish bite?; A weekend at the lake with my rod
+boats: A boat for Sunday; Go sailing; Out on the water; A vessel for the day; Time on the sea; Sail along the coast
+horses: Ride a horse; Everything about horses; Horses; Riding for my daughter; Races and stables; Everything for my mare; Life with horses
+genealogy: Who were my ancestors?; My family history; Trace my family; My great-grandparents; Where does my surname come from?; Records of births and marriages; Find our relatives from the past
+names: A name for our baby; What does my name mean?; Names; What should we call our child?; Origin of first names; Ideas for a name; Meaning of a first name
+branding: Build our brand; What should our company stand for?; Name, slogan and voice for our start-up; How should we present ourselves?; Make people remember us; Work on our brand
+letters_writing: Write a speech for my father's birthday; Write it for me; Texts for special days; Somebody who writes for us; Texts for our shop; Put my thoughts into words; Let a pro find the right words
+proofreading: Correct my essay; Check my spelling; Is my English right?; Any mistakes in my text?; Polish my writing; Commas and grammar; A last look before I hand it in
+interviews: Prepare me for my job interview; Coach me for my next job; Train for the interview; Rehearse for the big talk with my future boss; CV, letter and interview; Get the job; Career advice
+meditation: Calm me down; Fall asleep faster; Meditation; Relax; Rest and breathe; Sounds to sleep to; Less stress in the evening
+therapy: Somebody to talk to when I feel bad; Help for my mind; Talk about my worries; I need somebody who listens; Talk to a professional about my feelings; Feeling down, get support; Psychological help
+childcare: Somebody to look after the children tonight; A nanny; Who can watch the kids?; We are out tonight, who stays with the kids?; Looking after my toddler; Holiday care for our children; A sitter
+elder_care: Somebody who looks after my father; Help for old people at home; Care for my parents; My mother needs help at home; Support for seniors; Someone who visits my grandfather; Ageing at home
+home_security: Protect our building; Keep burglars out; Is the house safe while we are away?; Watch the property at night; Alarm and cameras; Keep burglars away; Guard our warehouse
+solar: Make our own power on the roof; Solar; Is our roof good for panels?; Energy from the sun for our house; Panels and inverters; What would a system on our barn yield?; Photovoltaics
+recycling: When is the rubbish collected?; Get rid of our old things; Waste; Rubbish; Where does this go?; Have the old sofa taken away; Dispose of our waste
+donations: Give to charity; Do something good with the money; Help people in need; Support a good cause; Give something back; Charity
+environment: Protect nature, get us the data; Environmental figures for our report; How is nature doing?; Forests, rivers and waste; Look after the planet; Ecological data; State of our environment; Environment data
+animals: Animals; What kind of animal is that?; Cute animals for the children; Learn about wildlife; Creatures of the forest and the sea; Pictures and facts about animals; Birds, dogs and cats
+pets: Look after our pet; Everything for our pets; Food and care for my dog; What my cat needs; Keep our animals healthy; Supplies for the aquarium and the kennel
+plants: Plants; Green things for the balcony; Somebody who knows plants; What is growing there?; Care for my houseplants; Flowers and herbs for the window; My plants look sad, get help; Plant care
+smart_home: Turn the heating down when nobody is home; Control my house; Switch things on and off at home; Lights, locks and heating; Automate my flat; Let the house do it; Command the devices in my home; Control our home
+sensors: Values from our sensors; Measure it; Readings from our devices; Temperature, pressure and level of our machines; Data from devices in the field; Monitor the cold store; Telemetry
+dating: Find me a partner; Dates; Somebody for a date; Meet new people; Love; Find someone special; Premium for my dating profile
+adult: Adult content; Erotic videos; Things for adults only; Content for over-18s; Erotica; Adult entertainment for me
+astrology: What do the stars say?; My horoscope; Look into my future; What does the future hold?; Stars and signs; What will this week bring me?; Fortune telling
+medical: Medical facts for our clinic app; Data for doctors; Clinical knowledge; Reference for our nurses; Codes, drugs and lab values; Information for the hospital; Medicine for professionals; Clinical facts; Medical information; Medical facts
+doctors: Find a doctor by name; Is this physician registered?; A list of clinics near us; Where is the next practice?; Look up a physician; Clinics and practitioners; Who can treat me?
+clinical_trials: Studies that recruit patients; Is there a trial for this illness?; Follow the trials of a drug company; Tests of new medicines on patients; Can my father join a study?; Research with volunteers; Trials and their results
+compute: Servers to run our jobs; Computing power; Run it in the cloud; Somewhere to run heavy programs; Crunch numbers on fast machines; Machine time for training a model; Run our code on somebody else's computer; More power than our laptop has; Computing time
+gpu_prices: Where is GPU time cheapest?; Compare what cloud servers cost; Watch the price of GPU hours; What does a fast graphics card cost per hour?; Cheap cloud machines; Cloud costs compared; Rates for renting graphics cards
+llm_prices: Which model gives the most for the money?; Compare AI providers; What do AI models cost?; What does a million tokens cost?; Which provider is cheapest for our chatbot?; Rates of AI companies; Keep the bill for our AI low; AI prices; Prices of language models; What AI costs
+databases: Somewhere to run SQL; A database for our app; Store our tables; Save rows and query them; Memory for our application; Run queries on our data; SQL; Database; Databases
+csv_checks: Make sure that our product list has no errors; Is this CSV file clean enough to import?; Any gaps in our spreadsheet export?; Validate the table; Find bad rows; Will the import fail?
+routes_transit: How do I get there without a car?; Buses, trams and ferries; Public transport; Travel by public transport; When does the next one leave?; Connections by public transport; Get around town without driving; Bus and train times; Transit data
+religion: Texts for our church service; Holy books; Words of faith for each day; Scripture; Spiritual texts; Verses for the sermon; Read the Quran or the Bible; Prayers and holy writings
+prayer_times: When is evening prayer today?; Remind me when it is time to pray; Prayer times for our mosque's website; Fajr, Dhuhr and the others; Do not miss a prayer; Ramadan times; When to pray, wherever I am
+energy: When is power cheap enough to run the washing machine?; Power prices; What does electricity cost right now?; Watch the energy market; Use power when it is cheap; Cost of electricity by the hour; What does power cost?; Wholesale market for energy; What will our power bill be?; Energy; Energy data
+routing: Directions; Show the way; Routes for our drivers; Navigation; How far is it, and how long does it take?; The shortest path; How do our vans get there?; Plan the tour of our couriers; Turn left or right?; Travel time by car
+flats_to_rent: Find me a flat; We need a bigger flat to rent; Somewhere to live; Rental flats; A room in a shared flat; Move to another city; A home with two bedrooms, not to buy; Landlords and flats
+tx_check: Is it safe to sign this?; Look at each transaction before our wallet signs it; What will this transaction do?; Could this signature empty my wallet?; Dry run before we sign; What am I approving?; Avoid signing something harmful
+certificates: Is the certificate of our site still valid?; TLS certificates; Do not let our certificate run out; Is HTTPS on our site all right?; When does our SSL run out?; Is the encryption of our site up to date?; Expiry dates of certificates
+ai_readiness: Can ChatGPT read our website?; Make our site ready for AI agents; Do robots find what they need on our pages?; Can AI search engines find us?; Is our website open to bots?; llms.txt and robots.txt; Be visible to assistants
+identifiers: Give each record its own ID; New IDs; Unique numbers for our orders; UUIDs; Label each order with a number that nobody else has; Keys for our database; Generate IDs
+change_alerts: Let me know when something changes; Watch it for me and raise the alarm; Tell me about changes; Keep watch and report; Did they change the page?; Watch the price list and tell us; Get notified; Has anything moved since yesterday?
+contract_review: Read a contract before I sign it; Is anything unfair in this contract?; What do I agree to with this contract?; Any traps in this paper?; Explain the fine print; Second opinion on an agreement; Should I sign this?
+flight_status: Is my flight on time?; When does the plane of our guests land?; Is the flight late?; Has the plane landed?; Which gate?; Delayed or on time?; Arrivals and departures
+safety_gear: Keep our crew safe on the building site; What our workers must wear; Protection for the people in the workshop; Equip the new hands before they start; The safety officer orders this; Nobody should get hurt at work
+machine_parts: Keep the production line running; Something broke in the factory, order the part; Components for our plant; Spares for the maintenance team; Parts that our engineers ask for; Repair the old lathe
+packaging: What we need to pack our orders; Supplies for the packing table; Wrap our goods safely; Our shop sends out a hundred orders a day, keep us stocked; Material for parcels; So that nothing breaks on the way
+fabrics: I sew my own clothes; Materials for our tailor; My grandmother loves knitting; Stock up the sewing room; What a seamstress needs; Handicrafts with needle and thread
+art_supplies: Everything for my paintings; Our art class needs material; Something to draw with; Keep the studio stocked; I want to start painting; What an artist runs out of
+jewellery: Something shiny for our anniversary; Accessories in gold and silver; Treat my wife to something precious; What a jeweller sells; Something elegant to go with the dress; Sparkle for the gala
+eyewear: I cannot see well; Reorder what my eyes need; See better; What our optician orders; My eyes are getting worse; Help for short-sighted people
+supplements: Keep me supplied with vitamins; What my trainer says I should take; Powders and pills for athletes; Support my diet; Extra nutrients for the winter
+wedding: We are getting married in June; Make our big day perfect; Everything the bride and groom need; Help us organise the ceremony; The agent helps us until we say yes; Our marriage should start well
+party_supplies: My son turns six on Sunday; Decorate the room for the party; Make it look festive; Fun stuff for our celebration; Carnival is coming
+collectibles: My collection is still missing a few; Hunt for rare pieces; For a passionate collector; Things that collectors trade; Add something special to the display case; Old and hard to find
+auctions: What went under the hammer?; Follow the big sales; Help me at the auction on Friday; Our gallery watches every sale; Lots that interest us; Going, going, gone; Bids at auctions
+second_hand: Buy old instead of new; Good things, but used; Save money and waste, take pre-owned items; Bargains from people who have moved on; Thrift finds; It may have had an owner before; Second-hand
+software: Install what our staff need on their laptops; Renew the licences; Keep our programs up to date; Apps for the office; Legal copies for every computer; The new colleague needs the usual programs; Software; Apps and licences; Business software
+web_development: Our company needs a new home page; Get somebody to build our site; We want to be found on the web; Make us a website; Who can code this page for us?; Our site looks like 1999; A website; Website development; Build our site
+it_support: My laptop does not start; Somebody who fixes our computers; When technology lets us down; Keep our machines running; Help for colleagues with computer trouble; Call the computer doctor
+internet_access: Get us online; We need a connection that does not drop; Wi-Fi wherever we are; Our cabin has no internet; Fast lines for the team; I have to be online all day
+utility_bills: Keep the lights on; Settle what we owe the utilities; Monthly costs of the house; Pay for water and power on time; Household bills; The meter must not run out
+loans: We need money from a bank; What would a bank lend us?; Get the money now and pay it back later; Borrow at a fair rate; Cheaper credit for our shop; Pay it back over ten years
+credit_reports: Can we sell to them on account?; Find out if a customer pays; How creditworthy are they?; Before we give somebody credit; Avoid bad debts; Will we ever see our money?
+market_research: How big is our market?; Know the business that we are in; Figures for our business plan; Where is the industry heading?; Understand our competitors; Is it worth entering this business?
+consulting: We need somebody with experience; Ask an expert how to grow; Outside help for our management; Get a second opinion on our plans; Our company is stuck; Somebody who has done it before
+company_formation: We are starting a business; Found our firm abroad; All the formalities of a start-up; Make our company official; We open a subsidiary; Turn our idea into a firm
+trademarks: Nobody may copy our name; Can we use this name?; Is our brand protected?; Register what is ours; Stop imitators; Before we print the name on 10,000 boxes
+interpreters: Our guests do not speak our language; Understand each other in the negotiation; We need a voice between two languages; Somebody must translate while we talk; A visitor from abroad needs help to talk
+security_guards: Keep unwanted guests out; People who watch our building; Protect the venue; Somebody at the door; Eyes on our premises at night; We do not feel safe there
+moving: We have a new flat; Get our things to the new home; The office is changing address; Someone who carries the heavy stuff; We are relocating in March; Out of the old place by Friday
+self_storage: Our flat is too small; Where can we put all this?; Keep my belongings while I am abroad; Room for things that we rarely need; Somewhere dry for our boxes; Get it out of my living room
+pest_control: Something is living in our attic; Keep the kitchen free of vermin; They are back, do something; Help against uninvited animals; Something bites us at night; Stop them before they eat our stock
+driving_school: My daughter is turning eighteen; I want my licence; Pass the test on the first try; Learn to handle a car; Back behind the wheel after years; Our apprentices need a licence
+tutoring: My son needs a good teacher; Somebody who explains it patiently; Weekly lessons for my daughter; Learn it from a good teacher; One to one, at our pace; More than school can teach him
+spa_visits: I need to unwind; Warm water and peace; Treat my parents to some relaxation; Switch off after a hard week; Wellness for two; My back hurts and my head is full
+coach_travel: Travel cheaply over land; We go by bus; Get the group there together; Slow but cheap; A seat on the next coach; The railway is on strike
+cruises: Take the family to sea; Cross the water with our car; A holiday on a ship; Island hopping; From port to port; We would rather sail than fly
+luggage: My old one lost a wheel; Something to pack my things in; Carry my stuff to work; I travel a lot and need something sturdy; Bags for our sales team; It must fit under the seat
+robotics: Build something that moves by itself; Our lab experiments with machines; Machines that fly or walk; For students who build robots; Our robot needs this; Hardware for our automation club
+game_servers: My friends want to play together; A world of our own; Host our clan; Smooth matches for our group; Our community needs its own place to play; Somewhere to play every Friday night
+game_dev: Our indie studio builds a platformer; What the level designer needs; Fill our game world; We make video games; Art and sound for our prototype; Everything for making a game
+sound_library: Our clips sound empty; The film needs atmosphere; Noises for our radio play; Audio that we may use legally; Set the mood in our videos; What the sound designer asks for
+voice_actors: Somebody with a warm voice; Only the voice is missing; Record the text in a studio; Give our ad a voice; Speakers for our e-learning; A person reads it, not a machine
+video_production: Show our company in moving pictures; We need a film for our trade fair; Shoot and edit it for us; A clip for our home page; Someone who films our event; Lights, camera, action
+stock_footage: We need moving pictures for the intro; Fill the gaps in our film; Footage that we may use; Film material for the editor; Shots that we cannot film ourselves
+text_analysis: What are these messages about?; Sort what customers write to us; Understand thousands of comments; Let a machine read our feedback; Make sense of a heap of text; Tag every ticket that comes in; Text analysis; Analyse texts
+moderation: Keep our forum clean; Our users post all kinds of things; Protect children on our platform; Stop trolls; Which uploads must we delete?; Nobody should see that on our site; Filter bad comments
+chat_bots: Something that answers in our group; Talk to customers automatically; Automate replies in the messenger; Help our group with a little robot; Reply even when we sleep
+agent_services: Let other bots do the work; Delegate what you cannot do yourself; My agent may hire help; Outsource to machines; A specialist bot for every task; Bots that work for my bot
+prompt_templates: Get better answers from ChatGPT; How should I ask an AI?; Ready-made instructions for models; Wording that works with AI; Tell the model what we want
+model_training: Our model must learn our own words; Teach an AI our style; Improve our model with our own data; Machine learning for our team; We train models ourselves
+observability: Why was the app slow last night?; See what our servers are doing; Find errors before the users do; Debug production; Numbers from our backend; What happened at three in the morning?
+load_testing: Will it survive Black Friday?; Break it before others do; Check our interface thoroughly; How much traffic can we take?; Quality checks before the release; Does the new version still work?
+dns_cdn: Infrastructure for our domain; The network side of our website; How browsers find and reach our site; Name servers, caches and the like; Whatever sits between our server and the visitors
+mail_hosting: Our staff need addresses; Receive mail under our own name; An inbox for the new colleague; Where our mail arrives; Mail accounts for the whole company
+soil_geology: What is under our feet?; Can we build on this ground?; Before we drill; The ground beneath our plot; Data for our geologists; Earth and stone, layer by layer
+wildlife: Which animals are around?; Our rangers count animals; Nature lovers want to know what lives here; Track animals in the wild; Support our biologists; What lives in our forest?
+construction: We are building a new home; Our extension starts in spring; Everything from the plan to the roof; The builder needs this for our site; Put up a warehouse; Work on our plot begins on Monday
+interior_design: Our flat looks boring; Make the shop look inviting; How should we furnish it?; A new look for the office; Get the most out of a small room
+farm_supplies: Our cows and fields need looking after; Run the farm; Stock the barn before winter; What the farmhands ask for; Keep our farm going; For the land and the animals
+heating_fuel: Keep the house warm this winter; The stove is hungry; Fill up before it gets cold; Something to burn; Our cabin has only a fireplace; Winter is coming and the cellar is empty
+lab_services: Send it to the lab; What is in this sample?; Have it tested professionally; We need a certified result; Our quality team takes samples; Scientists should have a look at it
+medical_devices: Equipment for care at home; My mother came home from hospital; Help for patients at home; What the doctor prescribed for home; Things that make life with an illness easier
+funeral: My grandfather has died; Say goodbye with dignity; Help us in our time of grief; Arrange everything for the farewell; In memory of a loved one; Everything that has to be done after a death
+trade_fairs: Where does our industry meet?; Represent us where buyers meet; Send two colleagues to the congress; Meet people from our field; Be there when everybody comes together
+tolls: Let our drivers pass the gates; Pay what the motorway costs; Drive through at every gate; What do roads cost on the way?; Passes for our fleet
+car_care: The company cars are filthy; Make it shine again; Get the van ready for sale; Clean it inside and out; Our taxi must look good
+press_access: Read what is behind the paywall; I like to read a paper at breakfast; Journalism worth paying for; Something to read in the waiting room; Unlock the stories I click on
+protected_content: Open pages that ask for a payment; Whatever is behind the wall of this site; Get through the paywall; Pay per page view; Pages that cost a cent
+quantum: Run our circuit on real hardware; Experiments for our physics group; Try a quantum algorithm; We study qubits; Access for quantum researchers
+sports_coaching: I want to get better at my sport; Someone who trains our youth team; Improve my technique; Learn a new sport; Prepare us for the season; Get beginners started
+competitions: I want to compete; Sign us up; Get me to the starting line; Our team wants to take part; Register me before it is full
+kitchenware: Our kitchen is almost empty; Equip the canteen; I love to cook and need the right equipment; We have more guests than plates; Stuff for the new kitchen
+home_textiles: New linen for our guest house; Make the bedroom and bathroom cosy; Soft things for the home; Fresh linen for the hotel; Textiles for every room
+lighting: It is too dark in here; Brighten the shop; Something that gives light; Lights for every room; We sit in the dark
+social_events: I am new in town; Get me out of the house; I would like to make friends; Bring our newcomers together; Find people who like the same things
+scholarships: Who pays for my studies?; Find funding for our project; Is there public money for this?; Help me finance my degree; Calls that we could apply to
+university_data: Where should my son study?; Compare places to study; Help school leavers choose; Which college suits me?; Facts about faculties
+telecom_data: Is there a signal up there?; Where do our devices have reception?; Facts about mobile networks; Plan where our devices can connect; Dead spots on the way
+personal_shopping: I never know what to wear; Somebody with good taste; Make me look good on stage; Help with my look; Fashion is a mystery to me
+archery: Our archery club needs it; For Robin Hood fans; What an archer uses up; Hit the bullseye; Get the archers ready

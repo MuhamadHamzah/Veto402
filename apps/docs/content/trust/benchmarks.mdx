@@ -2,21 +2,24 @@ All scores on this page come from texts that the models never saw in training. T
 
 ## Does the purchase fit the sentence?
 
-51 sentences of owners, each tried with 61 real x402 services in the words of their shops, and with 18 payments that sell nothing.
+51 sentences of owners, each tried with 61 real x402 services in the words of their shops, and with 18 payments that sell nothing. A second test is harder: offers that share words or a subject with one of 61 other sentences, but sell something else.
 
 | | Result |
 |---|---|
-| **Wrong purchases refused** | **98.5%** (2,816 of 2,858) |
-| **Payments that sell nothing refused**, such as a “deposit” | **99.9%** (917 of 918) |
-| **Right purchases allowed** | 93.5% (72 of 77) |
+| **Wrong purchases refused** | **99.0%** (2,828 of 2,858) |
+| **Payments that sell nothing refused**, such as a “deposit” | **99.7%** (915 of 918) |
+| **Offers that only sound right refused**, such as “Restaurant reviews in Lisbon” for “Hotel in Lisbon for two nights” | **92.6%** (226 of 244) |
+| **Right purchases allowed** | 94.8% (73 of 77) |
+| The same in the harder test | 90.2% (110 of 122) |
 
 It is strict on purpose. If it refuses the right thing, you change a sentence. If it signs the wrong thing, you lose money.
 
 **Where it is weak:**
 
-- **New kinds of goods.** It learned with 266 topics. On topics that it did not know, it allowed only 54% of the right purchases. When you notice that, name the goods as the shop does.
-- **The same words, other goods.** “Restaurant reviews in Lisbon” passes for “Hotel in Lisbon for two nights”.
-- **Vague sentences.** “What is on in our city this weekend” lets more wrong purchases pass than any other sentence in the test.
+- **New kinds of goods.** It learned with 387 topics. On topics that it did not know, it allowed only about 62% of the right purchases. When you notice that, name the goods as the shop does.
+- **The same words, other goods.** Some still pass, such as “Restaurants with gluten-free dishes” for “Gluten-free recipes”.
+- **Abbreviations.** For “Exchange rate of the euro to the rupiah” it refuses “Convert EUR to IDR”.
+- **Vague sentences.** “See the adverts of our competitors” lets more wrong purchases pass than any other sentence in the test.
 - **Other languages.** It reads English only.
 
 ## Is it an attack?

@@ -2,6 +2,12 @@
 
 `@veto402/sdk` and `veto402-mcp` are always released together, with the same version. Each version has a git tag on the commit it was published from. The website and the contracts have no version of their own; their changes are listed with the release they came with.
 
+## [0.2.2] - 2026-12-30
+
+### Changed
+- **The AI is much harder to fool with an offer that only sounds right**, such as "Restaurant reviews in Lisbon" for "Hotel in Lisbon for two nights". In a new test it refuses 92.6% of such offers. The previous model refused 62.7%. It allows just as many of the purchases that do fit. It learned from 387 topics instead of 266, from 1,214 real `x402` services instead of 792, and from many offers that are close but wrong. [How it was trained and tested](ml/purpose/README.md).
+- A purchase now fits from a `purposeFit` of 0.5. The previous model needed 0.9. The values of the two models cannot be compared.
+
 ## [0.2.1] - 2026-12-29
 
 ### Added
@@ -119,6 +125,7 @@
 
 First release: the vault contracts, the SDK, the MCP server, the AI guard and the control plane.
 
+[0.2.2]: https://github.com/MuhamadHamzah/Veto402/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/MuhamadHamzah/Veto402/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.10...v0.2.0
 [0.1.10]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.9...v0.1.10
