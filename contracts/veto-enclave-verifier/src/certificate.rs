@@ -150,6 +150,8 @@ impl<'a> Certificate<'a> {
     }
 }
 
+// The newer `as_chunks_mut` would give other code than the one on Mainnet.
+#[allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
 fn read_signature(mut der: Reader) -> Result<[u8; 64], EnclaveError> {
     let mut numbers = Reader(der.element(SEQUENCE)?);
     let mut out = [0; 64];
