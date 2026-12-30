@@ -68,13 +68,13 @@ Suppose somebody breaks into your agent's computer. The agent signs whatever the
 
 | They try to | What happens |
 |---|---|
-| Take the money | The contract refuses, because the guard has not signed. [On Mainnet](https://stellar.expert/explorer/public/tx/17079b77aadf707e23681ffb7f045b9603d0c9af4262efd92411cb9ee0d3def0): `#4109` |
+| Take the money | The contract refuses, because the guard has not signed. [On Mainnet](https://stellar.expert/explorer/public/tx/3b0edd2ea9ed68ddffef05e21de5dee3b2d70b2ac63240d753bc6bcd2b349346): `#4109` |
 | Order trading signals and call them weather data | The guard asks the shop itself, hears "trading signals", and does not buy |
 | Swap the goods after the guard has agreed | There is nothing to swap. The guard pays the shop itself and gives its signature to nobody. The agent only gets what the shop delivers |
 | Order from a copy of your shop | Your rule also names the site of the shop. The guard pays its address only for what that site offers |
 | Allow something by themselves | Only your key can change the rule |
 | Keep the guard busy | Every wallet may place 30 orders a minute, and whoever has ordered the least is served first |
-| Order what you allow | That works, within your limits |
+| Order what you allow | [That works](https://stellar.expert/explorer/public/tx/a7e74d0de20884016bca03c420d1faa233163a7be29f75848246ad60056f423f), within your limits |
 
 **[Take over our agent's computer](https://www.veto402.tech/attack#computer)** and try it.
 
@@ -111,10 +111,10 @@ The contract `veto-enclave-verifier` checks that proof on Stellar, up to Intel's
 
 | On Stellar Mainnet | Result | Transaction |
 |---|---|---|
-| The contract checked Intel's proof and noted the key of the guard | `SUCCESS` | [`e677a4b811…`](https://stellar.expert/explorer/public/tx/e677a4b811e1e7f44b85612c732f333e46c44aec6b107a828cacb302d59922dd) |
-| The owner let an agent buy only "Access to protected content", and only through this guard | `SUCCESS` | [`1a789ac65b…`](https://stellar.expert/explorer/public/tx/1a789ac65b8311c8926e4f22e8d7d2e0499f66d6168f1847882ed99aab3e43a6) |
-| The agent bought it for 0.01 USDC from [Stellar's x402 demo](https://stellar.org/x402-demo). The enclave had asked the shop itself before it signed | `SUCCESS` | [`4f4a28b09b…`](https://stellar.expert/explorer/public/tx/4f4a28b09bbf740f1a459a2ecfaa2adbc70778c284a7246e80f3d48de1aaee04) |
-| Somebody with everything from the agent's machine tried to pay without the enclave. The contract refused (`#4109`) | `FAILED` as intended | [`17079b77aa…`](https://stellar.expert/explorer/public/tx/17079b77aadf707e23681ffb7f045b9603d0c9af4262efd92411cb9ee0d3def0) |
+| The contract checked Intel's proof and noted the key of the guard | `SUCCESS` | [`d3f5b348f0…`](https://stellar.expert/explorer/public/tx/d3f5b348f0dc08f272774f2f545d396fbc0e67599c887b98043dc63f16605f02) |
+| The owner let an agent buy only "Access to protected content", and only through this guard | `SUCCESS` | [`6b3464dbbf…`](https://stellar.expert/explorer/public/tx/6b3464dbbfe03b0a8366e877ba66c392ae8be28830705abc1de940894469554d) |
+| The agent ordered it. The guard asked [Stellar's x402 demo](https://stellar.org/x402-demo) itself, and bought it for 0.01 USDC | `SUCCESS` | [`a4eff88616…`](https://stellar.expert/explorer/public/tx/a4eff88616784d2a505bee17f576f8d22171376a113bae2dc66a302b1defdde3) |
+| Somebody with everything from the agent's machine tried to pay without the enclave. The contract refused (`#4109`) | `FAILED` as intended | [`67c6dd74e5…`](https://stellar.expert/explorer/public/tx/67c6dd74e5af739c2326205423402cfef8eecbb703bd4e8a3e6906fdbef7385a) |
 
 **[Try to forge the proof](https://www.veto402.tech/guard).** Your browser checks our guard, from Intel's root key to the commit that its program was built from. Then change any byte and see what the contract says. `node scripts/check-enclave-guard.mjs` checks the same on your computer, and [deploy/enclave](deploy/enclave) shows how to run a guard of your own. Ours is only paid until about 2 January 2027. When it is off, the page shows its last proof, our demos use a guard on our server, and the contract still refuses every theft. Only purchases through that machine stop, until the owner allows another guard.
 

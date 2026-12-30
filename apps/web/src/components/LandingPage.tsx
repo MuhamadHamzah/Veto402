@@ -67,19 +67,19 @@ const MAINNET_TXS: Proof[] = [
   },
   {
     label: 'The contract checks Intel\'s proof that our AI guard made its key in an enclave',
-    hash: 'e677a4b811e1e7f44b85612c732f333e46c44aec6b107a828cacb302d59922dd',
+    hash: 'd3f5b348f0dc08f272774f2f545d396fbc0e67599c887b98043dc63f16605f02',
   },
   {
-    label: 'The owner lets an agent buy one thing, but only together with that guard',
-    hash: '1a789ac65b8311c8926e4f22e8d7d2e0499f66d6168f1847882ed99aab3e43a6',
+    label: 'The owner lets an agent buy one thing, but only through that guard',
+    hash: '6b3464dbbfe03b0a8366e877ba66c392ae8be28830705abc1de940894469554d',
   },
   {
-    label: 'The agent buys it with real USDC. The enclave has asked the shop itself',
-    hash: '4f4a28b09bbf740f1a459a2ecfaa2adbc70778c284a7246e80f3d48de1aaee04',
+    label: 'The agent orders it. The guard asks the shop itself and buys it with real USDC',
+    hash: 'a4eff88616784d2a505bee17f576f8d22171376a113bae2dc66a302b1defdde3',
   },
   {
     label: 'Somebody with everything from the agent\'s machine tries to pay without the enclave',
-    hash: '17079b77aadf707e23681ffb7f045b9603d0c9af4262efd92411cb9ee0d3def0',
+    hash: '67c6dd74e5af739c2326205423402cfef8eecbb703bd4e8a3e6906fdbef7385a',
     refused: true,
   },
 ];

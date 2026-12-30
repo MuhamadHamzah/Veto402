@@ -13,8 +13,8 @@ const [, image] = /image: (\S+)/.exec(JSON.parse(program).docker_compose_file)!;
 
 const LEDGER = [
   { step: 'enclaveProof', text: 'The contract checked the proof and noted the key of the guard' },
-  { step: 'enclaveRule', text: 'A wallet let an agent buy one thing, but only together with this guard' },
-  { step: 'enclavePurchase', text: 'The agent bought it from stellar.org for 0.01 USDC' },
+  { step: 'enclaveRule', text: 'A wallet let an agent buy one thing, but only through this guard' },
+  { step: 'enclavePurchase', text: 'The agent ordered it, and the guard bought it from stellar.org for 0.01 USDC' },
   {
     step: 'enclaveTheft',
     text: 'With everything that is on the agent’s machine, but without the enclave, the contract refused',

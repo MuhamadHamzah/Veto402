@@ -249,10 +249,10 @@ if (!proof.transactions.arenaTheft) {
 // The agent whose computer visitors take over
 // ---------------------------------------------------------------------------
 
-/** Whether an earlier run did a step with this same guard. */
-const isDone = (name) => mayBuy && Boolean(proof.transactions[name]);
-
 if (!mayBuy) {
+  // What an agent with another guard did proves nothing about this one.
+  delete proof.transactions.computerPurchase;
+  delete proof.transactions.computerTheft;
   const missing = await sdk.findMissingProof(hijacked); // Also fails if another program runs there.
   if (missing) await sdk.submitGuardProof(payer, missing, network);
   const rule = `A second agent may buy only “${ITS_PRODUCT}”, for 0.05 USDC a day, through the enclave`;
@@ -272,13 +272,13 @@ if (!mayBuy) {
   );
 }
 
-if (!isDone('computerPurchase')) {
+if (!proof.transactions.computerPurchase) {
   await step('computerPurchase', `It ordered that. The guard asked ${offer.site} itself, and bought it`, () =>
     buy(hijacked, SHOP, INTENT)
   );
 }
 
-if (!isDone('computerTheft')) {
+if (!proof.transactions.computerTheft) {
   await step('computerTheft', 'It tried to take all of the money without the guard. The contract refused', async () =>
     payWithoutGuard(hijacked, payer, {
       payTo: Keypair.random().publicKey(),

@@ -71,9 +71,13 @@ async function step(name, title, isDone, work) {
   }
   console.log(`  ✓  ${title}\n     ${sdk.explorerTxUrl(kept.transactions[name], network)}`);
 }
-/** Whether an earlier run did a step for this same program. */
-const before = kept.enclave === identity;
-kept.enclave = identity;
+if (kept.enclave !== identity) {
+  // What another program did proves nothing about this one.
+  for (const name of ['enclaveProof', 'enclaveRule', 'enclavePurchase', 'enclaveTheft']) {
+    delete kept.transactions[name];
+  }
+  kept.enclave = identity;
+}
 
 const offer = await findOffer(SHOP, usdc, network);
 const balance = async () => BigInt(await sdk.readTokenBalance(wallet, usdc, network));
@@ -112,13 +116,13 @@ await step(
 await step(
   'enclavePurchase',
   `The agent ordered it. The guard asked ${offer.site} itself, and bought it`,
-  () => before && Boolean(kept.transactions.enclavePurchase),
+  () => Boolean(kept.transactions.enclavePurchase),
   () => buy(agent, SHOP, INTENT)
 );
 await step(
   'enclaveTheft',
   'With everything that is on the agent’s computer, but without the guard, the contract refused',
-  () => before && Boolean(kept.transactions.enclaveTheft),
+  () => Boolean(kept.transactions.enclaveTheft),
   () => payWithoutGuard(agent, payer, offer)
 );
 

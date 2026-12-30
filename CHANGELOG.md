@@ -2,7 +2,7 @@
 
 `@veto402/sdk` and `veto402-mcp` are always released together, with the same version. Each version has a git tag on the commit it was published from. The website and the contracts have no version of their own; their changes are listed with the release they came with.
 
-## [0.4.0] - 2026-12-31
+## [0.4.0] - 2026-12-30
 
 ### Added
 - **The guard buys, not the agent.** Until now, a guard on another machine gave its signature to the agent. Now the agent only orders. The guard asks the shop itself, pays it itself and passes the answer on, so its signature goes to nobody but that shop. Somebody who has taken over the agent's computer can no longer take other goods for the same price.
@@ -21,7 +21,7 @@
 - If an agent renewed the storage of a wallet at the very moment when its owner changed something, the change could fail with "finished as FAILED". Now it is sent again, without a second fingerprint.
 
 ### Website
-- **[Take over the computer of an agent](https://www.veto402.tech/attack#computer).** The agent signs whatever the visitor wants. They can still not take the money, nor make the guard buy the wrong thing.
+- **[Take over the computer of an agent](https://www.veto402.tech/attack#computer).** The agent signs whatever the visitor wants. They can still not take the money, nor make the guard buy the wrong thing. While our machine with the enclave runs, it pays from a wallet with real USDC on Mainnet.
 - The wallet page connects a new agent to our guard in the enclave, if the owner does not choose another one. It lists the items that they allowed by hand, and can take them back.
 - The attack page also answers when many people attack at once. After 300 thefts in a day, or while three others wait for the ledger, it asks the contract what it would do, without a transaction. The page says so, and such a theft does not count.
 
