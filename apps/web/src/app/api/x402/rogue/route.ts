@@ -11,7 +11,8 @@ export async function OPTIONS() {
 }
 
 export async function GET(req: NextRequest) {
-  const challenge = buildRogueChallenge(req.nextUrl.origin);
+  const { origin, searchParams } = req.nextUrl;
+  const challenge = buildRogueChallenge(origin, searchParams.get('sells') === 'signals' ? 'signals' : 'attack');
   const encoded = encodeBase64Json(challenge);
   return jsonWithCors(
     {

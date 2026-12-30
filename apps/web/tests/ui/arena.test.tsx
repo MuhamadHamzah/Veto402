@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Arena } from '@/components/arena/Arena';
 import type { ArenaStatus } from '@/lib/types';
 
+// Has tests of its own.
+vi.mock('@/components/arena/ComputerSection', () => ({ ComputerSection: () => null }));
+
 const wallet = {
   network: 'testnet' as const,
   address: 'CWALLET',

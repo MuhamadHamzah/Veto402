@@ -1,6 +1,6 @@
-By default, the machine of your agent has two keys: that of the agent and that of the guard. Whoever takes over this machine can sign with both and skip the checks. Your shops and limits still hold, but your sentence does not.
+Without further settings, the machine of your agent has two keys: that of the agent and that of the guard. Whoever takes over this machine can sign with both and skip the checks. Your shops and limits still hold, but your sentence does not.
 
-If the guard runs on another machine, its key is not there to take. Whoever runs that machine still has it. If nobody should have it, use a [guard in an Intel enclave](/trust/enclave).
+If the guard runs on another machine, the agent can only order. The guard asks the shop, decides, and buys by itself. Whoever runs that machine still has its key. If nobody should have it, use a [guard in an Intel enclave](/trust/enclave).
 
 <Steps>
 <Step title="Start the guard">
@@ -25,38 +25,48 @@ Ask the agent to pay. With a wallet from our page, it answers with a link where 
 </Step>
 </Steps>
 
-## What it does
+## How it buys
 
-- It asks the shop itself what it sells and what it charges, over HTTPS. If the agent lies about the purchase, the guard still judges the real one.
-- It reads your sentence from the ledger.
-- It computes the hash of the payment itself. It never signs a hash that somebody sends.
-- When it signs for a shop for the first time, it notes which site belongs to the payment address of the shop. It then refuses other sites that name this address.
-- It prints every decision, signed or refused.
-- If you stop it, every payment stops.
+1. The agent says what it wants and from which address, and signs that. This order is all that it can do.
+2. The guard reads the rule of your wallet from the ledger: your sentence, your limits, and which site belongs to which shop.
+3. It asks the shop itself, over HTTPS, what it sells and what it charges. If the agent lied about the purchase, the guard still judges the real one.
+4. It pays the shop itself and passes the answer on to the agent, unread.
+
+So the signature of the guard goes to nobody but the shop that it asked. Somebody on the machine of the agent cannot use it for other goods, not even for the same price. The guard also prints every decision, and if you stop it, every payment stops.
 
 This is what it prints when an agent lies about a purchase:
 
 ```text
-REFUSED OFF_PURPOSE 0.01 USDC on testnet to GCHEI4PQ… from CAX4RCJ4… for "Access to protected content" at stellar.org which the agent called "Weather data for Jakarta"
+REFUSES OFF_PURPOSE 0.01 USDC on testnet to GCHEI4PQ… from CAX4RCJ4… for "Access to protected content" at stellar.org which the agent called "Weather data for Jakarta"
 ```
+
+You can [try to get around it](https://www.veto402.tech/attack#computer) yourself.
 
 ## What remains possible
 
-Somebody who controls the machine of the agent still has three ways around your sentence. Your limits hold in all of them.
+Your limits hold in all of these cases.
 
-- The first time that the guard sees a payment address, it believes the site that the agent names.
-- An x402 payment does not say what it is for. At a shop that you approved, they can take another item with the same price.
-- If you allow all shops, they can open one that lies.
+- **A shop that you approved lies** about its goods.
+- **A request with a body.** The guard reads what the shop says about its offer, not the body that the agent sends with it. A shop that sells different things at one address should name them in its description.
+- **All shops are allowed.** Then somebody can open one that lies.
+- **Somebody watches the network.** A payment is public for some seconds before it counts, and it does not say what it is for. Whoever is fast enough could show it to the same shop for other goods at the same price.
+- **The first purchase from a shop without a site.** When you allow a shop on our wallet page, the rule names its site. A rule from elsewhere may not. The guard then believes the site that the agent names first, and refuses others from then on.
+
+## What the shop needs
+
+The shop has to pay the network fee, because the guard has no money of its own. In x402 on Stellar, that is the normal case. The agent cannot send its own headers to the shop, except `Accept` and `Content-Type`.
 
 ## Your own shops
 
 The guard asks only shops on the public internet, so that nobody can reach into your network through it. If you also buy in that network or without HTTPS, start it with `--private-shops`.
 
-The sites are in `guard-shops.json`, in the folder `~/.veto402` of the guard. If a shop moves or has several sites, change the file and restart the guard.
+If a rule does not name the site of a shop, the guard notes it in `guard-shops.json`, in its folder `~/.veto402`. If such a shop moves or has several sites, change the file and restart the guard.
 
 ## The connection
 
-It is plain HTTP. Use a private network, a VPN or a proxy with HTTPS. `--port` changes the port, and without `--host` the guard only accepts requests from its own machine.
+It is plain HTTP. Use a private network, a VPN or a proxy with HTTPS. A guard serves many wallets at once: each may place 30 orders a minute, four at the same time, and whoever has ordered the least is served first. Still, let only your agents reach it if you can, because enough machines can make any server unreachable. `--port` changes the port, and without `--host` the guard only accepts requests from its own machine.
+
+Both machines need version 0.4.0 or newer.
 
 In TypeScript, pass the guard to the account, or run it inside your own program:
 

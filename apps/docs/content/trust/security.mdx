@@ -6,14 +6,14 @@ On Mainnet, keep only small amounts in a wallet that an agent uses, and set limi
 
 | Somebody has | They can |
 |---|---|
-| The key of the agent | Do nothing. The contract also wants the guard |
+| The key of the agent | Pay nothing, because the contract also wants the guard. If [the guard runs elsewhere](/guides/separate-guard), they can order what you allow |
 | The keys of the agent and the guard | Pay shops that you approved, within your limits. Your sentence no longer holds |
-| The machine of the agent, while [the guard runs elsewhere](/guides/separate-guard) | Ask the guard for payments. It signs only what fits your sentence, with [three exceptions](/guides/separate-guard#what-remains-possible) |
+| The computer of the agent, while the guard runs elsewhere | The same. The guard buys only what fits your sentence, and pays the shop itself. [Try it](https://www.veto402.tech/attack#computer), and see [what remains possible](/guides/separate-guard#what-remains-possible) |
 | The machine of a guard [in an enclave](/trust/enclave) | Switch it off, so that nothing is paid. The key is out of reach, unless they [take the machine apart](/trust/enclave#what-it-cannot-rule-out) |
 | Your passkey | Do everything. It is the owner of the wallet |
 | Our server | Nothing with your wallet. It has only the keys of our demo agent |
 
-By default, the agent and the guard are on the same machine, so whoever takes it over has both keys. That is the second row, not the first.
+Without a guard elsewhere, both keys are on the computer of the agent. Whoever takes that over is in the second row, not in the first.
 
 ## Where the keys are
 
@@ -29,7 +29,7 @@ The account that pays your network fees has no right on your wallet.
 ## What it does not protect you from
 
 - **A shop that lies.** The guard judges what a shop says it sells. It cannot know whether the shop delivers that. A shop that you approved can take up to your limits.
-- **Mistakes of the AI.** It signs about 1.0% of the wrong purchases [in our test](/trust/benchmarks), and about 7.4% of those that only sound right. Your shops and limits hold then, too.
+- **Mistakes of the AI.** It buys about 0.4% of the wrong things [in our test](/trust/benchmarks), and about 1.6% of those that only sound right. Your shops and limits hold then, too.
 - **Two limits at once.** The 24 hours start with a payment, not at midnight. So an agent can spend up to two daily limits within a short time.
 - **Permissions that you give too easily.** A tricked agent can send you a link that asks for a permission. Allow only what you asked for.
 - **A page that lies to you.** When you confirm with your passkey, your device shows the name of the website, not the payment. So use the wallet page only at `www.veto402.tech`. Whoever took over this website could ask you to sign something else.

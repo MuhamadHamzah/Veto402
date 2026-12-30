@@ -11,10 +11,11 @@ import {
   hash,
   xdr,
 } from '@stellar/stellar-sdk';
-import { addr, currentLedger, fromHex, i128, toHex } from './ledger.js';
+import { LedgerError, addr, currentLedger, fromHex, i128, toHex } from './ledger.js';
 import { MldsaSigner, parseKeyCommitment } from './mldsa.js';
 import { NETWORKS, type NetworkName } from './network.js';
 import { buildAuthPayload, computeOzAuthDigest, type AuthSignerEntry } from './policy.js';
+import type { AllowedPurchases } from './purpose.js';
 
 /** Longest time a payment signature stays valid, in ledgers. */
 export const AUTH_TTL_LEDGERS = 100;
@@ -67,22 +68,42 @@ export interface VaultPaymentTerms {
 }
 
 /**
- * Signs a digest only if VetoGuard returns SAFE; returns null otherwise. For a payment from the
- * account itself it also gets the terms, so that a guard elsewhere can compute the digest itself.
- * `purpose` is what the owner allows the agent to buy, as the ledger has it.
+ * Signs a digest only if VetoGuard returns SAFE; returns null otherwise. `allowed` is what the owner
+ * lets the agent buy, as the ledger has it.
  */
 export type GuardedCoSigner = (
   digest: Uint8Array,
-  terms?: VaultPaymentTerms,
-  purpose?: string
+  allowed?: AllowedPurchases
 ) => Promise<Uint8Array | null>;
+
+/**
+ * What a guard on another machine gets to buy with. Its own signature is still missing, and it never
+ * gives that away.
+ */
+export interface AgentOrder {
+  terms: VaultPaymentTerms;
+  /** The agent's signature of `vaultPaymentDigest(terms)`, in hex. */
+  agentSignature: string;
+}
+
+/** The storage of an account has to be renewed first, because no shop pays a fee that includes it. */
+export class StorageError extends LedgerError {
+  constructor(readonly entries: xdr.LedgerKey[]) {
+    super('The storage of this wallet has to be renewed before it can pay');
+  }
+}
 
 export interface PaymentOptions {
   asset?: string;
   maxTimeoutSeconds?: number;
   /** The merchant's facilitator sends the payment and pays the network fee. */
   feesSponsored?: boolean;
+  /** Whom such a payment comes from until the facilitator puts itself there. Default: the agent. */
+  source?: string;
 }
+
+/** MPP wants this address there, which is all zeros. */
+export const NOBODY = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
 
 /** A contract call that needs the authorization of `account`. */
 export interface AccountCall {
@@ -213,14 +234,22 @@ export function paymentTtl(maxTimeoutSeconds = 60): number {
   return Math.min(Math.max(2, Math.floor(maxTimeoutSeconds / LEDGER_SECONDS)), AUTH_TTL_LEDGERS);
 }
 
+/** A signer as a rule lists it: an address of its own, or a key and the contract that checks it. */
+export interface RuleSigner {
+  address: string;
+  /** Hex */
+  key?: string;
+}
+
+/** The signature of one signer, in the form that the account checks. */
+export function signatureOf({ address, key }: RuleSigner, sigData: Uint8Array): AuthSignerEntry {
+  return key === undefined
+    ? { kind: 'Delegated', address, sigData }
+    : { kind: 'External', address, verifierAddress: address, keyData: fromHex(key), sigData };
+}
+
 export function guardSignature(account: PayingAccount, sigData: Uint8Array): AuthSignerEntry {
-  return {
-    kind: 'External',
-    address: account.verifierId,
-    verifierAddress: account.verifierId,
-    keyData: account.riskCommitment,
-    sigData,
-  };
+  return signatureOf({ address: account.verifierId, key: toHex(account.riskCommitment) }, sigData);
 }
 
 /** Reads a public key as the owner page or the guard prints it. `prefix` names the key types. */

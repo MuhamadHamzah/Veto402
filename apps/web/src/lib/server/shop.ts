@@ -6,8 +6,9 @@ import {
   explorerTxUrl,
   type PaymentRequiredV2,
 } from '@veto402/sdk';
-import type { NextRequest } from 'next/server';
+import { after, type NextRequest } from 'next/server';
 import { jsonWithCors } from './cors';
+import { prepareFeeAccount } from './fee-accounts';
 import { liveTestnetEnabled } from './testnet';
 import { settleMerchantPayment, verifyX402SignatureAndSettle } from './x402';
 
@@ -23,6 +24,7 @@ export async function sell(req: NextRequest, product: Product) {
   if (req.method !== 'GET' || req.headers.has('payment-signature')) return settle(req, product);
   const challenge = product.challenge(req.nextUrl.origin);
   const encoded = encodeBase64Json(challenge);
+  if (liveTestnetEnabled()) after(prepareFeeAccount);
   return jsonWithCors(
     {
       error: 'Payment Required',

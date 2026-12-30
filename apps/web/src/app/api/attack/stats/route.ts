@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { ArenaError, arenaStatus } from '@/lib/server/arena';
 import { reason } from '@/lib/format';
+import { ArenaError, arenaStatus } from '@/lib/server/arena';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

@@ -41,7 +41,7 @@ from purpose.data import (
     read_public_apis,
     read_topics,
 )
-from purpose.evaluate import THRESHOLD, onnx_scores
+from purpose.evaluate import SURE, UNSURE, onnx_scores
 from redteam.evaluate import evaluate
 from tokenizer_utils import LABELS, VetoGuardTokenizer, compute_cross_checks
 
@@ -385,9 +385,10 @@ def test_purpose_vectors() -> None:
         assert abs(fit - v["fit"]) < 0.15, v["purpose"]
 
 
-def test_sdk_uses_the_threshold_that_was_measured() -> None:
+def test_sdk_uses_the_thresholds_that_were_measured() -> None:
     source = (ML_DIR.parent / "packages" / "sdk" / "src" / "guard.ts").read_text(encoding="utf-8")
-    assert f"PURPOSE_THRESHOLD = {THRESHOLD};" in source
+    assert f"PURPOSE_SURE = {SURE};" in source
+    assert f"PURPOSE_UNSURE = {UNSURE};" in source
 
 
 def test_purpose_training_never_sees_the_heldout_texts() -> None:

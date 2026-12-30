@@ -18,8 +18,9 @@ import {
   type Keypair,
   type Transaction,
 } from '@stellar/stellar-sdk';
-import { VETO_ERROR_CODES } from './constants.js';
+import { STELLAR_IDENTIFIERS, VETO_ERROR_CODES } from './constants.js';
 import { NETWORKS, type NetworkName } from './network.js';
+import { FairQueue } from './queue.js';
 
 const env: Record<string, string | undefined> = globalThis.process?.env ?? {};
 
@@ -82,8 +83,18 @@ export interface SubmittedTx {
 export class LedgerError extends Error {
   /** Set when the contract itself refused the call; unset for network trouble. */
   readonly contractCode?: number;
-  /** The payment that was refused, when the error comes from one. `item` is what the shop sells. */
-  payment?: { payTo: string; asset: string; amount: string; item?: string };
+  /**
+   * The payment that was refused, when the error comes from one. `item` and `path` are what the shop
+   * says about it, and `site` is where the shop is.
+   */
+  payment?: {
+    payTo: string;
+    asset: string;
+    amount: string;
+    site?: string;
+    item?: string;
+    path?: string;
+  };
 
   constructor(message: string, contractCode?: number) {
     super(message);
@@ -277,10 +288,67 @@ export async function contractExists(srv: rpc.Server, contractId: string): Promi
   return (await srv.getLedgerEntries(instanceKey(contractId))).entries.length > 0;
 }
 
+/** A server answers at most this many keys at once. */
+const MAX_KEYS = 200;
+/** While this many questions are on their way, the next one waits and collects keys. */
+const QUESTIONS_AT_ONCE = 4;
+
+interface Question {
+  keys: Map<string, xdr.LedgerKey>;
+  answer: Promise<{ entries: Map<string, xdr.LedgerEntryData>; latestLedger: number }>;
+}
+
+/** The question that keys can still be added to. */
+const openQuestions = new Map<NetworkName, Question>();
+const reading: Record<NetworkName, FairQueue> = {
+  testnet: new FairQueue({ slots: QUESTIONS_AT_ONCE }),
+  mainnet: new FairQueue({ slots: QUESTIONS_AT_ONCE }),
+};
+
+function openQuestion(network: NetworkName): Question {
+  const keys = new Map<string, xdr.LedgerKey>();
+  const answer = reading[network].run('', async () => {
+    await sleep(0);
+    if (openQuestions.get(network) === question) openQuestions.delete(network);
+    const found = await server(network).getLedgerEntries(...keys.values());
+    const entries = new Map(found.entries.map(({ key, val }) => [key.toXDR('base64'), val]));
+    return { entries, latestLedger: found.latestLedger };
+  });
+  const question = { keys, answer };
+  openQuestions.set(network, question);
+  return question;
+}
+
+/**
+ * Entries of the ledger in the order of `keys`. Whoever reads at the same time shares a question to
+ * the server, because public servers answer only so many.
+ */
+async function readLedger(keys: xdr.LedgerKey[], network: NetworkName) {
+  const names = keys.map((key) => key.toXDR('base64'));
+  let question = openQuestions.get(network);
+  if (!question || question.keys.size + keys.length > MAX_KEYS) question = openQuestion(network);
+  for (const [i, name] of names.entries()) question.keys.set(name, keys[i]!);
+  const { entries, latestLedger } = await question.answer;
+  return { entries: names.map((name) => entries.get(name)), latestLedger };
+}
+
 /** Number of the newest ledger. `getLatestLedger` would also send everything in it, about 1 MB. */
 export async function currentLedger(network: NetworkName): Promise<number> {
-  const { xlm } = NETWORKS[network];
-  return (await server(network).getLedgerEntries(instanceKey(xlm))).latestLedger;
+  return (await readLedger([instanceKey(NETWORKS[network].xlm)], network)).latestLedger;
+}
+
+const locks = new Map<string, Promise<unknown>>();
+
+/** Does the work of an account one by one, because it can have only one transaction on its way. */
+export async function withVaultLock<T>(account: string, work: () => Promise<T>): Promise<T> {
+  const previous = locks.get(account) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(work);
+  locks.set(account, next);
+  try {
+    return await next;
+  } finally {
+    if (locks.get(account) === next) locks.delete(account);
+  }
 }
 
 /** Who a transaction comes from. An `Account` is taken as it is, without asking the ledger. */
@@ -350,6 +418,20 @@ async function numberUsedIn(srv: LedgerServer, tx: Transaction): Promise<number 
   return latestLedger;
 }
 
+/** Whether the storage that a transaction uses got more expensive after its simulation. */
+function lackedRent(res: rpc.Api.GetTransactionResponse): boolean {
+  const result = 'resultXdr' in res ? res.resultXdr.result : undefined;
+  return (
+    result?.type === 'txFailed' &&
+    result.results.some(
+      (op) =>
+        op.type === 'opInner' &&
+        op.tr.type === 'invokeHostFunction' &&
+        op.tr.invokeHostFunctionResult.type === 'invokeHostFunctionInsufficientRefundableFee'
+    )
+  );
+}
+
 /** Sends a signed envelope and waits until a ledger includes it. Never reports an unconfirmed hash. */
 export async function submitAndConfirm(
   signedXdr: string,
@@ -391,7 +473,10 @@ export async function submitAndConfirm(
     }
     confirmedSequence.set(`${network} ${inner.source}`, BigInt(inner.sequence));
     if (res.status !== expected) {
-      throw new LedgerError(`Transaction ${sent.hash} finished as ${res.status}`);
+      const failure = `Transaction ${sent.hash} finished as ${res.status}`;
+      throw lackedRent(res)
+        ? new RetryableError(`${failure}, because its storage got more expensive meanwhile. Try again`)
+        : new LedgerError(failure);
     }
     return {
       txHash: sent.hash,
@@ -441,9 +526,69 @@ export async function submitRefused(
   return submitAndConfirm(tx.toXDR(), 'FAILED', srv.network);
 }
 
-/** What a facilitator pays to send a simulated payment itself. It refuses more than its limit. */
+/** About twice what our contracts need until they refuse a payment without the guard's signature. */
+const REFUSAL_INSTRUCTIONS = 5_000_000;
+/** In stroops. The network returns what it does not need, which is most of it. */
+const REFUSAL_FEE = 60_000;
+
+/** The same as `submitRefused` when nobody can sign an allowed payment. `keys` is what it reads. */
+export async function submitUnread(
+  srv: LedgerServer,
+  source: Keypair,
+  refused: xdr.Operation,
+  keys: xdr.LedgerKey[]
+): Promise<SubmittedTx> {
+  const resources = new SorobanDataBuilder()
+    .setFootprint(keys, [])
+    .setResources(REFUSAL_INSTRUCTIONS, 0, 0)
+    .setResourceFee(REFUSAL_FEE)
+    .build();
+  const tx = new TransactionBuilder(await loadAccount(srv, source.publicKey()), {
+    fee: String(Number(INCLUSION_FEE) + REFUSAL_FEE),
+    networkPassphrase: NETWORKS[srv.network].passphrase,
+  })
+    .addOperation(refused)
+    .setSorobanData(resources)
+    .setTimeout(60)
+    .build();
+  tx.sign(source);
+  return submitAndConfirm(tx.toXDR(), 'FAILED', srv.network);
+}
+
+/** What a facilitator pays to send a simulated payment itself. */
 export function facilitatorFee(tx: Transaction): number {
   return Number(tx.fee) - Number(INCLUSION_FEE) + Number(BASE_FEE);
+}
+
+/** Whether a facilitator pays the fee of this simulated payment. It refuses more than its limit. */
+export function isCheap(tx: Transaction): boolean {
+  return facilitatorFee(tx) <= STELLAR_IDENTIFIERS.DEFAULT_X402_MAX_FEE_STROOPS;
+}
+
+/**
+ * Sends a customer's payment to the ledger. For shops that pay the network fee themselves, as x402 and
+ * MPP describe it. Check with `parseTransferEnvelope` first that it is the payment that you asked for.
+ */
+export async function settlePayment(
+  paymentXdr: string,
+  payer: Keypair,
+  network: NetworkName
+): Promise<SubmittedTx> {
+  const [op, ...others] = openEnvelope(paymentXdr, network).tx.operations;
+  if (op?.type !== 'invokeHostFunction' || others.length > 0) {
+    throw new LedgerError('This is not a payment');
+  }
+  const { func, auth = [] } = op;
+  // The payer signs the whole transaction. Otherwise a customer could write into it that the payer
+  // agrees to something else as well.
+  if (auth.some(({ credentials }) => credentials.type === 'sorobanCredentialsSourceAccount')) {
+    throw new LedgerError('A customer can only sign for their own account');
+  }
+  const operation = Operation.invokeHostFunction({ func, auth });
+  const tx = await simulateTx(server(network), payer, operation, true);
+  if (!isCheap(tx)) throw new LedgerError('The network fee of this payment is too high');
+  tx.sign(payer);
+  return submitAndConfirm(tx.toXDR(), 'SUCCESS', network);
 }
 
 /** The storage and contract code that a simulated transaction uses and that can expire. */
@@ -687,9 +832,8 @@ export function spentInWindow(state: { window_start_ts: bigint; window_spent: bi
 
 /** The code of a contract and its instance storage by name, or null if there is no contract. */
 export async function readInstance(contractId: string, network: NetworkName) {
-  const key = instanceKey(contractId);
-  const { entries, latestLedger } = await server(network).getLedgerEntries(key);
-  const entry = entries[0]?.val;
+  const { entries, latestLedger } = await readLedger([instanceKey(contractId)], network);
+  const [entry] = entries;
   if (entry?.type !== 'contractData' || entry.contractData.val.type !== 'scvContractInstance') {
     return null;
   }
@@ -738,15 +882,10 @@ export async function readTestnetVault(contractId: string): Promise<TestnetVault
 /** Values of contract storage in the order of `keys`, with undefined for entries without one. */
 export async function readValues(keys: xdr.LedgerKey[], network: NetworkName): Promise<any[]> {
   if (keys.length === 0) return [];
-  const { entries } = await server(network).getLedgerEntries(...keys);
-  const values = new Map(
-    entries.flatMap(({ key, val }) =>
-      val.type === 'contractData'
-        ? [[key.toXDR('base64'), scValToNative(val.contractData.val)] as const]
-        : []
-    )
+  const { entries } = await readLedger(keys, network);
+  return entries.map((entry) =>
+    entry?.type === 'contractData' ? scValToNative(entry.contractData.val) : undefined
   );
-  return keys.map((key) => values.get(key.toXDR('base64')));
 }
 
 /** Entries of a vault, without those that do not exist. */
@@ -791,6 +930,15 @@ export interface TransferDetails {
   from: string;
   to: string;
   amount: bigint;
+  /** The ledger accepts this number only once for `from`. Only contracts have one. */
+  nonce?: string;
+}
+
+/** A facilitator may have wrapped the payment in a fee-bump transaction, which has its own hash. */
+function openEnvelope(envelopeXdr: string, network: NetworkName) {
+  const outer = TransactionBuilder.fromXDR(envelopeXdr, NETWORKS[network].passphrase);
+  const tx = 'innerTransaction' in outer ? outer.innerTransaction : outer;
+  return { tx, hash: toHex(outer.hash()) };
 }
 
 /** Decodes a signed envelope if it is exactly one token `transfer` call; otherwise null. */
@@ -798,9 +946,7 @@ export function parseTransferEnvelope(
   signedXdr: string,
   network: NetworkName = 'testnet'
 ): TransferDetails | null {
-  const parsed = TransactionBuilder.fromXDR(signedXdr, NETWORKS[network].passphrase);
-  // A facilitator may wrap the payment in a fee-bump transaction.
-  const tx = 'innerTransaction' in parsed ? parsed.innerTransaction : parsed;
+  const { tx, hash } = openEnvelope(signedXdr, network);
   const op = tx.operations[0];
   if (tx.operations.length !== 1 || op?.type !== 'invokeHostFunction') return null;
   if (op.func.type !== 'hostFunctionTypeInvokeContract') return null;
@@ -808,33 +954,33 @@ export function parseTransferEnvelope(
   if (call.functionName.toString() !== 'transfer' || call.args.length !== 3) return null;
   const [from, to, amount] = call.args.map((arg) => scValToNative(arg));
   if (typeof amount !== 'bigint') return null;
+  const credentials = op.auth?.[0]?.credentials;
+  const signed = credentials?.type === 'sorobanCredentialsAddress' && credentials.address;
   return {
-    txHash: toHex(parsed.hash()),
+    txHash: hash,
     asset: Address.fromScAddress(call.contractAddress).toString(),
     from: String(from),
     to: String(to),
     amount,
+    ...(signed && { nonce: String(signed.nonce) }),
   };
 }
 
-/** Whether the ledger has accepted the signatures of this payment, in any transaction. It does so once. */
-export async function isPaymentUsed(signedXdr: string, network: NetworkName): Promise<boolean> {
-  const parsed = TransactionBuilder.fromXDR(signedXdr, NETWORKS[network].passphrase);
-  const [op] = parsed.operations;
-  const credentials = op?.type === 'invokeHostFunction' ? op.auth?.[0]?.credentials : undefined;
-  if (credentials?.type !== 'sorobanCredentialsAddress') return false;
-  const { address: contract, nonce } = credentials.address;
-  const key = xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce }));
-  const { entries } = await server(network).getLedgerEntries(
-    xdr.LedgerKey.contractData(
-      new xdr.LedgerKeyContractData({
-        contract,
-        key,
-        durability: xdr.ContractDataDurability.temporary,
-      })
-    )
+/** Whether the ledger has accepted the signatures of a payment, in any transaction. */
+export async function isPaymentUsed(
+  { from, nonce }: Pick<TransferDetails, 'from' | 'nonce'>,
+  network: NetworkName
+): Promise<boolean> {
+  if (nonce === undefined) return false;
+  const key = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: Address.fromString(from).toScAddress(),
+      key: xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce: xdr.Int64.fromString(nonce) })),
+      durability: xdr.ContractDataDurability.temporary,
+    })
   );
-  return entries.length > 0;
+  const { entries } = await readLedger([key], network);
+  return entries[0] !== undefined;
 }
 
 /** The token transfer made by a transaction that succeeded; otherwise null. */

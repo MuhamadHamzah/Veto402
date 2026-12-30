@@ -16,7 +16,7 @@ No. The wallet belongs to your passkey. Our contracts can only refuse payments o
 
 ## Who sees what my agent buys?
 
-The guard runs on your machine and tells nobody. The ledger is public: everybody can see which address your wallet paid, how much, and your sentence.
+A guard on your own machine tells nobody. A guard on another machine sees what your agent orders and what the shop answers. Ours runs in an enclave and keeps no list of that. The ledger is public: everybody can see which address your wallet paid, how much, and your sentence.
 
 ## Why not just a spending limit?
 
@@ -28,7 +28,7 @@ That is right for a new agent, a new shop and a new asset. Open the link in its 
 
 ## The guard refuses something that fits
 
-Write the sentence closer to the words of the shop. The answer of the agent quotes them. [How to write a sentence](/concepts/sentence#how-to-write-it)
+Open the link in the answer of the agent. There you can allow this one item, or write the sentence closer to the words of the shop. [How to write a sentence](/concepts/sentence#how-to-write-it)
 
 ## The first start fails or takes too long
 
@@ -42,9 +42,13 @@ Check three things: the same Apple, Google or password manager account, the netw
 
 If `settledOnChain` is `true`, the shop has the money. The agent does not pay a second time by itself. Send the shop the transaction from `explorerUrl`.
 
-## The separate guard refuses a shop that it knows
+## The guard on another machine refuses a shop that it knows
 
-It noted another site for the payment address of this shop. If the shop has moved, correct `guard-shops.json` on the machine of the guard and restart it. If you do not know the new site, do not pay.
+Your rule or the guard knows another site for the payment address of this shop. If you do not know the new site, do not pay. If the shop has really moved, remove the shop in the limits of your agent, let the agent pay again, and allow it with the new site. If the rule has no sites, correct `guard-shops.json` on the machine of the guard and restart it.
+
+## The guard on another machine does not answer
+
+Then nothing can be bought, but your money is safe. To go on without it, remove the two `VETO402_GUARD` lines from the settings of your agent and let it pay again. It sends you a link where you allow the guard on its own computer, with one fingerprint. If the old guard did not run in an enclave, its permission has to go first, which takes another one.
 
 ## Something else
 

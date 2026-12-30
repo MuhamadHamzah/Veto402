@@ -911,10 +911,10 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
 
     // Another sentence and lower limits count at once. The contract now refuses before anything is sent.
     await agent.getByRole('button', { name: 'Change what it may do' }).click();
-    await agent.getByTestId('wallet-purpose').fill('Weather forecasts for our farm');
+    await agent.getByTestId('wallet-purpose').fill('Live weather data');
     await agent.getByLabel('XLM per payment').fill('0.001');
     await agent.getByRole('button', { name: 'Save with passkey' }).click();
-    await expect(agent).toContainText('May buy only Weather forecasts for our farm');
+    await expect(agent).toContainText('May buy only Live weather data');
     await expect(agent).toContainText('up to 0.001 XLM each time');
     await agent.getByRole('button', { name: /Let it buy weather data/ }).click();
     await expect(agent).toContainText('PerTxCapExceeded (#4106)');

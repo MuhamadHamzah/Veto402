@@ -48,7 +48,7 @@ export const SECTIONS: Section[] = [
       {
         slug: 'concepts/ai-guard',
         title: 'The AI guard',
-        description: 'Two small models and an exact comparison decide what gets a signature.',
+        description: 'Two small models and an exact comparison decide what it buys, and when it asks you.',
       },
       {
         slug: 'concepts/contract-rules',
@@ -91,7 +91,7 @@ export const SECTIONS: Section[] = [
         slug: 'guides/separate-guard',
         title: 'Run the guard on another machine',
         short: 'Separate the guard',
-        description: 'Then whoever takes over the machine of the agent still cannot pay without the AI check.',
+        description: 'Then whoever takes over the computer of the agent still cannot buy the wrong thing.',
       },
       {
         slug: 'guides/vault',

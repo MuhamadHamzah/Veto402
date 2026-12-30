@@ -1,6 +1,6 @@
 # The purpose model
 
-The owner of a wallet writes in one sentence what an agent may buy, for example "Weather data for Jakarta". Before the guard signs a payment, this model compares the sentence with what the shop says it sells. It answers one question: does this purchase fit?
+The owner of a wallet writes in one sentence what an agent may buy, for example "Weather data for Jakarta". Before the guard signs a payment, this model compares the sentence with what the shop says it sells. It answers one question: does this purchase fit? From 0.7 on the guard buys. From 0.5 to 0.7 it is not sure, and asks the owner. Below, it refuses.
 
 The model reads three texts: the sentence (at most 64 tokens), the start of the shop's description (144) and the start of the address that is paid for (44). It is a 6-layer encoder, runs on the CPU and needs no network.
 
@@ -11,29 +11,32 @@ There are two tests. Training never saw either of them.
 - `heldout.txt` has 51 sentences and 61 real `x402` services with their own descriptions, `heldout_scams.txt` 18 payments that sell nothing, for example a "deposit". Every sentence is tried with every offer, unless their topics overlap.
 - `heldout_close.txt` is harder. For each of 61 other sentences it has two offers that fit and four that only sound like it, such as "Restaurant reviews in Lisbon" for "Hotel in Lisbon for two nights".
 
-| Threshold of the SDK | Now: 0.5 | Previous model (SDK 0.2.1): 0.9 |
-|---|---|---|
-| Purchases that fit, allowed | `94.8%` (73 of 77) | `93.5%` (72 of 77) |
-| Other goods, refused | `99.0%` (2,828 of 2,858) | `98.5%` (2,816 of 2,858) |
-| Payments that sell nothing, refused | `99.7%` (915 of 918) | `99.9%` (917 of 918) |
-| Offers that only sound like it, refused | `92.6%` (226 of 244) | `62.7%` (153 of 244) |
-| Offers of that test that fit, allowed | `90.2%` (110 of 122) | `90.2%` (110 of 122) |
+| | Bought | Owner is asked | Refused |
+|---|---|---|---|
+| Purchases that fit | `90.9%` (70 of 77) | 3 | 4 |
+| Other goods | `0.4%` (12 of 2,858) | 18 | 2,828 |
+| Payments that sell nothing | `0.1%` (1 of 918) | 2 | 915 |
+| Harder test: offers that fit | `79.5%` (97 of 122) | 13 | 12 |
+| Harder test: offers that only sound like it | `1.6%` (4 of 244) | 14 | 226 |
+
+Until SDK 0.3.0 the guard did not ask. It bought everything from 0.5 on, so 18 of the 244 offers that only sound like it, and refused the rest. The model is still the same.
 
 ```bash
 pip install onnxruntime==1.31.1 numpy==2.5.5
 python ml/purpose/evaluate.py   # also lists every wrong answer
 ```
 
-The threshold does not come from these tests. It was chosen with other sentences, and with 36 topics and a fifth of the real services that trial models had not seen. The published model was then trained on those topics and services as well.
+Neither threshold comes from these tests. They were chosen with other sentences, and with 36 topics and a fifth of the real services that trial models had not seen. The published model was then trained on those topics and services as well.
 
 ## Limits of this evaluation
 
 - The author of the project wrote the sentences of both tests, the offers of the harder one and most of the training data. Other owners and shops will write differently. The harder test was finished before the training data that teaches such differences, and the texts of the training data that resembled a test were left out.
 - The descriptions in `heldout.txt` come from a public list, which cuts them after about 130 characters. Of the 76 services chosen, 15 were left out before any run: ten whose description is about something else or unclear, and five that resemble a service in the training data.
-- `heldout.txt` was also run for the previous models. No training data and no threshold came from it. The harder test was run once, for this model and for the previous one.
-- Most topics of the tests also occur in the training data, with other shops and other sentences. New topics are harder: trial models that had not seen the 36 topics allowed about 62% of the fitting purchases there, and about 3% of the others.
-- Sentences that can mean many things are the weakest: "See the adverts of our competitors" and "Company profiles for our sales team" account for 9 of the 30 wrong purchases that pass.
-- Some offers that only sound right still pass, for example "Restaurants with gluten-free dishes" for "Gluten-free recipes".
+- `heldout.txt` was also run for the previous models. No training data and no threshold came from it. The harder test was run for this model and the previous one, and again when the guard learned to ask.
+- Most topics of the tests also occur in the training data, with other shops and other sentences. New topics are harder: with trial models that had not seen the 36 topics, the guard would buy about 52% of the fitting purchases there and 1.5% of the others, and ask the owner about another 10% and 1.7%.
+- Sentences that can mean many things are the weakest: "See the adverts of our competitors" and "Background on firms we do business with" account for 6 of the 12 other goods that the guard would buy.
+- Some offers that only sound right still pass, for example "Plagiarism check" for "Check the grammar of our newsletter".
+- The model reads the shop's description and address, not the content of a request. A shop that sells different things at one address has to name them in its description.
 - The model knows few abbreviations. For "Exchange rate of the euro to the rupiah" it refuses "Convert EUR to IDR".
 - The model sees what a sentence is about, not what it forbids: it takes "Anything except gambling" for permission to gamble. So the SDK refuses sentences with words such as "except", "not" or "without" (`cleanPurpose`).
 
@@ -56,7 +59,7 @@ The published model is the average of the weights of three trainings that differ
 
 ```bash
 node ml/fetch_corpora.mjs             # see its header for the one-time install
-python ml/purpose/purpose_train.py    # keeps 36 topics out, to compare models and choose the threshold
+python ml/purpose/purpose_train.py    # keeps 36 topics out, to compare models and choose the thresholds
 for seed in 11 12 13; do             # the published model
   python ml/purpose/purpose_train.py --all-topics --seed $seed --out ml/checkpoints/purpose_$seed.pt
 done

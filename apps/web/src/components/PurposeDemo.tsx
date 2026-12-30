@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, X } from 'lucide-react';
+import { ArrowRight, Check, X, type LucideIcon } from 'lucide-react';
 import { post } from '@/lib/demo-api';
 import { reason } from '@/lib/format';
 
@@ -31,7 +31,21 @@ interface Verdicts {
   latencyMs: number;
 }
 
-/** Shows which offers the AI guard signs for a sentence that the visitor writes. */
+interface Answer {
+  word: string;
+  color: string;
+  mark: string;
+  Icon?: LucideIcon;
+}
+
+const REFUSED: Answer = { word: 'Refuses', color: 'text-[#ff8a82]', mark: 'bg-[#ff453a]/15', Icon: X };
+/** What the guard does with an offer. All other verdicts mean that it refuses. */
+const ANSWERS: Record<string, Answer> = {
+  SAFE: { word: 'Buys', color: 'text-emerald', mark: 'bg-emerald/20', Icon: Check },
+  UNSURE: { word: 'Asks you', color: 'text-[#ffb340]', mark: 'bg-[#ffb340]/20' },
+};
+
+/** Shows which offers the AI guard buys for a sentence that the visitor writes. */
 export function PurposeDemo() {
   const [sentence, setSentence] = useState(SENTENCES[0]!);
   const [own, setOwn] = useState('');
@@ -70,35 +84,29 @@ export function PurposeDemo() {
     return () => clearTimeout(timer);
   }, [visible, sentence, own]);
 
-  const verdictOf = (offer: string) => result?.verdicts[result.offers.indexOf(offer)];
-  const signed = result?.verdicts.filter((verdict) => verdict === 'SAFE').length;
+  const answerTo = (offer: string) => {
+    const verdict = result?.verdicts[result.offers.indexOf(offer)];
+    return verdict && (ANSWERS[verdict] ?? REFUSED);
+  };
+  const count = (label: string) => result?.verdicts.filter((verdict) => verdict === label).length ?? 0;
+  const [bought, asked] = [count('SAFE'), count('UNSURE')];
 
   const row = (offer: string) => {
-    const verdict = verdictOf(offer);
-    const fits = verdict === 'SAFE';
+    const answer = answerTo(offer);
+    const { word, color, mark, Icon } = answer || { word: '', color: '', mark: 'bg-white/[0.07]' };
     return (
       <>
         <span
-          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
-            !verdict
-              ? 'bg-white/[0.07]'
-              : fits
-                ? 'bg-emerald/20 text-emerald'
-                : 'bg-[#ff453a]/15 text-[#ff8a82]'
-          }`}
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors ${mark} ${color}`}
         >
-          {verdict && (fits ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />)}
-        </span>
-        <span className={`min-w-0 flex-1 transition-colors ${fits ? 'text-white' : 'text-muted'}`}>
-          {offer}
+          {Icon ? <Icon className="h-3 w-3" /> : word && '?'}
         </span>
         <span
-          className={`w-[62px] shrink-0 text-right text-xs font-semibold ${
-            !verdict ? 'text-transparent' : fits ? 'text-emerald' : 'text-[#ff8a82]'
-          }`}
+          className={`min-w-0 flex-1 transition-colors ${answer && answer !== REFUSED ? 'text-white' : 'text-muted'}`}
         >
-          {!verdict || fits ? 'Signed' : 'Refused'}
+          {offer}
         </span>
+        <span className={`w-[62px] shrink-0 text-right text-xs font-semibold ${color}`}>{word}</span>
       </>
     );
   };
@@ -134,9 +142,9 @@ export function PurposeDemo() {
           ))}
         </div>
         <p className="mt-6 text-sm leading-relaxed text-muted">
-          Your sentence is stored in the contract, and only you can change it. The AI guard reads it there
-          and signs only what fits. The contract refuses every payment that the guard has not signed. So a
-          stolen agent key buys nothing.
+          Your sentence is stored in the contract, and only you can change it. The AI guard reads it there,
+          and buys only what fits. If it is not sure, it asks you. The contract refuses every payment that
+          the guard has not signed. So even a stolen agent key buys nothing else.
         </p>
         <Link
           href="/wallet"
@@ -173,8 +181,9 @@ export function PurposeDemo() {
             </span>
           ) : result ? (
             <>
-              The guard signs {signed || 'none'} of {result.verdicts.length}.{' '}
-              {signed === 0 && 'Name what it may buy, in English. '}
+              The guard buys {bought || 'none'} of {result.verdicts.length}
+              {asked > 0 && `, and asks you about ${asked}`}.{' '}
+              {bought + asked === 0 && 'Name what it may buy, in English. '}
               It read all of them in {Math.max(1, Math.round(result.latencyMs))} ms, on our server and
               without an external AI.
             </>

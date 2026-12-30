@@ -140,7 +140,10 @@ const newKeys = (): AgentKeys => ({
   guardPublicKey: `01${'ab'.repeat(32)}`,
 });
 const demoKeys = newKeys();
+const ENCLAVE = 'ab'.repeat(32);
+const enclaveIs = (isUp: boolean) => ({ url: 'https://guard.example', publicKey: ENCLAVE, isUp });
 let answers: Record<string, unknown>;
+let requests: string[];
 
 /** Opens the page, with a link from an agent if there is one. */
 function openPage(link: Record<string, string> = {}) {
@@ -176,10 +179,12 @@ beforeEach(() => {
   world.arrived = null;
   world.friendbot.mockResolvedValue(undefined);
   world.ledger.mockResolvedValue(undefined);
-  answers = { keys: demoKeys, prepare: { ready: true } };
+  answers = { keys: [{ ...demoKeys, site: 'localhost' }], prepare: { ready: true }, enclave: enclaveIs(false) };
+  requests = [];
   vi.stubGlobal('PublicKeyCredential', class {});
-  vi.stubGlobal('fetch', async (_: string, init: RequestInit) => {
-    const { step } = JSON.parse(String(init.body));
+  vi.stubGlobal('fetch', async (_: string, init?: RequestInit) => {
+    const { step } = init ? JSON.parse(String(init.body)) : { step: 'enclave' };
+    requests.push(step);
     if (answers[step]) return Response.json(answers[step]);
     return Response.json({ error: `No answer to ${step}` }, { status: 502 });
   });
@@ -322,6 +327,55 @@ describe('The demo agent', () => {
     expect(limitsOf(1)).not.toHaveProperty('purpose');
   });
 
+  it('asks the person about something that may fit, and buys it after one touch', async () => {
+    openPage();
+    await createWallet();
+    fireEvent.click(button('Allow with passkey'));
+    const agent = within(await screen.findByTestId('wallet-agent'));
+    expect(limitsOf(1)).toMatchObject({ sites: { [DEMO_MERCHANT]: 'localhost' } });
+
+    const offer = { site: 'localhost', path: '/api/x402/sunset', description: 'Sunset times' };
+    const order = { payTo: DEMO_MERCHANT, amount: '100000' };
+    answers.doubt = { ...order, purpose: 'Weather data', unsure: true, offer };
+    fireEvent.click(agent.getByRole('button', { name: /buy sunset times/ }));
+    expect(await agent.findByText(/The AI guard asks you first/)).toBeTruthy();
+    expect(agent.getByText(/cannot tell whether that fits/).textContent).toMatch(/“Sunset times” for 0\.01 XLM/);
+
+    answers.doubt = { ...order, explorerUrl: 'https://example.org/tx', guard: { label: 'SAFE', latencyMs: 9 } };
+    fireEvent.click(agent.getByRole('button', { name: 'Allow this item with passkey' }));
+    expect(await agent.findByText('Paid 0.01 XLM')).toBeTruthy();
+    expect(limitsOf(1)!.items).toEqual([{ name: 'Sunset times', id: sdk.itemId('localhost', offer) }]);
+    expect(agent.getByText(/because you allowed it yourself/)).toBeTruthy();
+    expect(requests.filter((step) => step === 'doubt')).toHaveLength(2);
+  });
+
+  it('gets the guard in the enclave, and another one when that machine is off', async () => {
+    const site = 'www.veto402.tech';
+    answers.keys = [{ ...demoKeys, guardPublicKey: ENCLAVE, site }, { ...demoKeys, site: 'localhost' }];
+    answers.enclave = enclaveIs(true);
+    openPage();
+    await createWallet();
+    fireEvent.click(button('Allow with passkey'));
+    const agent = within(await screen.findByTestId('wallet-agent'));
+    expect(agent.getByTestId('wallet-enclave').textContent).toMatch(/Veto402 0\.3\.0 in an Intel enclave/);
+    expect(limitsOf(1)).toMatchObject({ sites: { [DEMO_MERCHANT]: site } });
+    const refusal = 'MissingRiskCoSignature (#4109)';
+    answers.steal = { payTo: DEMO_MERCHANT, amount: '10000000000', refusal, explorerUrl: 'https://example.org/tx' };
+    fireEvent.click(agent.getByRole('button', { name: /stealing/ }));
+    expect(await agent.findByText(/Its guard is on another machine, and signs for nobody/)).toBeTruthy();
+    cleanup();
+
+    answers.keys = [{ ...demoKeys, site: 'localhost' }];
+    answers.enclave = enclaveIs(false);
+    openPage();
+    const stopped = within(await screen.findByTestId('wallet-agent'));
+    expect(await stopped.findByText(/The machine of this guard is off. Your money is safe/)).toBeTruthy();
+    expect(stopped.queryByRole('button', { name: /buy weather data/ })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Allow with passkey' }));
+    expect(await screen.findByRole('button', { name: /buy weather data/ })).toBeTruthy();
+    expect(world.rules.get(WALLET)).toHaveLength(3);
+  });
+
   it('is not offered by a server without Testnet, but own agents are', async () => {
     answers.keys = { skipped: true };
     openPage();
@@ -329,6 +383,32 @@ describe('The demo agent', () => {
     expect(await screen.findByText('Connect your own agent')).toBeTruthy();
     expect(screen.getByText(/VETO402_ACCOUNT/).textContent).toContain(WALLET);
     expect(screen.queryByText('Try our demo agent')).toBeNull();
+  });
+
+  it('is not the only one that can have the guard in the enclave', async () => {
+    const config = () => screen.getByText(/VETO402_ACCOUNT/).textContent;
+    answers.enclave = enclaveIs(true);
+    openPage();
+    await createWallet();
+    fireEvent.click(button('Connect your own'));
+    const { url, publicKey } = enclaveIs(true);
+    expect((screen.getByLabelText(/^In our enclave/) as HTMLInputElement).checked).toBe(true);
+    expect(JSON.parse(config()!).mcpServers.veto402.env).toMatchObject({
+      VETO402_GUARD_URL: url,
+      VETO402_GUARD_KEY: publicKey,
+    });
+    expect(screen.getByText(/www\.veto402\.tech\/api\/x402\/approved/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/^On the computer of your agent/));
+    expect(config()).not.toContain('VETO402_GUARD');
+    cleanup();
+
+    answers.enclave = enclaveIs(false);
+    openPage();
+    await screen.findByText('10,000 XLM');
+    fireEvent.click(button('Connect your own'));
+    expect(screen.getByText(/our machine with the enclave is off right now/)).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(config()).not.toContain('VETO402_GUARD');
   });
 });
 
@@ -430,7 +510,8 @@ describe('A link from an agent', () => {
     openPage({ ...link, item: 'Tomorrow’s <b>stock picks</b>', purpose });
     const request = within(await screen.findByTestId('wallet-request'));
     expect(request.getByText('“Tomorrow’s <b>stock picks</b>”')).toBeTruthy();
-    expect(request.getByText(/only “Weather data”, and the AI guard says/)).toBeTruthy();
+    expect(request.getByText(/only “Weather data”.*does not fit.*change that sentence/)).toBeTruthy();
+    expect(request.queryByRole('button', { name: /Allow this item/ })).toBeNull(); // The link has no id.
     const field = request.getByTestId('wallet-purpose') as HTMLInputElement;
     expect(field.value).toBe(purpose);
     fireEvent.change(field, { target: { value: 'Weather data and stock picks' } });
@@ -439,22 +520,107 @@ describe('A link from an agent', () => {
     expect(limitsOf(1)).toMatchObject({ ...limits, purpose: 'Weather data and stock picks' });
   });
 
+  /** Opens a link about something that the AI guard did not sign, from an agent that may buy weather data. */
+  async function openAboutItem(change: Record<string, string> = {}) {
+    const purpose = 'Weather data';
+    const offer = { path: '/sunset', description: 'Sunset times' };
+    const limits = { merchants: [DEMO_MERCHANT], perTxCap: '90000000', dailyCap: '90000000', purpose };
+    openPage(link);
+    await createWallet();
+    fireEvent.click(button('Ignore'));
+    const rule = { ...keys, limits, asset: USDC_SAC, name: 'Research' };
+    await sdk.submitAddRule({} as never, WALLET, rule as never);
+    cleanup();
+    const id = sdk.itemId(link.site, offer);
+    openPage({ ...link, purpose, item: offer.description, path: offer.path, id, unsure: '1', ...change });
+    return { limits, item: { name: 'Sunset times', id } };
+  }
+
+  it('lets the owner allow just the one item that the AI guard is not sure about', async () => {
+    const { limits, item } = await openAboutItem();
+    const request = within(await screen.findByTestId('wallet-request'));
+    expect(request.getByText('“Sunset times”')).toBeTruthy();
+    expect(request.getByText(/only “Weather data”.*cannot tell whether this fits, so it asks you/)).toBeTruthy();
+    expect(request.queryByTestId('wallet-purpose')).toBeNull();
+    fireEvent.click(request.getByRole('button', { name: 'Allow this item with passkey' }));
+    expect(await request.findByText(/You allow this. Tell your agent to try again/)).toBeTruthy();
+    expect(limitsOf(1)).toMatchObject({
+      ...limits,
+      merchants: [DEMO_MERCHANT, merchant],
+      sites: { [merchant]: 'shop.example' },
+      items: [item],
+    });
+
+    // Later changes keep all that, until the owner takes the item back.
+    const agent = within(screen.getByTestId('wallet-agent'));
+    expect(agent.getByText('“Sunset times”')).toBeTruthy();
+    expect(agent.getByText(/shop\.example/)).toBeTruthy();
+    fireEvent.click(agent.getByRole('button', { name: 'Change what it may do' }));
+    fireEvent.change(agent.getByLabelText('USDC per payment'), { target: { value: '3' } });
+    fireEvent.click(agent.getByRole('button', { name: 'Save with passkey' }));
+    await waitFor(() => expect(limitsOf(1)!.perTxCap).toBe('30000000'));
+    expect(limitsOf(1)).toMatchObject({ sites: { [merchant]: 'shop.example' }, items: [item] });
+    fireEvent.click(await agent.findByRole('button', { name: 'Change what it may do' }));
+    fireEvent.click(agent.getByRole('button', { name: 'Remove Sunset times' }));
+    fireEvent.click(agent.getByRole('button', { name: 'Save with passkey' }));
+    await waitFor(() => expect(limitsOf(1)!.items).toEqual([]));
+  });
+
+  it('can still change the sentence instead', async () => {
+    const { limits } = await openAboutItem({ unsure: '' });
+    const request = within(await screen.findByTestId('wallet-request'));
+    expect(request.getByText(/says that this does not fit/)).toBeTruthy();
+    fireEvent.click(request.getByRole('button', { name: 'Change what it may do' }));
+    fireEvent.change(request.getByTestId('wallet-purpose'), { target: { value: 'Weather and sunset' } });
+    fireEvent.click(request.getByRole('button', { name: 'Allow with passkey' }));
+    expect(await request.findByText(/You allow this/)).toBeTruthy();
+    expect(limitsOf(1)).toMatchObject({ ...limits, merchants: [DEMO_MERCHANT, merchant], purpose: 'Weather and sunset' });
+  });
+
+  it.each([['item', 'Sunset time'], ['path', '/sunrise'], ['site', 'shop.exam']])(
+    'has to be sent again when the %s was not copied correctly',
+    async (part, text) => {
+      await openAboutItem({ [part]: text });
+      expect(await screen.findByText(/Ask it to send the link again/)).toBeTruthy();
+      expect(screen.queryByTestId('wallet-request')).toBeNull();
+    }
+  );
+
+  it('moves an agent to another guard, with the same limits as before', async () => {
+    const limits = { merchants: [merchant], perTxCap: '90000000', dailyCap: '90000000', purpose: 'Weather data' };
+    openPage(link);
+    await createWallet();
+    fireEvent.click(button('Ignore'));
+    const rule = { ...keys, guardPublicKey: ENCLAVE, limits, asset: USDC_SAC, name: 'Research' };
+    await sdk.submitAddRule({} as never, WALLET, rule as never);
+    cleanup();
+
+    openPage(link);
+    const request = within(await screen.findByTestId('wallet-request'));
+    expect(request.getByText(/another AI guard than before. Allow that only if you changed/)).toBeTruthy();
+    fireEvent.click(request.getByRole('button', { name: 'Allow with passkey' }));
+    expect(await request.findByText(/You allow this/)).toBeTruthy();
+    expect(world.rules.get(WALLET)).toHaveLength(3);
+    expect(limitsOf(2)).toMatchObject(limits);
+  });
+
   it('replaces an older allowance of the agent that does not need its guard', async () => {
     openPage(link);
     await createWallet();
-    const limits = { merchants: 'any', perTxCap: '90000000', dailyCap: '90000000' };
+    const limits = { merchants: [merchant], perTxCap: '90000000', dailyCap: '90000000', purpose: 'Weather data' };
     const oldGuard = { ...keys, guardPublicKey: `01${'cd'.repeat(32)}` };
     const rule = { ...oldGuard, limits, asset: USDC_SAC, name: 'Research' };
     await sdk.submitAddRule({} as never, WALLET, rule as never);
+    cleanup();
 
-    const request = within(screen.getByTestId('wallet-request'));
-    const remove = () => request.getByRole('button', { name: 'Remove it with passkey' });
-    fireEvent.click(await comeBackUntil(remove));
+    openPage(link);
+    const request = within(await screen.findByTestId('wallet-request'));
+    fireEvent.click(request.getByRole('button', { name: 'Remove it with passkey' }));
     fireEvent.click(await request.findByRole('button', { name: 'Allow with passkey' }));
     expect(await request.findByText(/You allow this/)).toBeTruthy();
     expect(world.rules.get(WALLET)).toMatchObject([
       { id: 0 },
-      { signers: [{}, { key: keys.guardPublicKey }], limits: { merchants: [merchant] } },
+      { name: 'Research', signers: [{}, { key: keys.guardPublicKey }], limits },
     ]);
   });
 
@@ -591,14 +757,13 @@ describe('Real money', () => {
   });
 
   it('is only for agents of the person, not for our demo agent', async () => {
-    const asked = vi.spyOn(globalThis, 'fetch');
     openPage(onMainnet);
     await createWithMoney('90000000');
     expect(await screen.findByText('Connect your own agent')).toBeTruthy();
     const config = screen.getByText(/VETO402_ACCOUNT/).textContent;
     expect(config).toContain('"VETO402_NETWORK": "mainnet"');
     expect(screen.getByText(/stellar\.org/).textContent).toContain('0.01 USDC');
-    expect(asked).not.toHaveBeenCalled();
+    expect(requests).toEqual(['enclave']);
   });
 
   it('can be spent by an agent that the person allows, with the contracts of Mainnet', async () => {

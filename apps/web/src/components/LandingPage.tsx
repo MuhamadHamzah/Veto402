@@ -336,9 +336,10 @@ export function LandingPage() {
             <span className="veto-emerald-text -mt-[0.1em] block pb-[0.14em]">Nothing else.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-[620px] text-balance text-base leading-relaxed text-muted sm:text-[17px]">
-            Write in one sentence what your AI agent may buy. A local AI model signs only the{' '}
-            <span className="text-silver">x402</span> payments that fit it, and the contract on Stellar
-            refuses all others. Your limits hold even when the AI is wrong.
+            Write in one sentence what your AI agent may buy. An AI guard asks the{' '}
+            <span className="text-silver">x402</span> shop itself and pays only what fits. If it is not sure,
+            it asks you. The contract on Stellar refuses all other payments, and your limits hold even when
+            the AI is wrong.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link href="/attack" className="veto-btn px-6 py-3.5 text-sm">
@@ -386,7 +387,7 @@ export function LandingPage() {
               </h2>
               <p className="max-w-xl text-base leading-relaxed text-muted">
                 Most wallets limit how much an agent may pay, and to whom. This one also knows what the
-                money is for. Change the sentence and watch what the AI guard signs.
+                money is for. Change the sentence and watch what the AI guard buys.
               </p>
             </div>
           </ScrollReveal>
@@ -496,10 +497,18 @@ export function LandingPage() {
               enclave, a machine that not even its operator can look into. A contract on Stellar checks the
               proof of that, from Intel&apos;s root key down to the program.
             </p>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
+              It gives its signature to nobody, not even to your agent. It goes to the shop and buys by
+              itself. So whoever takes over the computer of your agent still cannot order what you did not
+              allow.
+            </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm">
               <Link href="/guard" className="veto-btn px-5 py-3 text-[13px]">
                 Try to forge the proof
                 <ArrowRight size={14} weight="bold" />
+              </Link>
+              <Link href="/attack#computer" className="text-[#38bdf8] hover:underline">
+                Take over the agent&apos;s computer
               </Link>
               <a href={`${DOCS}/trust/enclave`} className="text-[#38bdf8] hover:underline">
                 Run your own

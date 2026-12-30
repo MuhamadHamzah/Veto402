@@ -4,12 +4,14 @@ Pick a situation or make your own. The checks run in this order, and the first o
 
 ## The way of a payment
 
-1. The agent requests something, and the shop answers with `402 Payment Required`: a price, an address and a description of what it sells.
+1. The agent orders something. The shop answers with `402 Payment Required`: a price, an address and a description of what it sells.
 2. The guard reads **your sentence from the ledger**. It does not ask the agent, because an agent that was tricked would describe its job differently.
-3. The guard looks for hidden orders in the offer and compares the offer with your sentence. The amount, address, network and asset must be exactly those of the request.
+3. The guard looks for hidden orders in the offer and compares the offer with your sentence. The amount, address, network and asset must be exactly those of the order. If the guard is not sure that the offer fits, [it asks you](/concepts/sentence#when-it-is-not-sure).
 4. If everything is in order, the guard signs with a [post-quantum key](/concepts/post-quantum), and the agent signs with its own.
-5. The agent sends the request again, now with the signed payment. The shop, or a facilitator that works for it, puts the payment on the ledger and usually pays the network fee.
+5. The request goes to the shop again, now with the signed payment. The shop, or a facilitator that works for it, puts the payment on the ledger and usually pays the network fee.
 6. Your wallet asks the policy contract. If one check fails, the transaction fails, and no money moves.
+
+If the guard runs on [another machine](/guides/separate-guard), it also talks to the shop. The agent then only sends its order and gets the goods.
 
 ## Why two parties
 

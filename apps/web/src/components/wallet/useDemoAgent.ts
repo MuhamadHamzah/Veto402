@@ -1,14 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AgentKeys } from '@veto402/sdk/smart-account';
 import { newSession, post } from '@/lib/demo-api';
+import type { DemoKeys } from '@/lib/demo-keys';
 import type { PaymentAttempt } from '@/lib/types';
 
 const SESSION_STORAGE = 'veto402:agent-session';
 
-/** What the visitor can make the agent do. `stray`: buy something else from the same shop. */
-export type DemoStep = 'buy' | 'stray' | 'steal';
+/**
+ * What the visitor can make the agent do. `doubt` and `stray`: buy something else from the same shop,
+ * which may be what the owner meant, or certainly is not.
+ */
+export type DemoStep = 'buy' | 'doubt' | 'stray' | 'steal';
 
 function ask<T>(step: string, wallet?: string): Promise<T> {
   const session = localStorage.getItem(SESSION_STORAGE) ?? newSession();
@@ -21,12 +24,15 @@ function ask<T>(step: string, wallet?: string): Promise<T> {
  * nothing to do with real money, so it is not `offered` on Mainnet.
  */
 export function useDemoAgent(wallet: string | undefined, offered: boolean) {
-  /** Undefined until the server has answered, null if it has no agent to offer. */
-  const [keys, setKeys] = useState<AgentKeys | null>();
+  /**
+   * Its keys with every guard that it can have now, the best one first. Undefined until the server has
+   * answered, null if it has no agent to offer.
+   */
+  const [keys, setKeys] = useState<DemoKeys[] | null>();
   const ready = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
-    if (offered) ask<AgentKeys>('keys').then(setKeys, () => setKeys(null));
+    if (offered) ask<DemoKeys[]>('keys').then(setKeys, () => setKeys(null));
     else setKeys(null);
   }, [offered]);
 

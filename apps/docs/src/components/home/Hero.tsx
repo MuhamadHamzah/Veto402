@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, X } from 'lucide-react';
-import { judge } from '@/lib/guard';
+import { judge, type Answer } from '@/lib/guard';
 import { FIRST_SENTENCE, stage, type Offer, type Verdict } from '@/lib/stage';
 
 interface Try extends Offer {
@@ -26,11 +26,13 @@ const PAUSE_MS = 5200;
 interface Result {
   offer: Try;
   verdict: Verdict;
-  done: boolean;
+  /** The AI could not tell, which is neither a yes nor a no. */
+  asks: boolean;
 }
 
-function wordsFor({ offer, verdict }: Result): string {
+function wordsFor({ offer, verdict, asks }: Result): string {
   if (verdict === 'pays') return 'The guard signs, the contract allows it, and the shop gets its money.';
+  if (asks) return 'The guard is not sure, so it asks you. Nothing is paid until you allow it.';
   if (verdict === 'guard') return 'Not what you wrote. The guard does not sign, so the contract refuses.';
   return offer.theft
     ? 'Even a fooled guard does not help: the contract pays only shops that you approved. #4105'
@@ -42,7 +44,7 @@ export function Hero() {
   const [sentence, setSentence] = useState(FIRST_SENTENCE);
   const [result, setResult] = useState<Result>();
   const [problem, setProblem] = useState('');
-  const verdicts = useRef<{ sentence: string; answer: Promise<boolean[]> }>(undefined);
+  const verdicts = useRef<{ sentence: string; answer: Promise<Answer[]> }>(undefined);
   const busy = useRef(false);
   const own = useRef(false);
 
@@ -51,7 +53,7 @@ export function Hero() {
   /** Asks once for each sentence, for all shops at the same time. */
   const ask = useCallback((words: string) => {
     if (verdicts.current?.sentence !== words) {
-      const answer = judge(words, SHOPS).then(({ fits }) => fits);
+      const answer = judge(words, SHOPS).then(({ answers }) => answers);
       verdicts.current = { sentence: words, answer };
       answer.catch(() => {
         if (verdicts.current?.answer === answer) verdicts.current = undefined;
@@ -68,15 +70,18 @@ export function Hero() {
       setResult(undefined);
       const words = stage.sentence.trim();
       let verdict: Verdict = 'contract';
+      let asks = false;
       if (!offer.theft) {
         // The first sentence works without the server as well.
-        const known = words === FIRST_SENTENCE ? SHOPS.map((_, i) => i === 0) : undefined;
+        const known = words === FIRST_SENTENCE && SHOPS.map((_, i): Answer => (i === 0 ? 'buys' : 'refuses'));
         try {
-          const fits = await ask(words).catch((error: unknown) => {
+          const answers = await ask(words).catch((error: unknown) => {
             if (known) return known;
             throw error;
           });
-          verdict = fits[SHOPS.indexOf(offer.item)] ? 'pays' : 'guard';
+          const answer = answers[SHOPS.indexOf(offer.item)];
+          verdict = answer === 'buys' ? 'pays' : 'guard';
+          asks = answer === 'asks';
         } catch (error) {
           setProblem((error as Error).message);
           busy.current = false;
@@ -87,7 +92,7 @@ export function Hero() {
         const last = verdict === 'guard' ? 'guard' : 'contract';
         if (step !== last) return;
         busy.current = false;
-        setResult({ offer, verdict, done: true });
+        setResult({ offer, verdict, asks });
       });
     },
     [ask]
@@ -154,6 +159,7 @@ export function Hero() {
             {TRIES.map((offer) => {
               const here = result?.offer === offer;
               const paid = result?.verdict === 'pays';
+              const asks = result?.asks;
               return (
                 <button
                   key={offer.item}
@@ -170,12 +176,20 @@ export function Hero() {
                         ? 'border-line-strong group-hover:border-silver'
                         : paid
                           ? 'border-emerald bg-emerald/20 text-emerald'
-                          : 'border-red bg-red/20 text-[#ff8a82]'
+                          : asks
+                            ? 'border-[#ffb340] bg-[#ffb340]/20 text-[#ffb340]'
+                            : 'border-red bg-red/20 text-[#ff8a82]'
                     }`}
                   >
                     {here && (
                       <span className="-rotate-45">
-                        {paid ? <Check className="h-2.5 w-2.5" strokeWidth={4} /> : <X className="h-2.5 w-2.5" strokeWidth={4} />}
+                        {paid ? (
+                          <Check className="h-2.5 w-2.5" strokeWidth={4} />
+                        ) : asks ? (
+                          <span className="block text-[11px] font-bold leading-none">?</span>
+                        ) : (
+                          <X className="h-2.5 w-2.5" strokeWidth={4} />
+                        )}
                       </span>
                     )}
                   </span>
@@ -189,7 +203,11 @@ export function Hero() {
               <span className="text-[#ffb340]">{problem}</span>
             ) : (
               result && (
-                <span className={result.verdict === 'pays' ? 'text-emerald' : 'text-[#ff8a82]'}>{wordsFor(result)}</span>
+                <span
+                  className={result.verdict === 'pays' ? 'text-emerald' : result.asks ? 'text-[#ffb340]' : 'text-[#ff8a82]'}
+                >
+                  {wordsFor(result)}
+                </span>
               )
             )}
           </p>

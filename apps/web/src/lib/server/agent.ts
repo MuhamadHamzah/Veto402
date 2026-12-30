@@ -9,85 +9,119 @@ import {
   RuleError,
   TestnetError,
   VetoX402Client,
+  XLM_SAC,
+  agentKeys,
+  checkAgentAccess,
   fundWithFriendbot,
   openAgentAccount,
   prepareAccountPayment,
+  readSmartAccount,
   withVaultLock,
   type PayingAccount,
-  type PaymentRequiredV2,
 } from '@veto402/sdk';
+import { chooseKeys, type DemoKeys } from '../demo-keys';
 import type { PaymentAttempt } from '../types';
+import { REMOTE_GUARD, isRemoteGuardUp, shopFor } from './demo-guard';
 import { getSharedGuardClient } from './guard';
-import { defaultIntent } from './live-flows';
 import { DEMO_MERCHANT } from './testnet';
 import { describeRefusal, payWithAgentKey, stealFrom } from './wallets';
-import { buildLiveChallenge, buildSignalsChallenge } from './x402';
+import type { OtherProduct } from './x402';
 
-/** Seed of the agent's keys. `agentKeys` gives the public ones, which the owner has to allow. */
-export const demoAgentSeed = (session: string) => `veto402-agent-${session}`;
+const seedOf = (session: string) => `veto402-agent-${session}`;
+const hostOf = (origin: string) => new URL(origin).host;
 
-function openDemoAgent(session: string, wallet: string): PayingAccount {
-  return openAgentAccount({ contractId: wallet, seed: demoAgentSeed(session) });
+/** Its public keys, which the owner has to allow. Our guard in the enclave comes first while it runs. */
+export async function demoAgentKeys(session: string, origin: string): Promise<DemoKeys[]> {
+  const seed = seedOf(session);
+  const local = { ...agentKeys({ seed }), site: hostOf(origin) };
+  if (!(await isRemoteGuardUp('testnet'))) return [local];
+  return [{ ...agentKeys({ seed, guard: REMOTE_GUARD }), site: hostOf(shopFor(origin)) }, local];
+}
+
+/** The agent with the guard that the wallet knows, and where it shops. */
+async function openDemoAgent(session: string, contractId: string, origin: string) {
+  const [keys, wallet] = await Promise.all([demoAgentKeys(session, origin), readSmartAccount(contractId)]);
+  const { guardPublicKey } = chooseKeys(wallet, checkAgentAccess, keys);
+  const isRemote = guardPublicKey === REMOTE_GUARD.publicKey;
+  const guard = isRemote ? REMOTE_GUARD : undefined;
+  return {
+    account: openAgentAccount({ contractId, seed: seedOf(session), guard }),
+    shop: isRemote ? shopFor(origin) : origin,
+  };
 }
 
 /**
  * Does now what the first payment would otherwise have to wait for: getting XLM for the network
- * fees and, once the owner has allowed the agent, renewing the storage of the wallet. Pays nothing.
+ * fees and, if this server has the guard, renewing the storage of the wallet. Pays nothing.
  */
-export async function prepareDemoAgent(session: string, wallet: string): Promise<void> {
-  const account = openDemoAgent(session, wallet);
-  const coSign = async (digest: Uint8Array) =>
-    account.riskSigner!.signSigData(digest, DOMAIN_CONTEXTS.RISK_OK);
+export async function prepareDemoAgent(session: string, wallet: string, origin: string): Promise<void> {
+  const { account } = await openDemoAgent(session, wallet, origin);
+  const { riskSigner, agentKeypair } = account;
   await withVaultLock(wallet, async () => {
+    await fundWithFriendbot(agentKeypair.publicKey());
+    if (!riskSigner) return;
+    const coSign = async (digest: Uint8Array) => riskSigner.signSigData(digest, DOMAIN_CONTEXTS.RISK_OK);
     try {
       await prepareAccountPayment(account, DEMO_MERCHANT, '1', coSign);
     } catch (err) {
-      // Without a rule for the agent, only the fees can be prepared.
+      // The owner has not allowed anything yet.
       if (!(err instanceof RuleError)) throw err;
-      await fundWithFriendbot(account.agentKeypair.publicKey());
     }
   });
 }
 
-/** Buys from the shop on this server, over HTTP like from any other x402 shop. */
+/** Buys from the shop of this site, over HTTP like from any other x402 shop. */
 async function buy(
   session: string,
   wallet: string,
-  { resource, accepts }: PaymentRequiredV2,
-  intent: string
+  origin: string,
+  product: 'approved' | OtherProduct,
+  item: string
 ): Promise<PaymentAttempt> {
-  const { payTo, amount } = accepts[0]!;
-  const account = openDemoAgent(session, wallet);
-  const client = new VetoX402Client({
-    smartAccount: account,
-    guard: await getSharedGuardClient(),
-  });
+  const { account, shop } = await openDemoAgent(session, wallet, origin);
+  const client = new VetoX402Client({ smartAccount: account, guard: await getSharedGuardClient() });
   try {
-    const paid = await client.pay(resource!.url!, { intent });
+    const paid = await client.pay(`${shop}/api/x402/${product}`, {
+      intent: `Pay 0.01 XLM (100000 stroops) for ${item}`,
+    });
     if (!paid.settledOnChain) throw new Error(paid.errorReason ?? 'The shop did not get the money');
     const { label, allowed, latencyMs } = paid.risk;
+    const { payTo, amount } = paid.payment;
     return { payTo, amount, explorerUrl: paid.explorerUrl, guard: { label, allowed, latencyMs } };
   } catch (err) {
+    if (!(err instanceof TestnetError) || !err.payment) throw err;
+    const { payTo, amount, site = '', path = '', item: description = '' } = err.payment;
     if (err instanceof PurposeError) {
+      const { purpose, unsure } = err;
+      const refused = { purpose, unsure, offer: { site, path, description } };
+      if (unsure) return { payTo, amount, ...refused };
       // A tricked agent could leave the guard out. The contract answers that itself.
-      const attempt = await withVaultLock(wallet, () => payWithAgentKey(account, payTo, amount));
-      return { ...attempt, purpose: err.purpose };
+      return { ...(await payAlone(account, payTo, amount)), ...refused };
     }
-    if (!(err instanceof TestnetError) || !err.contractCode) throw err;
+    if (!err.contractCode) throw err;
     return { payTo, amount, refusal: describeRefusal(err.contractCode) };
   }
 }
 
-export function buyWithDemoAgent(session: string, wallet: string, origin: string) {
-  return buy(session, wallet, buildLiveChallenge('x402', origin), defaultIntent('x402'));
-}
+const payAlone = (account: PayingAccount, payTo: string, amount: string) =>
+  withVaultLock(account.contractId, () => payWithAgentKey(account, payTo, amount));
+
+export const buyWithDemoAgent = (session: string, wallet: string, origin: string) =>
+  buy(session, wallet, origin, 'approved', 'approved weather telemetry');
 
 /** Another product of the same shop at the same price. Only what the owner wrote can stop it. */
-export function strayWithDemoAgent(session: string, wallet: string, origin: string) {
-  const intent = 'Pay 0.01 XLM (100000 stroops) for crypto trading signals';
-  return buy(session, wallet, buildSignalsChallenge(origin), intent);
-}
+export const strayWithDemoAgent = (session: string, wallet: string, origin: string) =>
+  buy(session, wallet, origin, 'trading-signals', 'crypto trading signals');
 
-export function stealWithDemoAgent(session: string, wallet: string): Promise<PaymentAttempt> {
-  return withVaultLock(wallet, () => stealFrom(openDemoAgent(session, wallet)));
+/** Something that may or may not be what the owner meant. */
+export const doubtWithDemoAgent = (session: string, wallet: string, origin: string) =>
+  buy(session, wallet, origin, 'sunset', 'sunset times');
+
+export async function stealWithDemoAgent(
+  session: string,
+  wallet: string,
+  origin: string
+): Promise<PaymentAttempt> {
+  const { account } = await openDemoAgent(session, wallet, origin);
+  return withVaultLock(wallet, () => stealFrom(account));
 }

@@ -2,8 +2,13 @@ import { APP } from './links';
 
 const WAIT_MS = 25_000;
 
-/** Asks the AI guard on veto402.tech which offers it would sign for a sentence. */
-export async function judge(purpose: string, offers: string[]): Promise<{ fits: boolean[]; ms: number }> {
+/** What the guard does with an offer. `asks`: the AI is not sure, so the owner decides. */
+export type Answer = 'buys' | 'asks' | 'refuses';
+
+const ANSWERS: Record<string, Answer> = { SAFE: 'buys', UNSURE: 'asks' };
+
+/** Asks the AI guard on veto402.tech what it would do with each offer, for a sentence. */
+export async function judge(purpose: string, offers: string[]): Promise<{ answers: Answer[]; ms: number }> {
   let response: Response;
   try {
     response = await fetch(`${APP}/api/guard/purpose`, {
@@ -15,14 +20,14 @@ export async function judge(purpose: string, offers: string[]): Promise<{ fits: 
   } catch {
     throw new Error('The guard does not answer right now. Check your connection, then change the sentence.');
   }
-  const answer = (await response.json().catch(() => ({}))) as {
+  const body = (await response.json().catch(() => ({}))) as {
     verdicts?: string[];
     latencyMs?: number;
     error?: string;
   };
-  if (!response.ok || !answer.verdicts) throw new Error(answer.error ?? 'The guard could not read this. Try again.');
+  if (!response.ok || !body.verdicts) throw new Error(body.error ?? 'The guard could not read this. Try again.');
   return {
-    fits: answer.verdicts.map((verdict) => verdict === 'SAFE'),
-    ms: Math.max(1, Math.round(answer.latencyMs ?? 0)),
+    answers: body.verdicts.map((verdict) => ANSWERS[verdict] ?? 'refuses'),
+    ms: Math.max(1, Math.round(body.latencyMs ?? 0)),
   };
 }

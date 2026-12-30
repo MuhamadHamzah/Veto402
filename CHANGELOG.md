@@ -2,6 +2,29 @@
 
 `@veto402/sdk` and `veto402-mcp` are always released together, with the same version. Each version has a git tag on the commit it was published from. The website and the contracts have no version of their own; their changes are listed with the release they came with.
 
+## [0.4.0] - 2026-12-31
+
+### Added
+- **The guard buys, not the agent.** Until now, a guard on another machine gave its signature to the agent. Now the agent only orders. The guard asks the shop itself, pays it itself and passes the answer on, so its signature goes to nobody but that shop. Somebody who has taken over the agent's computer can no longer take other goods for the same price.
+- **When the AI is not sure, it asks the owner.** The agent then shows a link, and the owner allows this one item with a fingerprint. Of 244 offers that only sound right, 4 now pass in our test instead of 18. The guard also buys less by itself: 70 of 77 purchases that fit, instead of 73. [All results](ml/purpose/README.md)
+- **The rule in the wallet names the site of each shop**, next to the sentence, and the items that the owner allowed by hand: `sites` and `items` in the limits, with `allowedItem` and `itemId`. A guard pays the address of a shop only for what that site offers. Rules without sites still work.
+- **A guard serves many customers at once.** Each wallet may place 30 orders a minute, four at the same time, and whoever has ordered the least is served first. Requests that are too large or too slow are refused.
+- `buyThroughGuard` and `orderAccountPayment` in the SDK, for an agent that orders in its own way. `PurposeError` has the field `unsure`, and `VetoGuardClient` the verdict `UNSURE`.
+
+### Changed
+- **Update a guard on another machine and its agents together.** Version 0.4.0 and older versions do not work with each other, and both say so. `requestCoSignature` and `readPurpose` are gone.
+- A guard on another machine buys only where the shop pays the network fee, because it has no money of its own. x402 shops on Stellar usually do.
+- An allowance for an earlier guard in an enclave no longer stops an agent. So the owner changes to another one with a single fingerprint.
+
+### Fixed
+- **Programs that let an outside AI look for attacks (`byokProvider`) could read a "no" as a "yes".** If the AI answered "UNSAFE" or "not SAFE" instead of one of the four labels, the payment passed the check for attacks. Now only the one word "SAFE" passes it, and after any other answer our own model decides. The MCP server, the guard on another machine and everybody who uses our own model were not affected.
+- If an agent renewed the storage of a wallet at the very moment when its owner changed something, the change could fail with "finished as FAILED". Now it is sent again, without a second fingerprint.
+
+### Website
+- **[Take over the computer of an agent](https://www.veto402.tech/attack#computer).** The agent signs whatever the visitor wants. They can still not take the money, nor make the guard buy the wrong thing.
+- The wallet page connects a new agent to our guard in the enclave, if the owner does not choose another one. It lists the items that they allowed by hand, and can take them back.
+- The attack page also answers when many people attack at once. After 300 thefts in a day, or while three others wait for the ledger, it asks the contract what it would do, without a transaction. The page says so, and such a theft does not count.
+
 ## [0.3.0] - 2026-12-30
 
 ### Added

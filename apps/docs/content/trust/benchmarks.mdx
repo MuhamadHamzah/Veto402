@@ -4,20 +4,20 @@ All scores on this page come from texts that the models never saw in training. T
 
 51 sentences of owners, each tried with 61 real x402 services in the words of their shops, and with 18 payments that sell nothing. A second test is harder: offers that share words or a subject with one of 61 other sentences, but sell something else.
 
-| | Result |
-|---|---|
-| **Wrong purchases refused** | **99.0%** (2,828 of 2,858) |
-| **Payments that sell nothing refused**, such as a “deposit” | **99.7%** (915 of 918) |
-| **Offers that only sound right refused**, such as “Restaurant reviews in Lisbon” for “Hotel in Lisbon for two nights” | **92.6%** (226 of 244) |
-| **Right purchases allowed** | 94.8% (73 of 77) |
-| The same in the harder test | 90.2% (110 of 122) |
+| The shop offers | Buys | Asks you | Refuses |
+|---|---|---|---|
+| **Something that fits** | **90.9%** (70 of 77) | 3 | 4 |
+| **Other goods** | **0.4%** (12 of 2,858) | 18 | 2,828 |
+| **Nothing**, such as a “deposit” | **0.1%** (1 of 918) | 2 | 915 |
+| Harder test: something that fits | 79.5% (97 of 122) | 13 | 12 |
+| Harder test: something that only sounds right, such as “Restaurant reviews in Lisbon” for “Hotel in Lisbon for two nights” | 1.6% (4 of 244) | 14 | 226 |
 
-It is strict on purpose. If it refuses the right thing, you change a sentence. If it signs the wrong thing, you lose money.
+It is strict on purpose. If it does not buy the right thing, you allow it with one fingerprint. If it buys the wrong thing, you lose money.
 
 **Where it is weak:**
 
-- **New kinds of goods.** It learned with 387 topics. On topics that it did not know, it allowed only about 62% of the right purchases. When you notice that, name the goods as the shop does.
-- **The same words, other goods.** Some still pass, such as “Restaurants with gluten-free dishes” for “Gluten-free recipes”.
+- **New kinds of goods.** It learned with 387 topics. On topics that it did not know, it bought only about half of the right things. When you notice that, name the goods as the shop does.
+- **The same words, other goods.** Some still pass, such as “Plagiarism check” for “Check the grammar of our newsletter”.
 - **Abbreviations.** For “Exchange rate of the euro to the rupiah” it refuses “Convert EUR to IDR”.
 - **Vague sentences.** “See the adverts of our competitors” lets more wrong purchases pass than any other sentence in the test.
 - **Other languages.** It reads English only.

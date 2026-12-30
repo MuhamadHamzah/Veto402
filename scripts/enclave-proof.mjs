@@ -3,8 +3,9 @@
 // has it, not even us. The owner's rule names the program instead, and the contract checks Intel's proof.
 //
 //   1. The contract checks the proof and notes which key belongs to the program.
-//   2. The owner lets a new agent buy one thing from one shop, but only together with that program.
-//   3. The agent buys it. Then it tries to pay without the enclave, and the contract refuses.
+//   2. The owner lets a new agent buy one thing from one shop, but only through that program.
+//   3. The agent orders it, and the guard buys it. Then the agent tries to pay without the guard, as
+//      somebody would who took over its computer, and the contract refuses.
 //
 //   node scripts/enclave-proof.mjs https://...            real money: less than 1 XLM, 0.01 USDC
 //   node scripts/enclave-proof.mjs https://... --testnet  rehearsal with free money
@@ -18,6 +19,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { buy, findOffer, payWithoutGuard } from './lib/enclave.mjs';
 import { root, sdk, stellar } from './lib/testnet.mjs';
 
 const { values: args, positionals } = parseArgs({
@@ -33,7 +35,6 @@ const INTENT = 'Buy the protected content for $0.01';
 const LIMITS = { perTxCap: '200000', dailyCap: '500000' }; // 0.02 and 0.05 USDC
 /** What the shop calls its only product. */
 const PURPOSE = 'Access to protected content';
-const { MissingRiskCoSignature } = sdk.VETO_ERROR_CODES;
 
 const sha256 = (data) => createHash('sha256').update(data).digest();
 const publicFile = resolve(root, args.testnet ? '.stellar/testnet-launch.json' : 'docs/mainnet.json');
@@ -74,10 +75,7 @@ async function step(name, title, isDone, work) {
 const before = kept.enclave === identity;
 kept.enclave = identity;
 
-const challenge = await fetch(SHOP);
-const offers = sdk.decodeBase64Json(challenge.headers.get('payment-required'));
-const offer = offers.accepts.find((option) => option.asset === usdc);
-if (!offer) throw new Error(`${SHOP} does not sell for USDC on ${title}`);
+const offer = await findOffer(SHOP, usdc, network);
 const balance = async () => BigInt(await sdk.readTokenBalance(wallet, usdc, network));
 
 console.log(`\n${title}, wallet ${wallet}\nGuard ${identity}\n`);
@@ -90,7 +88,7 @@ await step(
 );
 await step(
   'enclaveRule',
-  `The owner lets an agent buy only “${PURPOSE}”, and only together with that program`,
+  `The owner lets an agent buy only “${PURPOSE}”, and only through that program`,
   async () => (await sdk.readAgentAccess(agent)).guarded.length > 0,
   () =>
     sdk.submitAddRule(
@@ -99,7 +97,12 @@ await step(
       sdk.guardRule({
         agentPublicKey: agent.agentKeypair.publicKey(),
         guardPublicKey: identity,
-        limits: { merchants: [offer.payTo], ...LIMITS, purpose: PURPOSE },
+        limits: {
+          merchants: [offer.payTo],
+          sites: { [offer.payTo]: offer.site },
+          ...LIMITS,
+          purpose: PURPOSE,
+        },
         asset: usdc,
         name: 'Enclave agent',
         network,
@@ -108,39 +111,15 @@ await step(
 );
 await step(
   'enclavePurchase',
-  `The agent bought it from ${new URL(SHOP).host}, and the enclave signed`,
+  `The agent ordered it. The guard asked ${offer.site} itself, and bought it`,
   () => before && Boolean(kept.transactions.enclavePurchase),
-  async () => {
-    const result = await new sdk.VetoX402Client({ smartAccount: agent }).pay(SHOP, { intent: INTENT });
-    if (!result.settledOnChain) {
-      throw new Error(`The purchase is not on the ledger: ${result.errorReason ?? result.status}`);
-    }
-    return { txHash: result.explorerUrl.split('/').at(-1) };
-  }
+  () => buy(agent, SHOP, INTENT)
 );
 await step(
   'enclaveTheft',
-  'Whoever steals everything from the agent’s machine still cannot pay: the contract refused',
+  'With everything that is on the agent’s computer, but without the guard, the contract refused',
   () => before && Boolean(kept.transactions.enclaveTheft),
-  async () => {
-    const money = await balance();
-    // The enclave signs one more honest purchase, which is not sent. It only shows what a payment reads.
-    const coSign = (_, { vault, nonce, signatureExpirationLedger, contextRuleId, accountVersion }) =>
-      sdk.requestCoSignature(agent.remoteGuard, {
-        intent: INTENT,
-        purchase: { url: SHOP },
-        payload: { ...offers, accepts: [offer] },
-        ...{ vault, nonce, signatureExpirationLedger, contextRuleId, accountVersion },
-      });
-    const opts = { asset: usdc, feesSponsored: true };
-    const { xdr: allowed } = await sdk.prepareAccountPayment(agent, offer.payTo, offer.amount, coSign, opts);
-    const thief = { agentKeyOnly: true, asset: usdc, allowed };
-    const result = await sdk.submitAccountTheft(agent, offer.payTo, offer.amount, payer, thief);
-    if (result.errorCode !== MissingRiskCoSignature || (await balance()) !== money) {
-      throw new Error('The contract did not refuse this');
-    }
-    return result;
-  }
+  () => payWithoutGuard(agent, payer, offer)
 );
 
 const guardFile = resolve(root, 'apps/web/public/enclave-guard.json');

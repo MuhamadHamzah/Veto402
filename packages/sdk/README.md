@@ -62,7 +62,9 @@ await kit.signAndSubmitAdmin(tx); // the owner confirms with a passkey
 ```
 
 - The client refuses to pay while another rule lets the agent pay without the guard. `readAgentAccess(account)` shows both kinds of rules.
-- `purpose` is optional, at most 200 characters. It names what the agent may buy. A sentence with an exception, such as "anything except gambling", is refused, because the AI would misread it. Amounts, shops and dates in it have no effect: use the limits. The guard reads it from the ledger before each payment and signs only purchases that fit it. Otherwise `pay` throws a `PurposeError`, with the sentence in `purpose` and the offer in `payment.item`. Without a sentence, the guard only looks for attacks.
+- `purpose` is optional, at most 200 characters. It names what the agent may buy. A sentence with an exception, such as "anything except gambling", is refused, because the AI would misread it. Amounts, shops and dates in it have no effect: use the limits. The guard reads it from the ledger before each payment and signs only purchases that fit it. Otherwise `pay` throws a `PurposeError`, with the sentence in `purpose` and the offer in `payment.item`. If `unsure` is `true`, the guard could not tell, so the owner has to decide. Without a sentence, the guard only looks for attacks.
+- `items` in the limits allows single purchases that the guard does not allow, up to 10. `allowedItem(site, { description, path })` makes one from the `payment` of the `PurposeError`.
+- `sites` in the limits names the site of each merchant, for example `{ 'G...': 'shop.example' }`. The guard pays an address only for what its site offers. Without it, the first purchase decides.
 - `merchants: 'any'` allows every merchant. Only the limits then cap a loss if the AI is fooled.
 - The rule is for one asset, XLM by default. Add another rule with `asset` for USDC.
 - If a merchant accepts several assets, the client picks one that the owner allows already. Otherwise it asks for one that the account has enough of.
@@ -147,8 +149,8 @@ Without `testnetVault` or your own signer, the client completes the HTTP exchang
 | `openAgentAccount`, `guardRule` | Agent and owner side of an OpenZeppelin smart account |
 | `PasskeyOwner` | Creates and changes such an account with a passkey, in the browser |
 | `openAgentVault`, `VaultOwner` | Agent and owner side of a vault with separate keys |
-| `createGuardService` | Runs the guard on another machine, so that the agent's machine cannot co-sign for itself. It asks the shop itself what it sells. Pass its URL and key as `guard` to `openAgentVault` or `openAgentAccount` |
-| `readEnclaveGuard`, `checkGuardProof`, `submitGuardProof` | For a guard whose key nobody has, because it was made in [an Intel enclave](https://docs.veto402.tech/trust/enclave): read its proof, and let a contract on Stellar check it. `openAgentAccount` does that by itself before a payment |
+| `createGuardService` | Runs the guard on another machine, where it buys for the agent: it asks the shop itself what it sells, compares that with the owner's sentence and pays that shop. The agent only orders, so whoever controls its machine cannot swap the purchase. Pass its URL and key as `guard` to `openAgentVault` or `openAgentAccount` |
+| `readEnclaveGuard`, `checkGuardProof`, `submitGuardProof` | For a guard whose key nobody has, because it was made in [an Intel enclave](https://docs.veto402.tech/trust/enclave): read its proof, and let a contract on Stellar check it. A client with `openAgentAccount` does that by itself before a payment |
 | `askShop` | Asks a shop what it sells and what it charges, without paying. Connects only to public addresses over HTTPS |
 | `openTestnetVault`, `readTestnetVault` | Open a vault with all keys from one seed, or read any Veto402 vault from the ledger |
 | `submitEscalation`, `submitSubBudgetConfig`, `submitFleetDeploy`, `submitKillSwitch` and related functions | Human approval, sub-budgets, fleet upgrades and lockdown |

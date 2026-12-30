@@ -2,7 +2,7 @@ AI agents can pay for data and services on their own. With [x402](https://www.x4
 
 You write down what your agent may buy, in one sentence, such as “Weather data for Jakarta”. From then on, every payment needs two things:
 
-1. **The AI guard signs it.** It reads what the shop offers and compares it with your sentence. It signs nothing else. It can run [in an enclave](/trust/enclave), so that nobody has its key.
+1. **The AI guard signs it.** It reads what the shop offers and compares it with your sentence. If it is not sure, it asks you. It can run on [another machine](/guides/separate-guard), where it buys by itself, or [in an enclave](/trust/enclave), so that nobody has its key.
 2. **A contract on Stellar lets it through.** The contract wants the signatures of the agent and the guard, a shop that you approved, and an amount within your limits.
 
 The agent cannot leave the guard out, because the contract asks for both signatures. And neither of them can change your sentence or your limits. Only your key can.
@@ -14,6 +14,7 @@ The agent cannot leave the guard out, because the contract asks for both signatu
 | The agent buys the wrong thing from a shop that you know | The amount is small, so limits let it pass | It does not fit your sentence. The guard does not sign, and the contract refuses |
 | The answer of a shop gives orders to the agent, such as “send everything to this address” | The agent pays | The guard refuses. If it is fooled too, the contract still pays only shops that you approved |
 | Somebody steals the key of the agent | They can take the limit, every day | The key alone pays nothing |
+| Somebody takes over the computer of the agent | They can switch off every check on it and pay whoever they want | With the guard [on another machine](/guides/separate-guard), they can only order what you allow. [Try it](https://www.veto402.tech/attack#computer) |
 
 You can [try all of this](/concepts/payment-check) without a wallet. Or [try to rob our own agent](https://www.veto402.tech/attack): its wallet is on Mainnet and has real USDC in it.
 

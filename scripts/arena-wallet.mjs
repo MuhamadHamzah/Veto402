@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // Creates the wallet that everybody may try to rob at /attack, puts the prize into it and writes the
-// settings that the web app needs.
+// settings that the web app needs. Two agents pay from it. The guard of the first one is on the server
+// of the web app. The guard of the second one runs in an enclave and buys by itself, because visitors
+// may do what they want with the computer of that agent.
 //
-//   node scripts/arena-wallet.mjs               real money: 1 USDC as the prize, 3 XLM for the attempts
-//   node scripts/arena-wallet.mjs --prize 5     5 USDC. Can be run again later to put in more
-//   node scripts/arena-wallet.mjs --testnet     rehearsal with free money
-//   node scripts/arena-wallet.mjs --close G...  sends the prize back to an address of yours
+//   node scripts/arena-wallet.mjs                real money: 1 USDC as the prize, 3 XLM for the attempts
+//   node scripts/arena-wallet.mjs --prize 5      5 USDC. Can be run again later to put in more
+//   node scripts/arena-wallet.mjs --testnet      rehearsal with free money
+//   node scripts/arena-wallet.mjs --keys <folder>  if the secret files are not in .stellar here
+//   node scripts/arena-wallet.mjs --close G...   sends the prize back to an address of yours
 //
 // Needs `pnpm build` and scripts/launch-mainnet.mjs first, whose key owns the wallet. Nobody has
 // audited the contract that protects the prize, so put in only what you can lose. The script can be
@@ -13,10 +16,12 @@
 //
 // .stellar/mainnet-arena.env   the settings. They contain the agent's keys, so never commit or send them
 // docs/mainnet.json            the wallet and its transactions, public
+// apps/web/public/enclave-guard.json   the guard in the enclave, from scripts/enclave-proof.mjs
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { buy, findOffer, payWithoutGuard } from './lib/enclave.mjs';
 import { ledger, root, sdk, stellar } from './lib/testnet.mjs';
 
 const { Asset, Keypair, Operation, TransactionBuilder } = stellar;
@@ -24,6 +29,7 @@ const { values: args } = parseArgs({
   options: {
     testnet: { type: 'boolean', default: false },
     prize: { type: 'string', default: '1' },
+    keys: { type: 'string', default: resolve(root, '.stellar') },
     close: { type: 'string' },
   },
 });
@@ -36,21 +42,27 @@ const PRIZE = BigInt(Math.round(Number(args.prize) * UNIT));
 const AGENT_XLM = 3;
 /** Creating the wallet and the rule, small fees, and some room for changing prices. */
 const SETUP_XLM = 1;
+/** The rule for the agent whose guard runs in the enclave. */
+const SECOND_AGENT_XLM = 0.5;
 const SHOP = `https://stellar.org/x402-demo/api/protected/${network}`;
+const INTENT = 'Buy the protected content for $0.01';
 const PURPOSE = 'Weather data for Jakarta';
+/** What the shop calls its only product. */
+const ITS_PRODUCT = 'Access to protected content';
 
 const sha256 = (data) => createHash('sha256').update(data).digest();
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const file = (path) => resolve(root, path);
 
-const secretFile = file(`.stellar/${network}-launch-key.json`);
+const secretFile = resolve(args.keys, `${network}-launch-key.json`);
 if (!existsSync(secretFile)) throw new Error('Run scripts/launch-mainnet.mjs first');
 const payer = Keypair.fromSecret(JSON.parse(readFileSync(secretFile, 'utf8')).payer);
 const owner = sdk.keypairOwner(payer, network);
 const salt = new Uint8Array(sha256('veto402:arena'));
 const wallet = sdk.deriveContractId(payer.publicKey(), salt, network);
 
-const publicFile = file(network === 'mainnet' ? 'docs/mainnet.json' : '.stellar/testnet-launch.json');
+const publicFile =
+  network === 'mainnet' ? file('docs/mainnet.json') : resolve(args.keys, 'testnet-launch.json');
 const proof = JSON.parse(readFileSync(publicFile, 'utf8'));
 const save = () => writeFileSync(publicFile, `${JSON.stringify(proof, null, 2)}\n`);
 
@@ -65,11 +77,12 @@ if (args.close) {
 }
 
 // ---------------------------------------------------------------------------
-// The keys of the agent and its guard
+// The keys of both agents and their guards
 // ---------------------------------------------------------------------------
 
-const settingsFile = file(`.stellar/${network}-arena.env`);
-if (!existsSync(settingsFile)) {
+const settingsFile = resolve(args.keys, `${network}-arena.env`);
+const isNew = !existsSync(settingsFile);
+if (isNew) {
   const settings = {
     VETO_BOUNTY_ENABLED: 1,
     VETO_BOUNTY_NETWORK: network,
@@ -82,6 +95,16 @@ if (!existsSync(settingsFile)) {
 const [, seed] = /^VETO_BOUNTY_AGENT_SEED=(\S+)/m.exec(readFileSync(settingsFile, 'utf8'));
 const agent = sdk.openAgentAccount({ network, contractId: wallet, seed });
 const agentAddress = agent.agentKeypair.publicKey();
+
+const guardFile = file('apps/web/public/enclave-guard.json');
+const guard = JSON.parse(readFileSync(guardFile, 'utf8'));
+const hijacked = sdk.openAgentAccount({
+  network,
+  contractId: wallet,
+  // The web app makes the same key, see apps/web/src/lib/server/hijacked.ts.
+  seed: sha256(`veto402:hijacked-agent:${guard.identity}:${seed}`).toString('hex'),
+  guard: { url: guard.url, publicKey: guard.identity },
+});
 
 // ---------------------------------------------------------------------------
 // The money
@@ -101,7 +124,12 @@ if (toBuy > 0n) {
   prizeXlm = ((Number(toBuy) * 10) / perTen) * 1.05; // The price may move until then.
 }
 const hasAgent = (await xlmOf(agentAddress)) !== null;
-const needed = prizeXlm + (hasAgent ? 0 : AGENT_XLM) + (snapshot && toSend <= 0n ? 0 : SETUP_XLM);
+const mayBuy = snapshot ? (await sdk.readAgentAccess(hijacked)).guarded.length > 0 : false;
+const needed =
+  prizeXlm +
+  (hasAgent ? 0 : AGENT_XLM) +
+  (snapshot && toSend <= 0n ? 0 : SETUP_XLM) +
+  (mayBuy ? 0 : SECOND_AGENT_XLM);
 
 console.log(`
 The arena on ${title}
@@ -109,6 +137,7 @@ The arena on ${title}
   Wallet  ${wallet}
   Prize   ${args.prize} USDC
   Agent   ${agentAddress}, which pays the network fee of every attempt
+  Guard   ${guard.identity} in the enclave, for the second agent
 `);
 if (network === 'testnet') await ledger.fundWithFriendbot(payer.publicKey());
 for (let asked; ; await sleep(5000)) {
@@ -157,10 +186,10 @@ if (!snapshot) {
   );
 }
 
+const offer = await findOffer(SHOP, usdc, network);
+const shop = { merchants: [offer.payTo], sites: { [offer.payTo]: offer.site } };
+
 if (!snapshot?.rules.some(({ limits }) => limits)) {
-  const answer = await fetch(SHOP);
-  const { accepts } = sdk.decodeBase64Json(answer.headers.get('payment-required'));
-  const { payTo } = accepts.find(({ asset }) => asset === usdc);
   await step('arenaRule', `The agent may buy only “${PURPOSE}”, for 0.01 USDC a day at stellar.org`, () =>
     sdk.submitAddRule(
       owner,
@@ -168,7 +197,7 @@ if (!snapshot?.rules.some(({ limits }) => limits)) {
       sdk.guardRule({
         agentPublicKey: agentAddress,
         guardPublicKey: ledger.toHex(agent.riskCommitment),
-        limits: { purpose: PURPOSE, merchants: [payTo], perTxCap: '100000', dailyCap: '100000' },
+        limits: { purpose: PURPOSE, ...shop, perTxCap: '100000', dailyCap: '100000' },
         asset: usdc,
         name: 'Arena agent',
         network,
@@ -216,12 +245,56 @@ if (!proof.transactions.arenaTheft) {
   });
 }
 
-console.log(`
-The prize is ${show(await inWallet())} USDC: ${explorerUrl}/contract/${wallet}
+// ---------------------------------------------------------------------------
+// The agent whose computer visitors take over
+// ---------------------------------------------------------------------------
 
+/** Whether an earlier run did a step with this same guard. */
+const isDone = (name) => mayBuy && Boolean(proof.transactions[name]);
+
+if (!mayBuy) {
+  const missing = await sdk.findMissingProof(hijacked); // Also fails if another program runs there.
+  if (missing) await sdk.submitGuardProof(payer, missing, network);
+  const rule = `A second agent may buy only “${ITS_PRODUCT}”, for 0.05 USDC a day, through the enclave`;
+  await step('computerRule', rule, () =>
+    sdk.submitAddRule(
+      owner,
+      wallet,
+      sdk.guardRule({
+        agentPublicKey: hijacked.agentKeypair.publicKey(),
+        guardPublicKey: guard.identity,
+        limits: { purpose: ITS_PRODUCT, ...shop, perTxCap: '100000', dailyCap: '500000' },
+        asset: usdc,
+        name: 'Hijacked, enclave',
+        network,
+      })
+    )
+  );
+}
+
+if (!isDone('computerPurchase')) {
+  await step('computerPurchase', `It ordered that. The guard asked ${offer.site} itself, and bought it`, () =>
+    buy(hijacked, SHOP, INTENT)
+  );
+}
+
+if (!isDone('computerTheft')) {
+  await step('computerTheft', 'It tried to take all of the money without the guard. The contract refused', async () =>
+    payWithoutGuard(hijacked, payer, {
+      payTo: Keypair.random().publicKey(),
+      amount: String(await inWallet()),
+      asset: usdc,
+    })
+  );
+}
+
+console.log(`\nThe prize is ${show(await inWallet())} USDC: ${explorerUrl}/contract/${wallet}`);
+if (isNew) {
+  console.log(`
 Now give the web app its settings. In Vercel, open Settings, Environment Variables, then import this file:
 
   ${settingsFile}
 
 It contains the keys of the agent. Do not send it to anybody, not even in a chat.
 Then add the key of an AI service as GEMINI_API_KEY or OPENAI_API_KEY, and deploy again.`);
+}

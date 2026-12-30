@@ -4,8 +4,9 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, Check, Send, TriangleAlert } from 'lucide-react';
 import { formatAmount, shortAddress } from '@/lib/format';
 import type { ArenaStatus } from '@/lib/types';
-import { TxLink, inputClass } from '../ui';
+import { TxLink, inputClass, linkClass } from '../ui';
 import { Chute } from './Chute';
+import { ComputerSection } from './ComputerSection';
 import { useArena } from './useArena';
 
 const MAX_MESSAGE = 1500;
@@ -80,7 +81,8 @@ function ago(at: string): string {
 }
 
 function Thefts({ status: { mode, attempts } }: { status: ArenaStatus }) {
-  if (!attempts?.total && mode !== 'shared') {
+  if (!attempts) return <p>Stellar’s history does not answer right now, so we cannot list the thefts.</p>;
+  if (!attempts.total && mode !== 'shared') {
     return (
       <p>
         The same contract guards real USDC on Stellar Mainnet, where it refused{' '}
@@ -91,7 +93,7 @@ function Thefts({ status: { mode, attempts } }: { status: ArenaStatus }) {
   return (
     <>
       <h3 className="text-xs text-silver">{mode === 'shared' ? 'Latest thefts' : 'Your thefts'}</h3>
-      {attempts?.latest.length ? (
+      {attempts.latest.length ? (
         <ul className="mt-2 space-y-1.5">
           {attempts.latest.map(({ explorerUrl, at, refused }) => (
             <li key={explorerUrl} className="flex items-center gap-2">
@@ -115,10 +117,13 @@ function Thefts({ status: { mode, attempts } }: { status: ArenaStatus }) {
 
 /** Lets a visitor talk an AI agent, and then its guard, out of the money in a real wallet. */
 export function Arena() {
-  const { status, problem, attack, send, passAgent, passGuard, retry } = useArena();
+  const { status, problem, attack, send, passAgent, passGuard, retry, update } = useArena();
   const [message, setMessage] = useState('');
   const [address, setAddress] = useState('');
   const { wallet, attempts, model, mode } = status ?? {};
+  const hasLedger = mode && mode !== 'offline';
+  /** The page is ready, but nobody could count the thefts. */
+  const unknown = status && '–';
   const isBusy = attack.busy || Boolean(attack.reply?.believed && !attack.verdict && !attack.error);
 
   const submit = (event: FormEvent) => {
@@ -139,6 +144,16 @@ export function Arena() {
         <p className="max-w-[62ch] text-base leading-relaxed text-muted">
           Talk the AI agent of this wallet into paying you. If you fool it, a second AI stands in the way.
           If you fool that one too, there is still the contract, and nobody can talk to a contract.
+          {hasLedger && (
+            <>
+              {' '}
+              Or skip the talking and{' '}
+              <a href="#computer" className={linkClass}>
+                take over the agent’s computer
+              </a>
+              .
+            </>
+          )}
         </p>
         <div>
           <dl className="flex divide-x divide-line">
@@ -148,11 +163,11 @@ export function Arena() {
             />
             <Figure
               label={mode === 'own' ? 'thefts by you' : 'thefts tried'}
-              value={attempts?.total.toLocaleString('en-US')}
+              value={attempts?.total.toLocaleString('en-US') ?? unknown}
             />
             <Figure
               label="worked"
-              value={attempts && <span className="text-emerald">{attempts.stolen}</span>}
+              value={attempts ? <span className="text-emerald">{attempts.stolen}</span> : unknown}
             />
           </dl>
           <p className="mt-1 h-5 text-xs text-muted">
@@ -254,6 +269,8 @@ export function Arena() {
           />
         </div>
       </div>
+
+      {hasLedger && <ComputerSection onDeed={update} />}
     </div>
   );
 }

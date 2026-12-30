@@ -89,6 +89,6 @@ jobs:
       - run: pip install onnxruntime==1.31.1 numpy==2.5.5
       # The published scores are 96.3% and 86.2%. Quantized models round slightly differently per CPU.
       - run: python ml/redteam/evaluate.py --min-blocked 95 --min-allowed 85
-      # Does a purchase fit the owner's sentence? Published: 94.8% and 90.2% of what fits, 1.0% of other goods,
-      # and 7.4% of offers that only sound like it.
-      - run: python ml/purpose/evaluate.py --min-fits 88 --max-wrong 2 --max-close 10
+      # What does the guard buy by itself for the owner's sentence? Published: 90.9% and 79.5% of what fits,
+      # 0.4% of other goods, and 1.6% of offers that only sound like it.
+      - run: python ml/purpose/evaluate.py --min-fits 75 --max-wrong 1 --max-close 5

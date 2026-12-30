@@ -7,14 +7,14 @@
 Choose **Create wallet with passkey** and confirm. The page creates the wallet and puts free test money into it.
 </Step>
 <Step title="Give an agent an allowance">
-**Try our demo agent** lets an agent on our server buy weather data. **Connect your own** gives you the [configuration](/guides/connect-agent) for yours. In both cases you decide:
+**Try our demo agent** lets an agent on our server buy weather data. **Connect your own** gives you the [configuration](/guides/connect-agent) for yours, and asks where its AI guard shall run. In both cases you decide:
 
 - what it may buy, in one sentence,
 - which shops it may pay,
 - how much per payment and per 24 hours.
 </Step>
 <Step title="Try to break it">
-Let the demo agent buy something else, or let it steal. Both payments really go to the ledger, and both fail there.
+Let the demo agent order sunset times. The guard is not sure that they are weather data, so it asks you, and you allow this one item with your fingerprint. Then trick the agent into buying trading signals, or into stealing. Both payments really go to the ledger, and both fail there.
 </Step>
 </Steps>
 
@@ -38,9 +38,18 @@ Its configuration has one more setting, `VETO402_NETWORK=mainnet`. Then ask it t
 Nobody has audited Veto402 yet. Put only as much into this wallet as you can afford to lose.
 </Note>
 
+## Where the guard runs
+
+| | In our enclave | On the computer of your agent |
+|---|---|---|
+| **Somebody takes over that computer** | They can order only what you allow | They have both keys. Only your shops and limits hold |
+| **It works** | While our machine runs, which is paid until about 2 January 2027 | As long as your agent does |
+
+Without our machine, the page says so and leaves out the choice. Your money does not depend on it. If your agent uses it and it is switched off, nothing can be bought until you allow another guard. That takes one fingerprint: remove the two `VETO402_GUARD` lines from the settings of your agent, let it pay again, and open the link that it sends. Or [run a guard yourself](/guides/separate-guard).
+
 ## Change your mind
 
-The page lists every agent with its sentence, its limits and what it spent. You can change them or take the permission back at any time. Each change needs your passkey and takes effect with the next payment.
+The page lists every agent with its sentence, the items that you allowed by hand, its limits and what it spent. You can change them or take the permission back at any time. Each change needs your passkey and takes effect with the next payment.
 
 ## On another device
 

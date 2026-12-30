@@ -92,7 +92,7 @@ These spend real XLM, from an account that the first one makes. It asks for the 
 node scripts/launch-mainnet.mjs              # uploads the three contracts, about 43 XLM. Already done: see docs/mainnet.json
 node scripts/mainnet-proof.mjs               # a wallet, a purchase and two refusals, about 1 XLM
 node scripts/enclave-proof.mjs https://...   # the same for a guard in an enclave, with its address, less than 1 XLM
-node scripts/arena-wallet.mjs                # the wallet that visitors of /attack try to rob, 1 USDC and about 4 XLM
+node scripts/arena-wallet.mjs                # the wallet that visitors of /attack try to rob, with two agents, 1 USDC and about 5 XLM
 node scripts/extend-contracts.mjs --mainnet  # keeps the contracts live, about 50 XLM for every four months
 ```
 

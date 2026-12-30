@@ -13,9 +13,10 @@ import { openShopBook } from './shops.js';
 
 const USAGE = `Usage: veto402-mcp guard [--host 127.0.0.1] [--port 4402] [--private-shops] [--enclave]
 
-Runs the risk guard on its own, so that its key is not on the agent's machine.
+Runs the AI guard on a machine of its own. It then buys for the agent, so whoever takes over the agent's
+machine gets neither the key of the guard nor a payment for something else.
 Use --host 0.0.0.0 to accept requests from other machines.
-The guard asks every shop itself what it sells, on the public internet and over HTTPS.
+The guard talks to the shops itself, on the public internet and over HTTPS.
 Use --private-shops if you also buy in your own network or without HTTPS.
 Use --enclave in an Intel TDX enclave with dstack. The guard then makes a key that nobody can read,
 and the chip proves which program made it. An owner trusts that program instead of a key.`;
@@ -26,22 +27,24 @@ export function amountOf(asset: string, units: string): string {
   return name === asset ? `${units} units of ${asset}` : `${Number(units) / 1e7} ${name}`;
 }
 
-/** Quotes a text that somebody else wrote, so that it cannot control the terminal. */
+/** A text that has words of somebody else in it, without anything that could control the terminal. */
+const plain = (text: string) => text.replace(/\p{C}+/gu, ' ');
+
 function quote(text: string): string {
-  const plain = text.replace(/\p{C}+/gu, ' ');
-  return JSON.stringify(plain.length > 100 ? `${plain.slice(0, 100)}…` : plain);
+  const words = plain(text);
+  return JSON.stringify(words.length > 100 ? `${words.slice(0, 100)}…` : words);
 }
 
 export function describeDecision(decision: GuardDecision): string {
   const { allowed, label, amount, asset, payTo, vault, network, site, item, claimed, reason } =
     decision;
   return [
-    allowed ? 'SIGNED ' : 'REFUSED',
+    allowed ? 'BUYS   ' : label === 'UNSURE' ? 'ASKS   ' : 'REFUSES',
     ...(label ? [label] : []),
     `${amountOf(asset, amount)} on ${network} to ${payTo} from ${vault}`,
     ...(item && site ? [`for ${quote(item)} at ${site}`] : []),
     ...(claimed ? [`which the agent called ${quote(claimed)}`] : []),
-    ...(reason ? [`because: ${reason}`] : []),
+    ...(reason ? [`because: ${plain(reason)}`] : []),
   ].join(' ');
 }
 
@@ -112,7 +115,7 @@ export async function runGuard(args: string[]): Promise<void> {
     const key = enclave?.identity ?? Buffer.from(signer.getCommitment()).toString('hex');
     const notes = [
       shops &&
-        `When the guard signs for a shop for the first time, it notes which site belongs to the shop's address:\n${shops.file}`,
+        `The guard pays a shop only for what the shop's own site offers. If the owner has not stored that site on the ledger, the guard notes the site of the first purchase here:\n${shops.file}`,
       !enclave &&
         others.length > 0 &&
         `If the agent's machine cannot reach ${first}, use one of: ${others.join(', ')}`,

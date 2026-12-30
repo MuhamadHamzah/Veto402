@@ -1,5 +1,6 @@
 import { createECDH, createPrivateKey, randomBytes, sign as ecSign } from 'node:crypto';
 import {
+  Account,
   Address,
   Keypair,
   Operation,
@@ -34,6 +35,7 @@ import {
   toHex,
   u64,
   waitOutCooldown,
+  withVaultLock,
   type SubmittedTx,
   type TestnetVaultPolicy,
 } from './ledger.js';
@@ -51,8 +53,10 @@ import {
   paymentCall,
   paymentTtl,
   sha256,
+  signatureOf,
   signedCallOp,
   vaultPaymentDigest,
+  type AgentOrder,
   type GuardedCoSigner,
   type PayingAccount,
   type PaymentOptions,
@@ -75,7 +79,9 @@ export {
   readConfirmedTransfer,
   readTestnetVault,
   readTokenBalance,
+  settlePayment,
   submitAndConfirm,
+  withVaultLock,
   type SubmittedTx,
   type TestnetAssetLimit,
   type TestnetVaultPolicy,
@@ -106,20 +112,6 @@ export interface AgentVault extends PayingAccount {
 export interface TestnetVault extends AgentVault {
   riskSigner: MldsaSigner;
   rootSigner: MldsaSigner;
-}
-
-const locks = new Map<string, Promise<unknown>>();
-
-/** Serializes work per vault: one source account can only have one Soroban tx in flight. */
-export async function withVaultLock<T>(contractId: string, work: () => Promise<T>): Promise<T> {
-  const previous = locks.get(contractId) ?? Promise.resolve();
-  const next = previous.catch(() => undefined).then(work);
-  locks.set(contractId, next);
-  try {
-    return await next;
-  } finally {
-    if (locks.get(contractId) === next) locks.delete(contractId);
-  }
 }
 
 function demoPasskey(vault: TestnetVault) {
@@ -216,25 +208,47 @@ async function newTerms(
   return { network, vault: contractId, ...payment, ...(await newValidity(ttlLedgers, network)) };
 }
 
+/** The agent of a vault signs with a Stellar account of its own. */
+function agentSignature({ agentKeypair }: AgentVault, terms: VaultPaymentTerms) {
+  const sigData = agentKeypair.sign(vaultPaymentDigest(terms));
+  return signatureOf({ address: agentKeypair.publicKey() }, sigData);
+}
+
 /** The signed transfer. `riskSigData` null means "no AI co-signature". */
 function transferOp(
   vault: AgentVault,
   terms: VaultPaymentTerms,
   riskSigData: Uint8Array | null
 ): xdr.Operation {
-  const agent = {
-    kind: 'Delegated' as const,
-    address: vault.agentKeypair.publicKey(),
-    sigData: new Uint8Array(vault.agentKeypair.sign(Buffer.from(vaultPaymentDigest(terms)))),
-  };
+  const agent = agentSignature(vault, terms);
   const signers = riskSigData ? [agent, guardSignature(vault, riskSigData)] : [agent];
   return signedCallOp(paymentCall(terms), signers);
 }
 
 /**
- * Builds and signs a vault payment. Simulation runs in "enforce" mode, so the vault's own
- * rules (allowlist, caps, cooldown, lockdown) are checked before anything is sent.
- * Returns null when the guard withheld its co-signature.
+ * With sub-budgets, a vault counts new deposits only after somebody has them measured. Does that and
+ * returns true if `err` means that the vault may have enough money after all.
+ */
+async function countDeposits(
+  vault: AgentVault,
+  err: unknown,
+  { asset, amount }: { asset: string; amount: string }
+): Promise<boolean> {
+  const reserved =
+    err instanceof LedgerError && err.contractCode === VETO_ERROR_CODES.SubBudgetCapExceeded;
+  if (!reserved) return false;
+  const args = [addr(asset)];
+  const srv = server('testnet');
+  const available = await readContract(srv, vault.contractId, 'refresh_available', args);
+  if (BigInt(available as bigint) < BigInt(amount)) return false;
+  await invoke(vault, vault.contractId, 'refresh_available', args);
+  return true;
+}
+
+/**
+ * Builds and signs a payment of a vault whose guard runs on this machine. Simulation runs in "enforce"
+ * mode, so the vault's own rules (allowlist, caps, cooldown, lockdown) are checked before anything is
+ * sent. Returns null when the guard withheld its co-signature.
  */
 export async function prepareVaultPayment(
   vault: AgentVault,
@@ -250,15 +264,12 @@ export async function prepareVaultPayment(
     { payTo, amount, asset },
     paymentTtl(opts.maxTimeoutSeconds)
   );
-  const riskSigData = await coSign(vaultPaymentDigest(terms), terms);
+  const riskSigData = await coSign(vaultPaymentDigest(terms));
   if (!riskSigData) return null;
+  const nobody = new Account(opts.source ?? vault.agentKeypair.publicKey(), '0');
+  const source = opts.feesSponsored ? nobody : vault.agentKeypair;
   const sign = async () => {
-    const tx = await simulateTx(
-      srv,
-      vault.agentKeypair,
-      transferOp(vault, terms, riskSigData),
-      true
-    );
+    const tx = await simulateTx(srv, source, transferOp(vault, terms, riskSigData), true);
     // A facilitator needs only the vault's authorization and refuses a signed envelope. Without
     // a facilitator, the merchant broadcasts this very transaction, and the agent pays the fee.
     if (!opts.feesSponsored) tx.sign(vault.agentKeypair);
@@ -267,14 +278,28 @@ export async function prepareVaultPayment(
   try {
     return { xdr: await sign() };
   } catch (err) {
-    // With sub-budgets, the vault counts new deposits only after somebody has them measured.
-    const reserved =
-      err instanceof LedgerError && err.contractCode === VETO_ERROR_CODES.SubBudgetCapExceeded;
-    if (!reserved) throw err;
-    const available = await readContract(srv, vault.contractId, 'refresh_available', [addr(asset)]);
-    if (BigInt(available as bigint) < BigInt(amount)) throw err;
-    await invoke(vault, vault.contractId, 'refresh_available', [addr(asset)]);
+    if (!(await countDeposits(vault, err, { asset, amount }))) throw err;
     return { xdr: await sign() };
+  }
+}
+
+/** The same with a guard on another machine, which buys by itself. See `orderAccountPayment`. */
+export async function orderVaultPayment<T>(
+  vault: AgentVault,
+  payment: { payTo: string; amount: string; asset: string },
+  send: (order: AgentOrder) => Promise<T>,
+  maxTimeoutSeconds?: number
+): Promise<T> {
+  await withVaultLock(vault.contractId, () => ensureVaultDeployed(vault));
+  const terms = await newTerms(vault, payment, paymentTtl(maxTimeoutSeconds));
+  const agentSigned = toHex(agentSignature(vault, terms).sigData);
+  const order = () => send({ terms, agentSignature: agentSigned });
+  try {
+    return await order();
+  } catch (err) {
+    const counted = await withVaultLock(vault.contractId, () => countDeposits(vault, err, payment));
+    if (!counted) throw err;
+    return order();
   }
 }
 
@@ -289,7 +314,7 @@ export async function submitBypassAttempt(
   coSign: GuardedCoSigner
 ): Promise<SubmittedTx> {
   const terms = await newTerms(vault, { payTo, amount, asset: XLM_SAC });
-  const riskSigData = await coSign(vaultPaymentDigest(terms), terms);
+  const riskSigData = await coSign(vaultPaymentDigest(terms));
   if (!riskSigData) throw new LedgerError('VetoGuard did not co-sign the reference payment');
   return submitRefused(
     server('testnet'),

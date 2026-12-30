@@ -225,6 +225,37 @@ export function parseWwwAuthenticatePayment(
   };
 }
 
+/** The header `PAYMENT-SIGNATURE` that pays for an x402 offer with one option. */
+export function x402Payment(offer: PaymentRequiredV2, transaction: string, payer: string): string {
+  const accepted = offer.accepts[0]!;
+  const { amount, payTo, asset } = accepted;
+  return encodeBase64Json({
+    x402Version: 2,
+    ...(offer.resource && { resource: offer.resource }),
+    accepted,
+    payload: { transaction, amount, payTo, asset, payer },
+  });
+}
+
+/**
+ * The header `Authorization` that pays for an MPP challenge. It has to repeat the whole challenge.
+ * `network` is what x402 calls it, for example `stellar:pubnet`.
+ */
+export function mppPayment(
+  { id, realm, method, intent, requestRaw: request, expires }: MppChallenge,
+  transaction: string,
+  network: string,
+  payer: string
+): string {
+  return buildAuthorizationPayment({
+    challenge: { id, realm, method, intent, request, ...(expires && { expires }) },
+    payload: { type: 'transaction', transaction },
+    source: `did:pkh:${network}:${payer}`,
+    // Shops that were built before the specification look for these here.
+    ...{ id, realm, method, intent },
+  });
+}
+
 export function buildAuthorizationPayment(
   payloadObj: Record<string, unknown>
 ): string {
