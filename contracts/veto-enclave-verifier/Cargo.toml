@@ -1,0 +1,24 @@
+[package]
+name = "veto-enclave-verifier"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "OpenZeppelin smart account verifier for a guard in an Intel TDX enclave: checks Intel's proof on the ledger, so that an account can trust a program instead of a key"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+sha2 = { version = "0.10.9", default-features = false, features = ["force-soft-compact"] }
+soroban-sdk = { workspace = true }
+veto-types = { workspace = true }
+
+[dev-dependencies]
+base64 = "0.22.1"
+ed25519-dalek = "2.2.0"
+ml-dsa = { workspace = true }
+p256 = "0.13.2"
+soroban-sdk = { workspace = true, features = ["testutils"] }
+veto-policy = { path = "../veto-policy" }

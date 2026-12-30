@@ -14,6 +14,7 @@ import {
   type Transaction,
 } from '@stellar/stellar-sdk';
 import { DOMAIN_CONTEXTS, STELLAR_IDENTIFIERS } from './constants.js';
+import { findMissingProof, submitGuardProof } from './enclave.js';
 import {
   ACCOUNT_WASM_HASH,
   DEMO_MERCHANT,
@@ -46,9 +47,10 @@ import {
   callDigest,
   deriveContractId,
   guardSignature,
+  guardSigner,
+  isEnclaveIdentity,
   newValidity,
   openGuard,
-  parsePublicKey,
   paymentCall,
   paymentTtl,
   signedCallOp,
@@ -311,9 +313,10 @@ export function checkAgentAccess(
   guardPublicKey: string
 ): AgentAccess {
   const agentHex = toHex(StrKey.decodeEd25519PublicKey(agentPublicKey));
-  const { guardVerifierId, policyId } = NETWORKS[account.network];
+  const { guardVerifierId, enclaveVerifierId, policyId } = NETWORKS[account.network];
+  const verifier = isEnclaveIdentity(guardPublicKey) ? enclaveVerifierId : guardVerifierId;
   const isGuarded = ({ signers, policies }: AccountRule) =>
-    signers.some(({ address, key }) => address === guardVerifierId && key === guardPublicKey) &&
+    signers.some(({ address, key }) => address === verifier && key === guardPublicKey) &&
     // Every signer has to sign if a rule has no policy, or if it has ours. Any other policy may be
     // satisfied with the agent's signature alone.
     (policies.length === 0 || policies.includes(policyId));
@@ -331,6 +334,15 @@ export function ruleAgent({ signers }: AccountRule): string | undefined {
   const verifiers = Object.values(NETWORKS).map(({ ed25519VerifierId }) => ed25519VerifierId);
   const key = signers.find(({ address }) => verifiers.includes(address))?.key;
   return key && StrKey.encodeEd25519PublicKey(fromHex(key));
+}
+
+/** Key commitment of the guard that `rule` names, or its identity if it runs in an enclave. */
+export function ruleGuard({ signers }: AccountRule): string | undefined {
+  const verifiers = Object.values(NETWORKS).flatMap((network) => [
+    network.guardVerifierId,
+    network.enclaveVerifierId,
+  ]);
+  return signers.find(({ address }) => verifiers.includes(address))?.key;
 }
 
 /** Whether `rule` allows this payment now. A rule without our policy sets no limits. */
@@ -371,9 +383,8 @@ export function openAgentAccount(opts: {
   return {
     network,
     contractId: opts.contractId,
-    verifierId: NETWORKS[network].guardVerifierId,
     agentKeypair: agentKey(opts.seed),
-    ...openGuard(opts.seed, opts.guard),
+    ...openGuard(opts.seed, opts.guard, network),
   };
 }
 
@@ -381,7 +392,7 @@ export function openAgentAccount(opts: {
 export interface AgentKeys {
   /** G... address of the agent's key. */
   agentPublicKey: string;
-  /** Commitment (hex) of the guard's ML-DSA-44 key. */
+  /** Commitment (hex) of the guard's ML-DSA-44 key, or the identity of a guard in an enclave. */
   guardPublicKey: string;
 }
 
@@ -512,6 +523,11 @@ export async function prepareAccountPayment(
   const access = await readAgentAccess(account);
   const rule = ruleFor(access, asset);
   await funded;
+  const proof = await findMissingProof(account);
+  if (proof) {
+    await ensureFunded(agent.publicKey(), network);
+    await submitGuardProof(agent, proof, network);
+  }
 
   const sign = async () => {
     const ttl = paymentTtl(opts.maxTimeoutSeconds);
@@ -681,7 +697,10 @@ export function guardRule(
 ): GuardRule {
   const contracts = NETWORKS[opts.network ?? 'testnet'];
   const agent = StrKey.decodeEd25519PublicKey(opts.agentPublicKey);
-  const guard = parsePublicKey(opts.guardPublicKey, 'guard', '01');
+  const guard = guardSigner(opts.guardPublicKey, opts.network ?? 'testnet');
+  if (toHex(guard.riskCommitment) === toHex(agent)) {
+    throw new Error('This is the key of the agent. The guard needs one of its own');
+  }
   const name = opts.name ?? 'Veto402 agent';
   if (new TextEncoder().encode(name).length > MAX_RULE_NAME_BYTES) {
     throw new Error(
@@ -693,7 +712,7 @@ export function guardRule(
     name,
     signers: [
       { tag: 'External', values: [contracts.ed25519VerifierId, agent] },
-      { tag: 'External', values: [contracts.guardVerifierId, guard] },
+      { tag: 'External', values: [guard.verifierId, guard.riskCommitment] },
     ],
     policies: new Map([[contracts.policyId, limitsScVal(opts.limits)]]),
   };

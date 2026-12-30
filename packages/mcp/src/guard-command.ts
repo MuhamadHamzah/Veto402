@@ -1,16 +1,24 @@
 import { createHash } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { parseArgs } from 'node:util';
-import { MldsaSigner, assetName, createGuardService, type GuardDecision } from '@veto402/sdk';
+import {
+  MldsaSigner,
+  assetName,
+  createGuardService,
+  openEnclave,
+  type GuardDecision,
+} from '@veto402/sdk';
 import { loadSeed } from './seed.js';
 import { openShopBook } from './shops.js';
 
-const USAGE = `Usage: veto402-mcp guard [--host 127.0.0.1] [--port 4402] [--private-shops]
+const USAGE = `Usage: veto402-mcp guard [--host 127.0.0.1] [--port 4402] [--private-shops] [--enclave]
 
 Runs the risk guard on its own, so that its key is not on the agent's machine.
 Use --host 0.0.0.0 to accept requests from other machines.
 The guard asks every shop itself what it sells, on the public internet and over HTTPS.
-Use --private-shops if you also buy in your own network or without HTTPS.`;
+Use --private-shops if you also buy in your own network or without HTTPS.
+Use --enclave in an Intel TDX enclave with dstack. The guard then makes a key that nobody can read,
+and the chip proves which program made it. An owner trusts that program instead of a key.`;
 
 /** An amount for people, for example `0.01 USDC`. */
 export function amountOf(asset: string, units: string): string {
@@ -50,13 +58,24 @@ export function reachableAddresses(host: string, interfaces = networkInterfaces(
   return found.length > 0 ? found : ['127.0.0.1'];
 }
 
-export function runGuard(args: string[]): void {
+/** Opens the guard on its disk, with a key that survives restarts. */
+function openOnDisk() {
+  const seed = loadSeed('guard-seed', process.env.VETO_GUARD_SEED);
+  const signer = MldsaSigner.fromSeed(
+    'ML-DSA-44',
+    new Uint8Array(createHash('sha256').update(`${seed}:guard`).digest())
+  );
+  return { signer, shops: openShopBook() };
+}
+
+export async function runGuard(args: string[]): Promise<void> {
   const { values } = parseArgs({
     args,
     options: {
       host: { type: 'string', default: '127.0.0.1' },
       port: { type: 'string', default: '4402' },
       'private-shops': { type: 'boolean', default: false },
+      enclave: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -69,37 +88,42 @@ export function runGuard(args: string[]): void {
     throw new Error(`Invalid port "${values.port}"`);
   }
 
-  const seed = loadSeed('guard-seed', process.env.VETO_GUARD_SEED);
-  const signer = MldsaSigner.fromSeed(
-    'ML-DSA-44',
-    new Uint8Array(createHash('sha256').update(`${seed}:guard`).digest())
-  );
-  const shops = openShopBook();
+  const logError = (err: unknown) =>
+    console.error(`[veto402 guard] ${err instanceof Error ? err.message : String(err)}`);
+  const enclave = values.enclave ? await openEnclave({ onError: logError }) : undefined;
+  const { signer, shops } = enclave ? { ...enclave, shops: undefined } : openOnDisk();
   const service = createGuardService({
     signer,
+    enclave,
     shops,
     allowPrivateShops: values['private-shops'],
     onDecision: (decision) =>
       console.log(`${new Date().toISOString()} ${describeDecision(decision)}`),
   });
   service.on('error', (err) => {
-    console.error(`[veto402 guard] ${err.message}`);
+    logError(err);
     process.exit(1);
   });
   service.listen(port, values.host, () => {
     const address = service.address();
     const actualPort = typeof address === 'object' && address ? address.port : port;
     const [first, ...others] = reachableAddresses(values.host);
-    console.log(`Veto402 guard is running. Stop it to stop every payment that needs it.
+    const url = enclave ? 'https://… (where the enclave is on the internet)' : `http://${first}:${actualPort}`;
+    const key = enclave?.identity ?? Buffer.from(signer.getCommitment()).toString('hex');
+    const notes = [
+      shops &&
+        `When the guard signs for a shop for the first time, it notes which site belongs to the shop's address:\n${shops.file}`,
+      !enclave &&
+        others.length > 0 &&
+        `If the agent's machine cannot reach ${first}, use one of: ${others.join(', ')}`,
+    ].filter(Boolean);
+    console.log(`Veto402 guard is running${enclave ? ' in an enclave' : ''}. Stop it to stop every payment that needs it.
 
 On the agent's machine, add these to the "env" of veto402-mcp:
 
-  "VETO402_GUARD_URL": "http://${first}:${actualPort}",
-  "VETO402_GUARD_KEY": "${Buffer.from(signer.getCommitment()).toString('hex')}"
-
-When the guard signs for a shop for the first time, it notes which site belongs to the shop's address:
-${shops.file}
-${others.length > 0 ? `\nIf the agent's machine cannot reach ${first}, use one of: ${others.join(', ')}\n` : ''}`);
+  "VETO402_GUARD_URL": "${url}",
+  "VETO402_GUARD_KEY": "${key}"
+${notes.map((note) => `\n${note}\n`).join('')}`);
   });
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => process.exit(0));

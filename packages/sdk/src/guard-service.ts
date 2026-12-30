@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { StrKey } from '@stellar/stellar-sdk';
 import type { PaymentRequiredV2 } from './challenge.js';
 import type { VetoGuardVerdict } from './constants.js';
+import type { EnclaveGuard } from './enclave.js';
 import { VetoGuardClient, readOffer } from './guard.js';
 import { LedgerError, currentLedger, toHex } from './ledger.js';
 import type { MldsaSigner } from './mldsa.js';
@@ -156,6 +157,8 @@ function parseRequest(body: unknown): CoSignRequest & { network: NetworkName } {
 export interface GuardServiceOptions {
   /** ML-DSA-44 key. Its commitment is what vaults are created with. */
   signer: MldsaSigner;
+  /** Set if the guard runs in an enclave, see `openEnclave`. Rules then name its identity. */
+  enclave?: EnclaveGuard;
   guard?: Pick<VetoGuardClient, 'coSignIfSafe'>;
   /** Default: from the ledger. */
   readPurpose?: typeof readPurpose;
@@ -166,11 +169,17 @@ export interface GuardServiceOptions {
   onDecision?: (decision: GuardDecision) => void;
 }
 
-/** HTTP server with `GET /` (the guard's public key) and `POST /cosign`. The caller starts it. */
+/**
+ * HTTP server with `GET /` (the guard's public key, and its proof in an enclave) and `POST /cosign`.
+ * The caller starts it.
+ */
 export function createGuardService(opts: GuardServiceOptions): Server {
   const guard = opts.guard ?? new VetoGuardClient();
-  const publicKey = toHex(opts.signer.getCommitment());
+  const publicKey = opts.enclave?.identity ?? toHex(opts.signer.getCommitment());
   const shops = opts.shops ?? new Map<string, readonly string[]>();
+  // Many owners can share a guard in an enclave, and no wallet may teach it something about the shops
+  // of another one.
+  const shopKey = (vault: string, payTo: string) => (opts.enclave ? `${vault} ${payTo}` : payTo);
 
   const coSign = async (body: unknown): Promise<CoSignResponse> => {
     const request = parseRequest(body);
@@ -197,7 +206,7 @@ export function createGuardService(opts: GuardServiceOptions): Server {
       ),
       (opts.readPurpose ?? readPurpose)(vault, request.contextRuleId ?? 0, network),
     ]);
-    const known = shops.get(payTo);
+    const known = shops.get(shopKey(vault, payTo));
     if (known && !isKnownSite(site, known)) {
       refuse(`${payTo} belongs to ${known.join(' and ')}, but this purchase is from ${site}`, site);
     }
@@ -216,7 +225,7 @@ export function createGuardService(opts: GuardServiceOptions): Server {
       signer: opts.signer,
     });
     const allowed = result.allowed && result.sigData !== undefined;
-    if (allowed && !known) shops.set(payTo, [site]);
+    if (allowed && !known) shops.set(shopKey(vault, payTo), [site]);
     const item = readOffer(offer).description;
     const claimed = readOffer(request.payload).description;
     // The text for an MPP charge has a number that is new every time.
@@ -246,7 +255,10 @@ export function createGuardService(opts: GuardServiceOptions): Server {
     void (async () => {
       const path = (req.url ?? '/').split('?')[0];
       if (req.method === 'GET' && path === '/') {
-        return answer(res, 200, { service: 'veto402-guard', publicKey });
+        const { proof, program } = opts.enclave ?? {};
+        // Owners check a guard in an enclave in their browser.
+        if (opts.enclave) res.setHeader('Access-Control-Allow-Origin', '*');
+        return answer(res, 200, { service: 'veto402-guard', publicKey, proof, program });
       }
       if (req.method !== 'POST' || path !== '/cosign') throw new RequestError(404, 'Not found');
       return answer(res, 200, await coSign(await readJson(req)));

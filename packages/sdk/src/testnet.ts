@@ -403,11 +403,14 @@ export function openAgentVault(
     ? parsePublicKey(opts.ownerPublicKey, 'owner', '02|03')
     : null;
   const guard = openGuard(opts.seed, opts.guard);
+  if (guard.verifierId !== TESTNET_VERIFIER_ID) {
+    throw new Error('A vault cannot have a guard in an enclave. Only a smart account can');
+  }
   let saltSuffix = ownerCommitment ? `:owner:${toHex(ownerCommitment)}` : ':no-owner';
   if (guard.remoteGuard) saltSuffix += `:guard:${guard.remoteGuard.publicKey}`;
   return {
-    ...deriveAgentSide(opts, saltSuffix),
     ...guard,
+    ...deriveAgentSide(opts, saltSuffix),
     ownerCommitment: ownerCommitment ?? MldsaSigner.generate('ML-DSA-65').getCommitment(),
   };
 }
