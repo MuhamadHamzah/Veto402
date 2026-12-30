@@ -32,7 +32,10 @@
     "enclaveTheft": "67c6dd74e5af739c2326205423402cfef8eecbb703bd4e8a3e6906fdbef7385a",
     "computerRule": "dffded1971e1b12757b76ca011e40673e3eae90009c39bd9d0d08e343889e6a3",
     "computerPurchase": "a7e74d0de20884016bca03c420d1faa233163a7be29f75848246ad60056f423f",
-    "computerTheft": "3b0edd2ea9ed68ddffef05e21de5dee3b2d70b2ac63240d753bc6bcd2b349346"
+    "computerTheft": "3b0edd2ea9ed68ddffef05e21de5dee3b2d70b2ac63240d753bc6bcd2b349346",
+    "serverRule": "0d05dfbd749bcdf42cf865db4e51e2e89eb2a0f685b0fb8cda698b72e53f1e81",
+    "serverPurchase": "7a08e17718b2f4e849598c5cb07f3bdad3b2fd862b2282a9edfe05ec335db105",
+    "serverTheft": "ae7d3ce2b28e7cd60f1d426048c1e3e6597b740e8a4a9b3234c6afe0a5eba9bf"
   },
   "feesPaid": 430932482,
   "enclave": "6f79ab88f66e98bb09dcf4c724f86c70f5458bb1c2a7f7158618d3e98477a608"

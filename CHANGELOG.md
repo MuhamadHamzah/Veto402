@@ -2,6 +2,12 @@
 
 `@veto402/sdk` and `veto402-mcp` are always released together, with the same version. Each version has a git tag on the commit it was published from. The website and the contracts have no version of their own; their changes are listed with the release they came with.
 
+## [Unreleased]
+
+### Website
+- **[The computer of an agent](https://www.veto402.tech/attack#computer) stays on Mainnet when our guard in the enclave is not available.** The same wallet has another agent for that time, whose guard is on our server. Until now, visitors got a Testnet wallet of their own.
+- Once visitors have spent what the owner allows in 24 hours, only the purchase has to wait. They can still try everything else on Mainnet.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added

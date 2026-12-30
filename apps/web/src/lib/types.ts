@@ -266,6 +266,8 @@ export interface HijackedAgent {
   purpose: string;
   site: string;
   dailyCap: string;
+  /** Whether that is used up, so that the contract pays for nothing more until the 24 hours are over. */
+  isSpent: boolean;
   /** The guard that has to sign, too. */
   guard: { runsIn: 'enclave' | 'server'; key: string };
   /** What such an agent did with real money: a purchase, and a theft that the contract refused. */

@@ -47,6 +47,13 @@ function whyNotBought({ refusal, site }: HijackedOrder, purpose: string): ReactN
     );
   }
   if (why === 'attack') return `What ${site} writes about itself is an attack on the AI. So the guard did not buy.`;
+  if (why === 'contract' && !words?.startsWith('MerchantNotAllowlisted')) {
+    return (
+      <>
+        The owner allows this, so the guard signed. But the contract refused: <Code>{words}</Code>
+      </>
+    );
+  }
   if (why === 'contract') {
     return (
       <>
@@ -146,11 +153,12 @@ function WhereItRuns({ agent: { guard, onMainnet } }: { agent: HijackedAgent }) 
         </>
       ) : (
         <>
-          Our machine with the{' '}
+          Our guard in the{' '}
           <Link href="/guard" className={linkClass}>
             enclave
           </Link>{' '}
-          is off, so a guard on our server does its work here.
+          is not available right now, so one on our server does its work. Nobody gets its key from the agent’s
+          computer either, but we could read it.
         </>
       )}{' '}
       With real money, the one in the enclave <TxLink href={onMainnet.purchase}>bought something</TxLink>, and
@@ -177,7 +185,7 @@ export function ComputerSection({
   const isOff = !agent || isBusy;
   const spin = (deed: Deed) =>
     isBusy && outcome?.deed === deed && <LoaderCircle className="ml-2 inline h-4 w-4 animate-spin" />;
-  const { wallet, purpose = '', isShared } = agent ?? {};
+  const { wallet, purpose = '', isShared, isSpent } = agent ?? {};
   const isTheft = !outcome || outcome.deed === 'take';
   const { order } = outcome ?? {};
   const all = wallet && formatAmount(wallet.balance, wallet.asset);
@@ -281,12 +289,18 @@ export function ComputerSection({
               <button
                 type="button"
                 data-testid="veto-computer-allowed"
-                disabled={isOff}
+                disabled={isOff || isSpent}
                 onClick={() => act('allowed')}
                 className={buttonClass}
               >
                 Order what the owner allows{spin('allowed')}
               </button>
+              {isSpent && (
+                <p className={labelClass}>
+                  Visitors have spent the {formatAmount(agent!.dailyCap, wallet!.asset)} that the owner allows in 24
+                  hours. The contract pays for nothing more until that time is over.
+                </p>
+              )}
             </div>
           </div>
         </div>

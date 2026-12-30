@@ -19,6 +19,7 @@ const agent: HijackedAgent = {
   purpose: 'Access to protected content',
   site: 'shop.example',
   dailyCap: '1000000',
+  isSpent: false,
   guard: { runsIn: 'enclave', key: 'ab'.repeat(32) },
   onMainnet: { purchase: 'https://example.org/purchase', theft: 'https://example.org/earlier-theft' },
 };
@@ -95,6 +96,11 @@ describe('The computer of the agent', () => {
       /never approved this shop, and the contract refused: MerchantNotAllowlisted \(#4105\)/,
       /^Refusedby the contract$/,
     ],
+    [
+      { why: 'contract', words: 'DailyCapExceeded (#4107)' },
+      /The owner allows this, so the guard signed\. But the contract refused: DailyCapExceeded \(#4107\)/,
+      /^Refusedby the contract$/,
+    ],
   ] as const)('orders at the shop of the visitor, and says why nothing was bought: %o', async (refusal, story, seal) => {
     orders({ refusal });
     await open();
@@ -116,6 +122,13 @@ describe('The computer of the agent', () => {
     expect(section().getByText(/only for 0\.1 USDC a day/)).toBeTruthy();
     expect(figure('in the wallet')).toBe('0.99 USDC');
     expect(figure('thefts tried')).toBe('7');
+  });
+
+  it('leaves out only the purchase once the money for one day is spent', async () => {
+    answers.look = { ...agent, isSpent: true };
+    await open();
+    expect(['take', 'other', 'allowed'].map((deed) => button(deed).disabled)).toEqual([false, false, true]);
+    expect(section().getByText(/spent the 0\.1 USDC that the owner allows in 24 hours/)).toBeTruthy();
   });
 
   it('would show a theft that works', async () => {
@@ -157,7 +170,7 @@ describe('The computer of the agent', () => {
     await open();
     expect(cheque()).toMatch(/Stellar Testnet/);
     expect(section().getByText(/Testnet wallet of your own/)).toBeTruthy();
-    expect(section().getByText(/is off, so a guard on our server does its work here/)).toBeTruthy();
+    expect(section().getByText(/is not available right now, so one on our server does its work/)).toBeTruthy();
     expect(section().queryByLabelText(/^Your Stellar address/)).toBeNull();
     fireEvent.click(button('take'));
     expect(await stamp()).toMatch(/^Refused/);
