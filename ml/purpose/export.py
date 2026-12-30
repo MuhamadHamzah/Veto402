@@ -1,6 +1,6 @@
 """Turn the trained purpose model into the published one, and record what the SDK must compute.
 
-    python ml/purpose/export.py [checkpoint.pt]
+    python ml/purpose/export.py [checkpoint.pt ...]   # several are averaged
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from tokenizer_utils import VetoGuardTokenizer  # noqa: E402
 
 def main() -> None:
     checkpoints, int8 = ML / "checkpoints", ML / "artifacts" / "purpose_int8.onnx"
-    model = load(Path(sys.argv[1]) if len(sys.argv) > 1 else checkpoints / "purpose.pt")
+    model = load(*map(Path, sys.argv[1:]) if len(sys.argv) > 1 else [checkpoints / "purpose.pt"])
     print(export_and_quantize_onnx(model, checkpoints / "purpose.fp32.onnx", checkpoints / "purpose.preproc.onnx", int8))
     print(f"{int8.stat().st_size / 1e6:.1f} MB")
 

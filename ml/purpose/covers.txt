@@ -1,0 +1,62 @@
+# Real shops of `listings.txt` that sell a kind of `kinds.txt` for every place, coin or subject, by the start of their description.
+weather: Current weather at a latitude/longitude
+weather: Current weather conditions now for a city name or coordinates
+weather: Current weather for a city name (Open-Meteo
+weather: Global current conditions and near-term weather forecasts
+weather: Live current weather conditions for any city
+weather: Live global current weather and 1 to 14 day
+weather: Live weather + 3-day forecast for any city
+weather: Live weather for any city or lat/lon worldwide
+weather: Multi-day weather forecast for any city
+weather: Two-day weather forecast for any city worldwide
+weather: Weather forecast API for any latitude / longitude
+weather: Weather forecast by city name or coordinates
+weather: bulk city weather forecast
+airquality: Air quality and pollen forecast, 1-5 days
+airquality: Genesis402 by UnyKorn LLC: Current modelled air quality
+airquality: ZapToll Air Quality
+airquality: Air quality index and current pollutant concentrations
+hotels: Booking.com hotel price guide for a city
+hotels: Google Travel hotels and vacation rentals
+hotels: Hotel search - find hotels
+hotels: KAYAK hotel prices for a city
+hotels: Lowest nightly hotel prices for a city
+hotels: Top hotels in a city from Agoda
+news: Global news article search by GDELT
+news: Fresh news headlines on any topic
+news: Web search and news search for agents
+coinprice: Crypto data API paid per request in USDC on Base
+coinprice: Crypto spot price that attempts three
+coinprice: Crypto token price in USD, EUR and more
+coinprice: Crypto token price: live USD price
+coinprice: Latest crypto token prices by ticker
+coinprice: Look up current USD price, 24h change
+coinprice: Rich market data for one or more cryptocurrencies
+coinprice: Spot token prices from DefiLlama
+shares: Get aggregate bars for a stock
+shares: Historical end-of-day stock prices
+flights: Munition Flight Search
+flights: One-way flight options with prices
+jobsfor: Indeed jobs search API
+jobsfor: LinkedIn jobs search API
+jobsin: Indeed jobs search API
+jobsin: LinkedIn jobs search API
+papers: Paper search: OpenAlex works
+papers: Search scientific papers on arXiv
+papers: arXiv papers matching search terms
+books: Book data by ISBN
+books: Book lookup by ISBN
+posts: Real-time public data from LinkedIn
+posts: Real-time Reddit posts
+posts: Real-time X (Twitter) search
+posts: Reddit Posts & Subreddit Search
+posts: Search Twitter/X with structured filters
+posts: X Tweet Search
+companyprofile: LEI lookup
+companyprofile: Who is this company, officially?
+charging: EV charging stations near a point
+charging: ZapToll EV Charging Stations Lookup
+transcribe: Transcribe audio or video to text
+coinfutures: Funding rate extremes across
+coinfutures: Perpetual futures market data
+sights: Real-time Google Maps local business search

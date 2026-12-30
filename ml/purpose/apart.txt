@@ -151,3 +151,72 @@ solar: energy
 legal_advice: legal_records contracts
 tax_help: legislation
 coffee_tea: groceries
+energy: grid_carbon power_grid
+grid_carbon: energy power_grid air_quality
+power_grid: energy grid_carbon
+logistics: freight_data trucking_tools import_records
+freight_data: logistics trucking_tools
+trucking_tools: logistics
+carrier_checks: logistics freight_data
+import_records: tariffs logistics
+insider_trades: stocks sec_filings trading_signals
+religion: prayer_times
+prayer_times: religion
+sanctions: wallet_sanctions ship_sanctions
+wallet_sanctions: sanctions
+ship_sanctions: ships sanctions
+vulnerabilities: package_data
+package_data: package_security vulnerabilities
+package_security: package_data github_stats
+games: mini_games
+mini_games: games kids
+trains: train_status
+train_status: trains
+vehicles: used_cars
+used_cars: car_rental vehicles
+transcription: video_transcripts
+iban_check: vat_check payments_fx
+vat_check: iban_check tax_help
+doctors: medical health_info
+clinical_trials: research_papers health_info
+hotels: tourism_stats
+tourism_stats: hotels travel
+compute: gpu_prices
+gpu_prices: compute
+defi: defi_tvl
+defi_tvl: defi crypto_prices
+flood_risk: insurance real_estate
+disasters: flood_risk
+stocks: market_mood market_hours insider_trades
+market_mood: trading_signals
+market_hours: stocks
+crypto_prices: coin_buzz defi_tvl market_mood
+coin_buzz: crypto_prices trading_signals
+onchain: rpc_access chain_status
+chain_status: gas_prices
+rpc_access: chain_status
+tickets: events
+documents: csv_checks
+product_shopping: shopper_demand coupons
+ecommerce_data: shopper_demand coupons
+shopper_demand: product_shopping ecommerce_data
+coupons: product_shopping gift_cards
+contractor_rules: permits
+routing: maps traffic
+flats_to_rent: real_estate vacation_rentals
+real_estate: flats_to_rent
+tx_check: contract_check token_safety
+contract_check: tx_check token_safety
+certificates: site_security domains
+ai_readiness: site_audit seo
+site_audit: ai_readiness
+identifiers: random_numbers
+random_numbers: identifiers
+change_alerts: monitoring
+monitoring: change_alerts certificates
+contract_review: contracts
+contracts: contract_review
+flight_status: flights plane_tracking airport_info
+flights: flight_status
+plane_tracking: flight_status
+permits: contractor_rules

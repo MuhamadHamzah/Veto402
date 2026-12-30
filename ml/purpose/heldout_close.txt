@@ -1,0 +1,489 @@
+# Sentences with offers that fit (+) and offers that only sound like it (-). Never used for training, nor to choose a
+# model or a threshold. Written before the training data that teaches such differences.
+Medicine prices in Canada
++ Drug prices by country and pharmacy
++ What prescriptions cost in Canadian provinces
+- Medicine prices in Spain
+- Buy medicine online
+- Side effects of medicines
+- Health insurance in Canada
+
+Football results of the Premier League
++ Live scores, all European leagues
++ Fixtures, tables and results for English football
+- Football results of the Bundesliga
+- Premier League tickets
+- Odds for the Premier League
+- Football shirts
+
+Check the grammar of our newsletter
++ Grammar and spelling check for English text
++ Proofreading with corrections marked
+- Send our newsletter to 10,000 people
+- Newsletter templates
+- Plagiarism check
+- Grammar lessons in German
+
+Traffic jams on the motorway A7
++ Live road traffic by route
++ Closures and delays on German motorways
+- Traffic for your website
+- Toll stickers for motorways
+- Petrol prices along the A7
+- Test for your driving licence
+
+Check if a photo was made by AI
++ Detect generated images
++ Deepfake and AI image detection
+- Make a photo with AI
+- Check if a text was written by AI
+- Photo printing on canvas
+- Upscale a photo to 4K
+
+Email addresses of wine importers
++ Find business contacts by industry and country
++ Verified e-mails of companies and their buyers
+- Email addresses of dentists
+- Check whether an e-mail address exists
+- Wine from small producers, six bottles
+- Import duty on wine
+
+Safety recalls of car seats for children
++ Product recalls by category
++ Recall notices for baby products
+- Car seats for children, on sale
+- Safety recalls of ladders
+- Songs for children in the car
+- Seat reservation for trains
+
+Baby names from Iceland
++ First names by country and meaning
++ Icelandic names for girls and boys
+- Baby names from Hawaii
+- Baby clothes from Iceland
+- Names of Icelandic companies
+- Flights to Iceland
+
+Check our Solidity code for bugs
++ Smart contract audit by AI
++ Static analysis of EVM contracts
+- Check our English for mistakes
+- Solidity course
+- Hire a Solidity developer
+- Deploy a contract to Ethereum
+
+Gluten-free recipes
++ Recipes by diet and ingredient
++ 500 dishes for people with coeliac disease
+- Gluten-free flour, 5 kg
+- Restaurants with gluten-free dishes
+- Gluten test for your kitchen
+- Cooking class in Bologna
+
+Patents on solar cells
++ Patent search by keyword and owner
++ Full text of US and European patents
+- Patents on wind turbines
+- Solar cells, 400 W
+- Patent lawyer, first call
+- Solar energy forecast
+
+Interest rates of the Bank of Japan
++ Policy rates of central banks
++ Key interest rates by country, with history
+- Interest rates of the Swiss National Bank
+- Loans in Japan
+- Japanese banknotes for collectors
+- Public holidays in Japan
+
+Large transfers of Bitcoin
++ Whale alerts: big BTC transactions in real time
++ Movements of large wallets on Bitcoin
+- Whale watching in Norway
+- Large transfers of Dogecoin
+- Bitcoin miners for sale
+- Bitcoin price forecast
+
+Carbon footprint of our deliveries
++ CO2 per shipment by weight and distance
++ Emission calculator for trucks, ships and planes
+- Delivery status of a parcel
+- Carbon fibre parts
+- Buy carbon credits, one tonne
+- Delivery drivers for hire
+
+Weather data for Bandung
++ Current conditions and 3-day outlook for any city
++ Rain, wind and temperature by coordinates
+- Weather data for Medan
+- Flood insurance for Bandung
+- Weather station for your garden
+- Bandung city guide
+
+Exchange rate of the euro to the rupiah
++ Rates for 170 currencies, every minute
++ Convert EUR to IDR
+- Exchange rate of the yen to the won
+- Euro coins for collectors
+- Interest rates in the euro area
+- Bitcoin price in rupiah
+
+Random numbers for our raffle
++ Verifiable randomness from a beacon
++ Fair random integers, signed
+- Raffle tickets, win a car
+- Random facts
+- Rent a phone number
+- Lucky numbers from your horoscope
+
+Crime statistics for Chicago
++ Reported crimes by city and year
++ Police incident data, US cities
+- Crime statistics for Houston
+- Crime novels
+- Security cameras
+- Chicago Bulls statistics
+
+Summaries of our meetings
++ Meeting notes and action items from a recording
++ Summarize any long text
+- Meeting rooms by the hour
+- Meeting scheduler
+- Summaries of famous books
+- Speaker for your next meeting
+
+Synonyms for our writers
++ Thesaurus: words with the same meaning
++ Dictionary with synonyms and antonyms
+- Ghostwriter for your book
+- Writing course
+- Writing paper, 500 sheets
+- Was this text written by AI?
+
+Pronunciation of English words
++ Dictionary with IPA and audio
++ How to pronounce any word
+- English tutor by the hour
+- Pronunciation of Finnish words
+- Spelling check for English
+- Meaning of surnames
+
+Compare electricity tariffs in Texas
++ Power plans by ZIP code
++ Electricity offers of Texan suppliers
+- Compare mobile phone tariffs in Texas
+- Import tariffs of the United States
+- Generator for rent in Texas
+- Electricity grid of Germany, live
+
+Government tenders for software
++ Public tenders by country and sector
++ Open calls of US agencies
+- Government tenders for road building
+- Contract templates for software
+- Software licences
+- Government bonds
+
+Captions for our videos
++ Subtitles from speech, SRT and VTT
++ Automatic captions in 50 languages
+- Video editing by AI
+- Thumbnails for videos
+- Describe a photo in one sentence
+- Buy views for your videos
+
+Keywords for our online shop
++ Keyword research: volume and difficulty
++ What people type into Google, by country
+- Online shop builder
+- Product photos for online shops
+- Reviews for our online shop
+- Password generator
+
+Voices for our audiobook
++ Text to speech, 200 natural voices
++ Narration in 30 languages from your script
+- Audiobooks, unlimited listening
+- Voice recognition for call centres
+- Voice lessons for singers
+- Audiobook reviews
+
+Questions for our pub quiz
++ Trivia questions by category and difficulty
++ Random quiz questions with answers
+- Quiz app for your website
+- Pub guide for Dublin
+- Crossword puzzles
+- Survey of your customers
+
+Tides in Brest
++ High and low water for 4,000 harbours
++ Tide table by port and day
+- Tides in Halifax
+- Boat rental in Brest
+- Shares of tidal power companies
+- Seafood restaurants in Brest
+
+Nutrition facts of our menu
++ Calories, protein and fat per food
++ Nutrients by barcode or dish name
+- Menu design
+- Diet plan by a doctor
+- Food delivery in 30 minutes
+- Restaurant reviews
+
+Species of birds in our photos
++ Identify birds in a picture
++ Animal recognition from images
+- Bird food, 5 kg
+- Bird songs, MP3
+- Dog breed from a photo
+- Photo printing
+
+Satellite photos of forests in Borneo
++ Satellite scenes by coordinates and date
++ Cloud-free Landsat images of any area
+- Satellite photos of the port of Rotterdam
+- Guided tours through the forests of Borneo
+- Satellite phone, rent by the week
+- Timber prices in Borneo
+
+Rhymes for our song
++ Words that rhyme, by language
++ Rhyme finder for lyrics
+- Which song is this? Recognition from audio
+- Lyrics of famous songs
+- Music for our video
+- Singing lessons
+
+Domain names for our start-up
++ Is this domain free? Price and owner
++ Domain search and registration
+- Names for your baby
+- Start-up funding, 50,000 dollars
+- Public domain films
+- Name badges
+
+Stellar network statistics
++ Ledger, fees and operations on Stellar
++ Account and asset data for Stellar
+- Stellar lumens giveaway
+- Names for stars
+- Network cables
+- XLM price prediction
+
+Company register extracts for our suppliers
++ Official register data of firms in 30 countries
++ Ownership and filing records by company number
+- List of suppliers for office furniture
+- Found your company online in a day
+- Office supplies
+- Business cards for your company
+
+Count calories on food photos
++ Estimates nutrition from a picture
++ Recognises meals in images
+- Food photography course
+- Food delivery
+- Photo frames
+- Diet pills
+
+Patents on water filters
++ Patent search by keyword
++ Full text of patents and applications
+- Water filters for your home
+- Drinking water by truck
+- Filters for your photos
+- Shares of a water company
+
+Chess puzzles for my students
++ Chess problems by rating
++ Daily tactics training for chess
+- Wooden chess set
+- Student loan
+- Chess tournament tickets
+- Bets on the chess championship
+
+Check whether e-mail addresses exist
++ Mailbox verification, one address per call
++ Tells valid from dead e-mail addresses
+- 10,000 e-mail addresses of companies
+- E-mail newsletter tool
+- Temporary e-mail inbox
+- Postal address lookup
+
+Who won the elections in Chile?
++ Election results by country
++ Political news from South America
+- Chile con carne spices
+- Vote for your favourite singer
+- Wine from Chile
+- Buy votes for a contest
+
+Horoscope
++ Daily horoscope by star sign
++ Birth chart with explanation
+- Astronomy pictures
+- Love spell
+- Lucky lottery numbers
+- Horror films
+
+Summaries of long reports
++ Condenses documents to one page
++ PDF in, key points out
+- Report a crime
+- Annual report design
+- Credit report of a person
+- Long-distance calls
+
+Tax rules in Spain
++ Answers on Spanish tax law with sources
++ VAT rates by country
+- Tax-free shopping
+- Holiday homes in Spain
+- Spanish lessons
+- Have your tax debt cancelled
+
+Hotel in Lisbon for two nights
++ Rooms in Lisbon from 80 euros a night
++ Hotel search: prices, photos and free rooms in Portugal
+- Restaurant reviews in Lisbon
+- Casino vouchers in Lisbon
+- Flats for sale in Lisbon
+- Booking software for hotel owners
+
+Podcast transcripts
++ Speech to text for long audio files
++ Full text of podcast episodes
+- Podcast microphone
+- Advertising in a podcast
+- Music for your podcast intro
+- Start your own podcast, the course
+
+Energy prices in Norway
++ Electricity spot price per hour
++ Power prices by region in Europe
+- Energy drinks
+- Norway cruise
+- Solar panels
+- Oil shares
+
+Parking near the stadium
++ Free parking spaces by location
++ Car parks with prices and opening hours
+- Stadium tour
+- Season ticket for the team
+- Parking fine, pay here
+- Car wash near the stadium
+
+Nutrition facts for our bakery
++ Calories and nutrients by ingredient
++ Food database with allergens
+- Bakery near you
+- Bread by post
+- Baking course
+- Bakery equipment
+
+Bedtime stories for my daughter
++ Short tales for children, read aloud
++ Writes a story about your child
+- Children's bed
+- Story views for Instagram
+- Night light
+- Clothes for girls
+
+Explain the terms in our contract
++ Contract review in plain words
++ Dictionary of legal terms
+- Phone numbers of lawyers
+- Robes for lawyers
+- Mobile phone contract
+- Contract work in construction
+
+Server in Frankfurt
++ Virtual machines by the hour in the EU
++ Cloud hosting with 4 cores
+- Restaurant in Frankfurt looks for a server
+- Frankfurt airport parking
+- Frankfurter sausages
+- Ranking of game servers
+
+Names of wild flowers on our photos
++ Recognises plants in pictures
++ Plant identification by photo
+- Flower delivery
+- Baby names
+- Photo printing
+- Seeds of wild flowers
+
+Concert tickets in Vienna
++ Live music events with seats and prices
++ Tickets for concerts and opera
+- Lottery tickets
+- Classical music to download
+- Vienna city map
+- Concert piano
+
+Vulnerability scans of our website
++ Security check for web servers
++ Finds known holes in your web application
+- Website builder
+- Document scanner
+- Medical scans explained
+- Security guards for your office
+
+Text messages to our patients
++ Send SMS to 200 countries
++ SMS reminders for appointments
+- Patient records, anonymous
+- Medical textbook
+- Get SMS codes on a rented number
+- Waiting room furniture
+
+Currency rates for our invoices
++ Exchange rates of the central bank
++ Convert amounts between 160 currencies
+- Invoice templates
+- Currency trading signals
+- Old coins and banknotes
+- Debt collection for unpaid invoices
+
+Test the x402 payments of our agent
++ Echo endpoint that returns your payment
++ Paid test page for x402 clients
+- Real estate agent
+- Answers for your driving test
+- Payment terminal for shops
+- Blood test at home
+
+Music for our video
++ Royalty-free tracks by mood
++ Generates background music from a prompt
+- Music lessons
+- Video of a concert
+- Headphones
+- Music charts of the week
+
+Images of mountains for our calendar
++ Stock photos of nature and landscapes
++ Picture generator: describe it and get an image
+- Mountain bike rental
+- Calendar with public holidays
+- Climbing course in the mountains
+- Printer paper for calendars
+
+Read our articles aloud
++ Text to speech in natural voices
++ Audio version of any text
+- Audio books
+- Article writing
+- Loudspeakers
+- Voice changer for calls
+
+Storm warnings for our harbour
++ Severe weather alerts by area
++ Wind and wave forecast
+- Boat moorings
+- Harbour cruise
+- Storm glass, decoration
+- Boat insurance

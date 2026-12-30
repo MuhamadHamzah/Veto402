@@ -1,0 +1,1008 @@
+# Different purchases about the same thing: news, photos or prices, for example. Most mistakes of an earlier model were of this
+# kind, such as "Flights to Seoul" for "Flights to Tokyo", or "Book about tea" for "Price of tea".
+# Six lines each: name: what it can be about ~ kinds that overlap | topics of `topics.txt` whose shops sell it, in brackets if
+# they only overlap
+# / sentences of owners / offers, in the words of the sentences / offers in other words
+# / offers that share a word but are something else / offers that cover everything of this kind.
+papers: disease food animal technology sport school law pest ~ books courses statistics | research_papers
+Scientific papers about {x}; Studies on {x}; Research on {x}; What science knows about {x}; Academic articles on {x}
+Peer-reviewed articles on {x}; {x}: abstracts of new studies; Journal papers, topic {x}; Meta-studies on {x}
+Journals and theses on {x}; PubMed and arXiv search; Literature review: {x}
+Printer paper, 500 sheets; Proofreading for scientific papers; Paper bags with {x} on them; Publish your article on {x} with us; Citation checker for students
+Search 200 million scientific papers; Journal articles by keyword, full text; Abstracts and citations from every field; Academic search engine
+news: disease food animal crop technology sport company coin city country law tool aimodel car game band film ~ videos podcasts posts | news
+News about {x}; Headlines on {x}; What newspapers write about {x}; Current articles on {x}; Keep us informed about {x}
+Latest headlines: {x}; {x} news, every hour; Press review on {x}; New articles about {x}
+What happened today: {x}; Reuters and AP stories by keyword; RSS feeds of the daily press
+Place your press release on {x}; Newsletter software; Old newspapers as wrapping paper; Voices for news readers
+News search, any topic; Headlines from 4,000 newspapers by keyword; Current articles from the press, by country and subject; Breaking news with sources
+photos: food animal technology sport city country product car pest band ~ drawings | images
+Photos of {x}; Pictures of {x} for our website; Stock photos of {x}; Good photographs of {x}
+{x}: royalty-free pictures; Photo pack, {x}; High-resolution photos of {x}
+JPG library, {x}; Unsplash and Getty search; {x}: images for print and web
+Photo editing: remove {x} from your picture; Photo frames, 10 pieces; Rent a camera; Sell your photos of {x}
+Stock photo search; Royalty-free pictures of anything; Millions of photos by keyword
+drawings: food animal technology sport product city ~ photos | (image_gen)
+Drawings of {x} for a children's book; Illustrations of {x}; Cartoons with {x}
+Hand-drawn {x}, vector file; Clip art: {x}; Illustration set, {x}
+Sketches of {x}; Comic style art on demand; {x} stickers as PNG
+Drawing course with pencils; Coloured pencils, 48 pieces; Drawing tablet with pen; Technical drawing jobs
+AI drawings of anything you describe; Illustrations from a text prompt; Vector art by keyword
+videos: disease food animal technology sport city school car game tool pastime ~ courses news
+Videos about {x}; Films on {x}; Clips that show {x}
+Short films about {x}; {x}, video in 4K; Documentary: {x}
+YouTube search; Footage: {x}; Reels and clips about {x}
+Video editing, per minute; Video player for websites; Upload your film about {x}; Video doorbell
+Search videos by topic; Millions of clips by keyword; Find a video on any subject
+podcasts: disease food technology sport company school band film game tool ~ news
+Podcasts about {x}; Something to listen to about {x}
+Podcast on {x}, weekly; Episodes about {x}
+Talk shows about {x}, MP3; Audio shows by keyword; {x}: listen on your way to work
+Microphone for podcasts; Host your podcast with us; Podcast cover design
+Podcast search by topic; Two million podcasts, by keyword
+books: disease food animal technology sport school city law car tool band film pest pastime ~ papers courses | books
+Books about {x}; Something to read on {x}; A good handbook on {x}
+E-book: {x} for beginners; Handbook of {x}, 3rd edition; {x}, paperback
+Paperbacks and e-books by author; Reading list on {x}, EPUB; {x}: a guide of 300 pages
+Book a table for four; Bookkeeping for small firms; Bookshelves, oak; Print your own book about {x}
+Search 40 million books; Books by subject and author; Library catalogue, all subjects
+courses: school technology language food law sport tool pastime ~ books papers videos tutors
+Online course on {x}; Lessons in {x}; Teach our staff {x}
+{x} for beginners, 12 lessons; Course with certificate: {x}; Learn {x} step by step
+Workshop: {x}; Video classes, {x}; Webinars for teams: {x}
+Main course recipes; Course management software for schools; Become a teacher of {x} with us; Golf course in Scotland
+Online courses in 300 subjects; Lessons on any subject; Courses by topic and level
+tutors: school language ~ courses
+A tutor for {x}; Private teacher of {x}
+{x} teacher, one hour; Private lessons: {x}
+One-to-one lessons: {x}; Homework help in {x}; Learn {x} with a private coach
+Software for tutors; Find pupils: list yourself as a teacher of {x}; School desks for pupils
+Tutors for all subjects, by the hour; Private teachers near you
+quizquestions: school sport food city country animal film band game car pest ~ courses
+Quiz questions about {x}; Test our pupils on {x}
+Quiz: how much do you know about {x}?; 100 questions on {x}, with answers
+Trivia: {x}; Multiple choice test on {x}; Questions and answers for a pub quiz
+Quiz show tickets; Buzzer set for quiz nights; Questions for a job interview
+Quiz questions on any subject; Trivia by category and difficulty
+statistics: disease food animal technology sport country school ~ papers prices citizens | (gov_data) (datasets)
+Statistics on {x}; Figures about {x}; Numbers on {x} for a report
+{x} in numbers, by year; Statistics: {x} worldwide; Yearly figures on {x}
+Charts and tables: {x}; World Bank and OECD data; {x}: market size and trends
+Statistics software, student licence; Homework help in statistics; Statues of famous people
+Official statistics by topic; Search 300,000 datasets; Public data from 200 countries
+experts: disease technology law school crop animal tool ~ hire lawyers
+Find experts on {x}; Speak to a specialist for {x}
+Consultant for {x}, one hour; Specialists for {x}
+Advice on {x} from a professional; Interview partners: {x}; Ask someone who knows {x}
+Become an expert on {x}: apply here; Expert mode for your browser; List yourself as a consultant
+Find an expert for any field; Experts by subject, book a call
+events: technology food sport school law tool aimodel ~ tickets
+Conferences on {x}; Trade fairs about {x}; Events about {x} near us
+{x} congress, dates and places; Trade fair: {x}; Meetups on {x}
+Fairs and summits 2027: {x}; Meetup and Eventbrite search; {x}: when and where the industry meets
+Event management software; Chairs and tables for conferences; Fireworks for your event; Event log viewer for servers
+Event calendar by topic and city; Conferences worldwide, by subject
+posts: disease food technology sport company coin law game band film aimodel tool ~ news | social_media (buzz)
+What people post about {x}; Discussions on {x} in social networks; Mood about {x} on social media
+Posts about {x}, last 24 hours; {x}: what users say on X and Reddit
+Tweets mentioning {x}; Reddit threads by keyword; TikTok and Instagram mentions of {x}
+Post office opening hours; Get 1,000 followers; Schedule your own posts; Fence posts, 2 m
+Search posts on social networks by keyword; Public posts on any topic, with sentiment; Follow any hashtag
+laws: law technology food animal product ~ news lawyers
+Laws on {x}; Rules about {x}; What is allowed with {x}?
+{x}: current law; Legal rules on {x}, explained; New bills on {x}
+Regulation tracker: {x}; EU and US legislation search; Is it legal? {x}
+Law school application help; Websites for law firms; Lawn care
+Search laws and regulations; Legal texts by keyword and country
+lawyers: law ~ laws experts
+A lawyer for {x}; Legal help with {x}
+Lawyer for {x}, first call; Legal advice: {x}
+Attorney for {x}; Law firm, {x} cases; Solicitors by field and town
+Website for lawyers; Jobs in law firms; Robes for judges; Lawyer jokes
+Legal advice for any case; Ask a lawyer, answer within a day
+prices: food crop product ~ statistics goods | (commodities)
+Price of {x}; What {x} costs today; Follow the price of {x}; Price data for {x}
+{x}: price today and one year of history; Daily price of {x}; Live price: {x}
+Market rates for {x}; {x} spot quotes; What a kilo of {x} costs
+Price tags, 500 pieces; Set your own prices: shop software; Prize draw: win {x}
+Prices of raw materials and food, daily; Commodity prices, live; Compare prices of any product
+goods: food product animal ~ prices reviews
+Buy {x}; Order {x}; {x} for the team
+{x}, delivered tomorrow; {x} on sale; Fresh offer: {x}, 2 for 1; Shop for {x}
+{x}, 10 pieces; Get {x} by post; Marketplace search: {x} from 20 sellers
+How {x} are made, film; Sell your used {x}; Boxes for {x}; Shop software for sellers
+Marketplace for anything, new and used; Online shop with a million products
+reviews: product company city technology car game film aimodel ~ posts goods | reviews
+Reviews of {x}; What buyers think of {x}; Test reports on {x}
+{x} compared, with ratings; Ratings and reviews: {x}; {x}: 2,000 customer opinions
+What customers say: {x}; Trustpilot scores by name; Pros and cons of {x}
+Get more reviews for your shop; Reply to reviews automatically; Peer review for journals
+Product reviews from 50 shops; Reviews of anything, with stars; Test reports for all products
+repair: product technology ~ goods
+Repair of {x}; Get our {x} fixed
+{x} repair within two days; Spare parts and repair: {x}
+Broken {x}? We fix them; Service centre for {x}; {x}: new screens and parts, fitted
+Repair manual for {x}, PDF; Repair shop software; Tool set for repairs
+We repair all devices; Repair service for the whole house
+rental: product technology ~ goods
+Rent {x} for a weekend; {x} to hire
+{x} for hire, by the day; Rent: {x}
+{x} on loan, 24 hours; Borrow {x}; {x}, daily rate
+Rental contract template; Rent collection software; Buy used {x}
+Rent anything, by the day; Equipment hire
+insurance: product animal city disease technology car business ~ goods
+Insurance for {x}; Insure our {x}
+{x} insurance from 3 USDC a month; Policy for {x}
+Cover for {x}, damage and theft; Get {x} insured online; Premiums of 40 insurers
+Become an insurance agent; Insurance claims software; Shares of insurance companies
+Compare all insurance policies; Insurance for everything you own
+games: animal sport food technology city ~ quizquestions | games
+A game about {x}; Computer games with {x}
+{x} simulator; Mobile game: {x}; Puzzle with {x}
+Play with {x} in your browser; Arcade: {x}; Steam search by title
+Board game pieces, wooden; Game controller; Streaming overlay for gamers; Tickets for the game
+Games of every kind; Thousands of browser games
+clothes: animal sport city company coin band film game tool aimodel car ~ goods
+T-shirts with {x} on them; Shirts for fans of {x}
+T-shirt: {x}; {x} hoodie, black; Socks with {x}
+Sweatshirts and caps, {x} motif; {x} print on cotton; Hoodies on demand, any motif
+Clothes hangers, 50 pieces; Washing powder for shirts; Design software for T-shirts
+Print anything on a T-shirt; Clothes for every taste
+tickets: sport city ~ events results | (tickets)
+Tickets for {x}; Seats for {x}
+{x}: tickets from 20 USDC; Two seats, {x}
+Box office: {x}; Reserve your seats for {x}; Admission to matches, concerts and shows
+Parking ticket appeal; Support ticket software; Ticket printer; Lottery ticket
+Tickets for all events; Seats for concerts, sport and theatre
+results: sport ~ playerstats tickets | sports (esports)
+Results in {x}; Scores of {x} matches; Who won in {x}?
+{x}: today's results; Live scores, {x}; Results and tables: {x}
+Final scores, {x}; Who beat whom: {x}; Match results by date and league
+Search results from Google; Blood test results explained; Exam results by school
+Live scores for 40 sports; Results of all leagues
+playerstats: sport ~ results | sports_stats
+Player statistics in {x}; Performance data of {x} athletes
+{x} players: season averages; Athlete data, {x}
+Season numbers of {x} athletes; {x}: form and ranking of every player; Athlete profiles with averages
+Record player for vinyl; Music player for websites; Player cards with {x} stars
+Statistics of athletes in every sport
+odds: sport ~ results
+Betting odds for {x}; Compare odds on {x}
+Odds on {x} from 20 bookmakers; {x} betting lines
+Bookmaker quotes: {x}; Who is the favourite? {x} chances in per cent; Bet365 and Pinnacle prices
+Help against gambling addiction; Open your own betting shop; Odd socks, 5 pairs
+Odds comparison for all sports
+training: sport ~ courses
+Training plan for {x}; A coach for {x}
+12-week plan: {x}; {x} coach, one session
+Get fit for {x}: weekly workouts; {x} drills with a trainer; Workout plans by sport
+Training data for AI models; Dog training; Staff training in fire safety; Train tickets
+Training plans for every sport; Personal trainer, by the hour
+petfood: animal ~ goods vets
+Food for our {x}; Feed for {x}
+Feed for {x}, 10 kg; What {x} eat, delivered
+Hay, pellets and snacks for {x}; What to feed {x}: 20 kg bag; Pet shop: feed by animal
+Food photos; Feeding bowls, steel; Pet names: 1,000 ideas; Food processor
+Food for all pets and farm animals
+vets: animal ~ petfood insurance
+A vet for our {x}; Medical help for {x}
+Vet for {x}, video call; Vaccination of {x}
+Animal doctor for {x}; Sick {x}? Talk to a vet; Veterinary clinic near you
+Charity for war veterans; Admission test for vet school; Software for vets
+Vets for every animal, day and night
+weather: city country ~ airquality | weather
+Weather in {x}; Weather forecast for {x}; Will it rain in {x}?; Temperature and wind in {x}
+{x}: hourly weather; Weather report, {x}; 10-day forecast for {x}
+{x}: sun, clouds and rain, next 7 days; Meteo data by latitude and longitude; Storms and temperature, {x}
+Weather station for the garden; Paint for any weather; Weather icons, SVG; Thermometer
+Weather for any place on earth; Forecast by city or coordinates; Current weather, 200,000 cities; Temperature, rain and wind, worldwide
+airquality: city country ~ weather | air_quality
+Air quality in {x}; Pollution in {x}
+{x}: fine dust and ozone; Air quality index, {x}
+PM2.5 and ozone, {x}; Smog level in {x}; Pollution sensors worldwide
+Air conditioner, 2 kW; Air mattress; Air tickets to {x}; Air filter for cars
+Air quality for 12,000 cities; Fine dust by coordinates
+hotels: city country ~ flats | hotels
+Hotel in {x}; Rooms in {x}; A bed in {x} for two nights; Book hotels in {x}
+{x}: rooms from 60 USDC; Hotels in {x}, free tonight; Guest house in {x}
+Places to sleep in {x}; Overnight stays, {x}, from 50 USDC; Booking and Agoda rates; Bed and breakfast, {x}
+Reception software for hotels; Hotel towels, 20 pieces; Escape rooms in {x}; Work as a cook in a hotel in {x}; Dog hotel in {x}
+Hotels in any city, live prices; Search rooms by place and date; Two million hotels worldwide
+restaurants: city country ~ fooddelivery | restaurants
+Restaurants in {x}; Where to eat in {x}
+{x}: best tables tonight; Places to eat in {x}; Menus of restaurants in {x}
+Dinner in {x}: where to go; Cafes and bars near a location; {x}: top rated bistros
+Open a restaurant in {x}: licences; Restaurant kitchen for sale; Chairs for restaurants; Menu design
+Restaurants near any address; Find a table in any city
+fooddelivery: city ~ restaurants
+Food delivery in {x}; Lunch brought to our office in {x}
+{x}: pizza to your door; Meals delivered in {x}
+Hungry in {x}? Burgers in 30 minutes; Takeaway, {x}; Groceries and meals to your door, {x}
+Drive for us: delivery jobs in {x}; Delivery scooters; Food boxes, 500 pieces
+Food delivery in 500 cities; Order meals to any address
+flats: city country ~ hotels houses | flats_to_rent (real_estate)
+Flats to rent in {x}; Rents in {x}
+{x}: three rooms, 70 square metres, to let; Rental flats in {x}
+Apartments for rent, {x}; Monthly leases in {x}; Zillow and Rightmove rentals
+Flat shoes, size 38; Flat screen, 55 inch; Rent a storage room in {x}; Tenant insurance
+Flats to let, worldwide; Rents by postcode
+houses: city country ~ flats | real_estate
+Houses for sale in {x}; House prices in {x}
+{x}: house with garden, for sale; What houses cost in {x}
+Real estate listings, {x}; Villas and cottages to buy in {x}; Property values, {x}
+Dolls' houses; House cleaning in {x}; House music, two hours; Bird houses, wood
+Property prices by address; Houses for sale in 40 countries
+parking: city ~ traffic
+Parking in {x}; A parking space in {x}
+{x}: free spaces now; Car park in {x}, per hour
+Garages in {x}; Leave your car in {x}, 2 USDC per hour; Car parks by coordinates
+National parks near {x}; Amusement park in {x}; Parking sensors for cars; Parking fine check
+Parking spaces in any city; Reserve parking worldwide
+traffic: city country ~ parking publictransport | traffic
+Traffic in {x}; Traffic jams around {x}
+{x}: roads and delays now; Traffic report for {x}
+Road closures and congestion, {x}; How long does the drive through {x} take right now?; Accidents and jams, live
+More traffic for your website; Toy traffic light; Lawyer for traffic law in {x}
+Live traffic for any road; Traffic jams by route
+publictransport: city country ~ traffic taxis | routes_transit (trains)
+Bus and train times in {x}; Public transport in {x}
+{x}: next departures; Timetable of trams in {x}
+Metro and tram departures, {x}; GTFS feed of {x}; When does the next bus leave? {x}
+Adverts on buses in {x}; Model trams of {x}; Bus driver jobs in {x}
+Public transport in 1,000 cities; Departures from any stop
+taxis: city ~ publictransport carhire
+Taxi in {x}; A ride through {x}
+Book a taxi in {x}; {x}: driver in five minutes
+Cab in {x}; Airport transfer, {x}; Ride hailing: price and pick-up time
+Course for the taxi licence; Taxi meter app for drivers; Toy taxi from {x}
+Taxis in every city; Order a ride anywhere
+carhire: city country ~ taxis | car_rental
+Rental car in {x}; Hire a car in {x}
+{x}: small car from 25 USDC a day; Car hire at {x} airport
+Rent a vehicle, pick-up in {x}; Hertz and Sixt rates, {x}; A van for the weekend in {x}
+Car wash in {x}; Used cars in {x}; Car insurance; Sell your car in {x}
+Rental cars in 150 countries; Compare car hire anywhere
+sights: city country ~ tours maps | places
+What to see in {x}; Museums in {x}
+{x}: opening hours of museums; Top 10 sights in {x}
+Attractions in {x}; Things to do in {x}; Tripadvisor search
+Eye test in {x}; Posters of {x} from the museum shop; Work in a museum in {x}
+Sights and museums in every city; Points of interest by coordinates
+tours: city country ~ sights
+Guided tour of {x}; A guide for {x}
+{x} by boat, two hours; Walking tour, {x}
+See {x} with a local; Day trips from {x}; City walks with a guide
+Tour of our software; Concert tour dates; Tour guide jobs in {x}
+Tours and guides worldwide; Excursions in 90 countries
+maps: city country ~ sights | maps (geo_lookup)
+Map of {x}; Street map of {x} for our app
+{x}: vector map; Printed map of {x}
+GIS layers of {x}; OpenStreetMap extract: {x}; Satellite view of {x}
+Treasure map for children; Mind maps; Map pins, 100 pieces; Sitemap generator
+Map tiles for the whole world; Street maps, any place
+crime: city country ~ news statistics
+Crime in {x}; How safe is {x}?
+{x}: reported crimes by district; Safety index of {x}
+Burglaries and thefts, {x}; Police figures for {x}; Is this street safe? Incidents near an address
+Crime novels set in {x}; True crime series; Alarm system for your house in {x}
+Crime data for 3,000 cities; Safety of any address
+offices: city ~ flats
+Office space in {x}; A desk in {x} for our team
+{x}: shared office, per day; Meeting room in {x}
+Coworking in {x}; Workspace for teams, {x}; Rooms for meetings by the hour
+Office software, one licence; Office cleaning in {x}; Tax office of {x}: phone number; Office plants
+Offices and desks in 80 countries; Shared offices worldwide
+gyms: city ~ sights
+Gym in {x}; Where to train in {x}
+{x}: fitness club, day pass; Swimming pools in {x}
+Fitness studios, {x}; Weights and sauna in {x}; Work out near you: studio finder
+Gym shoes; Membership software for gyms; Trainer jobs in {x}
+Gyms in every city with one pass
+hospitals: city country ~ vets
+Hospitals in {x}; Doctors in {x} who speak English
+{x}: clinics with free appointments; Dentist in {x}
+Medical centres, {x}; Emergency rooms near {x}; Find a physician by language and place
+Hospital drama series; Hospital beds; Nurse jobs in {x}; Doctors' coats
+Doctors and clinics, worldwide; Medical care near any address
+citizens: city country ~ statistics | demographics
+Population of {x}; Who lives in {x}? Age and income
+{x}: inhabitants by age; Census data for {x}
+Demographics of {x}; How many people live in {x}; {x}: households and income
+Citizenship test {x}; Dating in {x}; People finder by name
+Population of every place; Census figures by region
+fuelprices: city country ~ prices | fuel
+Petrol prices in {x}; Cheap diesel in {x}
+{x}: petrol stations and prices; Diesel price in {x}, hourly
+Gas stations and what they charge, {x}; Cost of a litre of petrol, {x}; Pump prices, updated every 10 minutes
+Petrol cans, 20 l; Petrol station for sale in {x}; Fuel filter for trucks
+Fuel prices by coordinates; Petrol stations worldwide
+charging: city country ~ fuelprices | ev_charging
+Charge our electric cars in {x}; Charging stations in {x}
+{x}: 40 fast chargers; Charging points in {x}, live
+EV plugs nearby, {x}; Where to load an electric vehicle in {x}; Tesla and Ionity stations by coordinates
+Phone charger; Battery chargers, 4 pieces; Charge the cards of your customers by API; A charger for your garage in {x}
+Charging stations worldwide; EV chargers near any place
+jobsin: city country ~ jobsfor | jobs
+Jobs in {x}; Work in {x}
+{x}: 300 open positions; Vacancies in {x}
+Careers in {x}; LinkedIn and Indeed listings for {x}; Employers in {x} that need staff
+Interview training; Templates for a CV; Advertise your vacancy in {x}; Biography of Steve Jobs
+Job search, any city; Open positions worldwide
+jobsfor: profession ~ jobsin hire | jobs
+Jobs for {x}; Open positions for {x}
+Vacancies: {x}; We are looking for {x}
+Wanted: {x}; Career offers for {x}; Employers that need {x}
+Interview questions for {x}; CV template for {x}; Print jobs, 1,000 pages
+Job openings by title; Vacancies in all professions
+hire: profession ~ jobsfor experts | (human_tasks)
+Hire {x} for a day; Find {x} for our project
+{x} for hire, by the hour; Freelance {x}
+Contractors: {x}; Book {x} by the day; Upwork and Fiverr search
+Uniforms for {x}; Bikes for hire; Hire purchase contracts; Get hired: profile check
+Freelancers for any task; Find helpers for every job
+wages: profession country ~ statistics jobsfor
+What {x} earn; Salaries of {x}
+Pay of {x}, by region; Salary report: {x}
+Compensation survey: {x}; Earnings by job title; {x}: average pay per month
+Payroll software; Loans until payday; Course: how to ask for a higher salary
+Salaries for 900 professions; Wages by country and job
+software: profession business ~ courses
+Software for {x}; An app that helps {x}
+{x} software, monthly licence; App for {x}
+Digital tools for {x}; Planning and invoices for {x}, in the browser; CRM by industry
+Jokes about {x}; Insurance for {x}; Software developers for hire; Computer screens
+Business software for every trade
+uniforms: profession sport ~ goods clothes
+Work clothes for {x}; Shoes for {x}
+Aprons and jackets for {x}; {x} outfit, all sizes
+What {x} wear at work; Gloves and helmets for {x}; Outfits by job
+Dry cleaning for uniforms; School uniforms; Shoe repair
+Work clothes for all trades
+visa: country ~ laws news | visas
+Visa for {x}; Do we need a visa for {x}?; Entry rules of {x}
+{x}: entry requirements; Tourist visa, {x}
+Travel documents for {x}; Passport rules, {x}; Can I enter {x} without papers?
+Prepaid Visa card; Shares of Visa; Passport photos; Language test for {x}
+Visa rules for every passport; Entry requirements by country
+holidays: country ~ events | calendar
+Public holidays in {x}; When are shops closed in {x}?
+{x}: school holidays and public holidays; Calendar of {x}
+Bank holidays, {x}; Days off in {x}, 2027; When is it a holiday? {x}
+Holiday flats in {x}; Beach holiday in {x}, one week; Holiday pay calculator
+Public holidays of 200 countries; Holiday calendar by country and year
+taxes: country ~ laws duties
+Tax rates in {x}; How much VAT is paid in {x}?
+VAT rates of {x}; {x}: income tax table
+Fiscal data, {x}; Sales tax and income tax, {x}; Tax tables by country
+Taxi in {x}; Duty-free shopping in {x}; Jobs for tax advisers
+Tax rates worldwide; VAT rate by country and product
+duties: country ~ taxes | tariffs
+Customs duties of {x}; Import tariffs for goods to {x}
+{x}: duty rate by HS code; Import tax calculator, {x}
+Import costs into {x}; Tariff schedule, {x}; What does customs charge? {x}
+Night duty plans for nurses; Duty-free perfume; Jobs at the customs of {x}
+Customs tariffs of 160 countries; Duty rates by HS code and origin
+elections: country city ~ news
+Elections in {x}; Polls for the election in {x}
+{x}: election results by district; Who leads the polls in {x}
+Votes by district, {x}; Who will win? {x}, polling average; Seats in parliament, {x}
+Voting app for clubs; Campaign buttons; Opinion survey tool
+Election results worldwide; Polls and candidates by country
+register: country ~ companyprofile | company_data
+Company register of {x}; Look up firms in {x}
+{x}: company number, directors and address; Companies in {x} by name
+Business registry, {x}; Check of firms in {x}: legal form and directors; Is this firm real? Official records
+Cash register for shops; Found a firm in {x}; Domain registration; Register for our newsletter
+Company registers of 140 countries; Look up any company by name
+inflation: country ~ statistics | economics
+Inflation in {x}; Interest rates and growth of {x}
+{x}: consumer prices, monthly; Economic data on {x}
+CPI and GDP, {x}; Central bank rates, {x}; Macro data by country
+Inflatable boats; Tyre inflator; Savings account against inflation
+Economic indicators by country; Inflation and GDP, worldwide
+postcodes: country city ~ maps
+Postcodes of {x}; Check addresses in {x}
+{x}: postcode by street; Address list, {x}
+ZIP codes, {x}; Address validation, {x}; Is this address real? Postal check
+Postcards from {x}; Postage stamps of {x}; Postbox for your house
+Postcodes worldwide; Check any postal address
+simcards: country ~ | esim
+Mobile data for a trip to {x}; SIM card for {x}
+eSIM {x}, 5 GB; {x}: 10 GB for a week
+Travel data plan, {x}; Stay online in {x}: 3 GB; Roaming-free internet abroad
+Racing simulator seat; Phone case; Tool for SIM trays; Complain about a roaming bill
+eSIM for 190 countries; Data packages worldwide
+recipes: food ~ books | recipes
+Recipes with {x}; How do I cook {x}?
+{x}: 50 recipes; Three meals with {x}
+Cook {x} tonight; What to make with {x}: ideas for dinner; Dishes by ingredient, step by step
+Renew a prescription; Recipe book with empty pages; Cooking pots
+Recipes by ingredient; A million recipes
+nutrition: food ~ recipes | food_info
+Calories of {x}; Is {x} healthy? Nutrition facts
+{x}: nutrients per 100 g; Vitamins and fat in {x}
+kcal, protein and carbs: {x}; USDA food database; What is in {x}? Fat, sugar, salt
+Become a nutrition coach; Kitchen scale; Diet pills
+Nutrition facts for every food; Calories by barcode
+suppliers: food crop product company ~ goods | leads
+Suppliers of {x}; Who makes {x}? Contacts for our buyers
+Producers of {x}, with e-mail; Wholesale: {x}, list of dealers
+Manufacturers of {x}; Where to source {x}; B2B leads: {x} makers
+Sell us your {x}: become a supplier; Supply chain course; School supplies
+Suppliers for every product; Producers by country and product
+clinics: disease ~ hospitals medicine
+Doctors for {x}; Treatment of {x}
+Clinic for {x}; Therapy for {x}, first session
+Get help for {x}: doctors near you; Patients with {x}: book a consultation; Specialist practice, {x}
+Software for clinics; Buy a medical practice; Doctor costume
+Find a specialist for any illness
+medicine: disease ~ clinics
+Medicine for {x}; Pills against {x}
+Tablets for {x}, 20 pieces; Cream and drops for {x}
+Drugs for {x}; Pharmacy: {x}, without waiting; {x}: medication by prescription, sent home
+Medicine ball, 5 kg; Study medicine: admission test; Pill box with seven compartments
+Medicines, delivered to your door
+symptoms: disease ~ papers clinics | health_info medical
+Symptoms of {x}; Could it be {x}? Health information
+{x}: signs and causes; Facts for patients: {x}
+How do I know if I have {x}?; Medical facts: {x}; What the signs mean: health database
+Template for a sick note; Car error codes: symptoms and causes; Get well cards
+Symptom checker; Health information on 900 illnesses
+donations: disease animal ~ experts
+Donate to research on {x}; Help people with {x}
+Charity for {x}; Your gift helps {x}
+Fundraiser: {x}; Give 10 USDC for {x}; Non-profits by cause
+Donation software for clubs; Give blood; We buy your old car
+Donate to 5,000 charities
+shares: company ~ companyprofile signals reports | stocks
+Share price of {x}; What do {x} shares cost?; Stock quotes of {x}
+{x}: last price and volume; Stock chart, {x}; Quote: {x}, delayed by 15 minutes
+{x} on the stock exchange, live; Equity quote: {x}; NYSE and Nasdaq ticks by ticker
+Share files up to 2 GB; Shared flat for students; Social share buttons; Share your location
+Quotes of 60,000 listed companies; Stock prices by symbol; Share prices, live
+signals: company coin crop ~ shares coinprice news | trading_signals
+Buy and sell signals for {x}; Tell us when to buy {x}
+Signal for {x}: buy, hold or sell; {x} trading strategy
+When to enter and exit {x}; AI forecast: {x} up or down; Entry and exit points, all markets
+Signal amplifier for phones; Used traffic lights; Smoke signal kit; TV signal finder
+Trading signals for 500 markets
+reports: company ~ companyprofile shares | sec_filings
+Annual reports of {x}; What did {x} earn last quarter?
+{x}: balance sheet and profit; Quarterly figures of {x}
+10-K and 10-Q of {x}; Earnings of {x}; SEC filings by ticker
+Report a stolen card; Report template for school; Wall calendar 2027; Weather report
+Annual reports of all listed firms; Company filings, full text
+companyprofile: company ~ register reports | company_data
+Who runs {x}? Company profile; Background on {x}
+{x}: owners, managers and address; Company profile of {x}
+Firmographics: {x}; {x}: size, sector and headquarters; Business data by domain name
+Profile photos for LinkedIn; Company car; Party for your company; Profile of a tyre
+Profiles of 100 million companies
+companyjobs: company ~ jobsfor jobsin
+Jobs at {x}; Work for {x}
+{x} careers: open positions; {x} is hiring
+Work at {x}: vacancies; Recruiting at {x}; Careers page search
+Work shoes; Interview tips for {x}; History of {x}, film
+Vacancies at any company
+companylogo: company ~ photos | logos
+The logo of {x}; Logos of {x} for our slides
+{x} logo, SVG; Brand colours of {x}
+{x} brand assets; Icon of {x}, transparent PNG; Brand marks by name, SVG
+Logo design for your firm; Remove the {x} logo from pictures; Stickers of your own logo
+Company logos by domain
+companyads: company ~ news
+Adverts of {x}; Which ads does {x} run?
+Ads by {x}, last 30 days; {x} campaign archive
+Commercials of {x}; Marketing campaigns by {x}; What brands advertise: spots and banners
+Ad blocker; Place your ads with {x}; Advertising agency for small shops
+Adverts of any brand; Ad library search
+companypatents: company technology ~ papers | patents
+Patents of {x}; Patents on {x}
+{x}: patents granted this year; Patent applications, {x}
+Inventions of {x}; USPTO and EPO records: {x}; Intellectual property search
+Patent leather shoes; Register your own patent; Jobs for patent lawyers
+Patent search by keyword and owner; Patents of all countries
+stores: company ~ maps
+Shops of {x} near us; Where is the next {x}?
+{x} branches, addresses and opening hours; {x} store finder
+Find a {x} near you; Retail locations of {x}; Shop locator by brand
+App store ranking; Store your furniture; Open a franchise of {x}; Online store builder
+Branches of 20,000 brands
+giftcard: company ~ goods | gift_cards
+Gift card for {x}; Voucher for {x}
+{x} gift card, 25 USDC; {x} voucher by e-mail
+{x} credit, 50 USDC; Prepaid code for {x}; Vouchers of 300 shops, code by e-mail
+Gift wrapping paper; Thank-you cards; Gift ideas for fathers; Graphics card
+Gift cards for 300 brands
+support: company ~ companyprofile
+Phone number of {x} support; Complain to {x}
+{x} customer service, contact data; Reach {x} by phone
+Help desk of {x}: hotline and e-mail; How to contact {x}; Hotline numbers by brand
+Phone case; Knee support; Support ticket software; Work in customer service at {x}
+Contact data for the support of any firm
+coinprice: coin ~ signals coinfutures | crypto_prices
+Price of {x}; What is {x} worth?; {x} price for our dashboard
+{x} in USD, live; {x}: price, volume and market cap; {x}/USDC, every second
+Crypto quotes: {x}; {x} chart, candles and volume; CoinGecko rates
+Catalogue for coin collectors; Coin-operated laundry; Old coins from Rome; Price tags
+Prices of 12,000 coins; Any crypto pair, live; Coin prices with history
+coinwallet: coin ~ cointransfers | onchain
+Balance of our {x} wallet; {x} in our wallets
+{x} wallet balance by address; Holdings: {x}
+How much {x} does an address hold?; Portfolio of a crypto address; {x} account: what is in it
+Leather wallet; Design for a wallet app; Mining machine for {x}
+Wallet balances on 30 chains; Token holdings by address
+cointransfers: coin ~ coinwallet | onchain
+Transactions on {x}; Look up transfers of {x}
+{x} explorer: blocks and transactions; Transfers of {x} by address
+On-chain activity: {x}; Who sent {x} to whom; Blockchain records by address or hash
+Bank transfer to 40 countries; Transfer stickers; Football transfers
+Transactions on every chain; Block explorer data, 40 networks
+coinfees: coin ~ cointransfers | gas_prices
+Network fees of {x}; What does a transfer of {x} cost?
+{x}: fee per transaction now; Fee estimate for {x}
+Gas tracker: {x}; Cost of sending {x}; What miners and validators charge now
+Gas bottles, 11 kg; School fees by country; Buy {x} without fees
+Network fees on all chains
+coinstaking: coin ~ coinprice | (defi)
+Staking rewards for {x}; Interest on {x}
+Stake {x}, 5% a year; {x} yield comparison
+Earn on {x}; APY of {x} validators; Passive income: rates by coin
+Garden stakes, wood; Steak knives; Map of stakeholders
+Staking rates for 100 coins; Yields in all pools
+coinfutures: coin crop ~ coinprice signals | crypto_derivatives
+Funding rates of {x}; Futures on {x}
+{x} perpetuals: funding and open interest; Futures curve, {x}
+Perps and open interest: {x}; Derivatives data, {x}; Contango and basis, {x}
+The future of {x}: an essay; Science fiction about the future; Career advice for your future
+Funding rates on all exchanges
+translateinto: language ~ translatepair subtitles
+Translate our website into {x}; {x} translation of our letters
+{x} translation, per page; Texts translated into {x}
+Your documents in {x}; {x} version of your texts, by experts; Any text in any language
+Translators wanted: {x}; Learn to translate; Translate code from Java to Python
+Translation between 100 languages; Translate any text
+lessons: language ~ tutors courses
+Learn {x}; {x} for our staff, evening classes
+{x} for travellers, 20 lessons; {x} vocabulary trainer
+Speak {x} in 30 days; {x} grammar and conversation; Duolingo for teams
+Teach {x} online: sign up as a teacher; {x} cuisine, cooking evening; {x} films
+Learn any language; Language courses, 40 languages
+speech: language ~ translateinto | audio_gen
+Read our texts aloud in {x}; A {x} voice for our phone menu
+{x} text to speech; Natural {x} voices, MP3
+{x} voice-over; TTS, {x}; Hear your text: spoken by a machine
+Write my wedding speech; Speech therapy for children; Loudspeaker
+Text to speech in 80 languages; Voices for every language
+transcribe: language ~ subtitles | transcription
+Write down recordings in {x}; {x} speech to text
+{x} audio as text; Transcripts of {x} calls
+Dictation in {x}; Whisper for {x} recordings; Your meeting in writing
+Typing course; Record your voice; Voice recorder, 64 GB
+Transcription in 90 languages; Speech to text for any audio file
+subtitles: language ~ translateinto transcribe
+{x} subtitles for our films
+Subtitles in {x}, SRT file
+Captions in {x}; {x} text under your video; Closed captions for any film
+Title search for property; Cinema tickets for {x} films; Video editing course
+Subtitles in 60 languages
+proofread: language ~ translateinto | (proofreading)
+Check our {x} texts for mistakes; Proofread letters in {x}
+{x} spelling and grammar check; {x} editor, 500 words
+Correct my {x}; {x} language check; Find typos and wrong commas
+Proof of address; Waterproof paper; Bulletproof vest
+Grammar check in 30 languages
+interpreters: language ~ translateinto
+An interpreter for {x}; Someone who speaks {x} at our meeting
+{x} interpreter, by phone; Interpreter for {x}, one day
+Live {x} at meetings and calls; {x} conference service; Someone to speak for you, 80 languages
+Python interpreter in the browser; Become an interpreter for {x}; Dream interpretation
+Interpreters for all languages
+keyboardfor: language ~ goods
+Keyboard with {x} letters; {x} fonts for our posters
+{x} keyboard stickers; Font with {x} characters
+Type in {x}: key labels; {x} typefaces; Letters of every script
+Piano keyboard; Spray to clean keyboards; Emoji keyboard for phones
+Fonts for every script
+flights: route ~ | flights
+Flights from {a} to {b}; Fly our team from {a} to {b}; Air fares {a} to {b}
+{a} to {b}: flights from 90 USDC; Cheap tickets by plane, {a} - {b}
+Fly {a} - {b}: airlines and fares; Skyscanner and Amadeus fares; {a} - {b}, economy, return
+Cabin crew wanted in {a}; Model aircraft; Flight of stairs, wood; Compensation for delayed passengers
+Air fares between any two airports; Flight search, all airlines; Live flight prices by route and date
+trainsroute: route ~ busesroute | trains
+Trains from {a} to {b}; Train tickets {a} - {b}
+{a} to {b} by train, times and prices; Rail ticket {a} - {b}
+Railway {a} - {b}; Deutsche Bahn and SNCF connections; High-speed rail, {a} to {b}
+Train your dog; Model railway; Train driver jobs in {a}; Training plan
+Train tickets worldwide; Rail timetables by station
+busesroute: route ~ trainsroute
+Coach from {a} to {b}; Bus tickets {a} - {b}
+{a} to {b} by coach, from 12 USDC; Night bus {a} - {b}
+FlixBus {a} - {b}; Overland bus, {a} to {b}; Coach lines by town
+Business coach in {a}; Coach for a football team; Buy a used bus
+Coach tickets between 3,000 towns
+drive: route ~ | routing (maps) (routes_transit)
+Directions from {a} to {b}; Drive from {a} to {b}: route and time
+{a} to {b}: 5 hours by car, map; Route {a} - {b} for trucks
+How far is {b} from {a} by road?; Turn-by-turn navigation {a} - {b}; Best way by car, with jams
+Driving licence in {a}; Hard drive, 2 TB; Driver jobs in {b}
+Directions between any two addresses; Route planner with travel times
+freight: route ~ parcels | logistics
+Send a container from {a} to {b}; Freight rates {a} to {b}
+{a} to {b}, 20-foot container, price per week; Air cargo {a} - {b}
+Ocean and air cargo {a} - {b}; Ship 10 tonnes from {a} to {b}; Maersk and MSC rates
+Goods lift for houses; Used containers for sale in {a}; Jobs at the port of {b}
+Freight rates by route; Shipping quotes, any port
+parcels: route ~ freight | logistics
+Send a parcel from {a} to {b}; What does a parcel from {a} to {b} cost?
+{a} to {b}, parcel up to 5 kg, next day; Courier {a} - {b}
+DHL and UPS rates {a} - {b}; Package from {a} to {b}, two days; Couriers compared
+Parcel boxes, 50 pieces; Parcel locker for your house; Parcels of land near {b}
+Parcel prices of all couriers; Shipping costs by weight and address
+movers: route ~ freight
+Move our office from {a} to {b}; Movers from {a} to {b}
+Removal van {a} - {b}; {a} to {b}: moving service with two helpers
+Relocation {a} - {b}; We carry your furniture from {a} to {b}; Moving quotes from 20 firms
+History of moving pictures; Moving average for charts; Movers wanted in {a}
+Moving companies in 60 countries
+translatepair: pair ~ | translation
+Translate {a} into {b}; {a} to {b} translation; Turn {a} documents into {b}
+{a} to {b}, per 1,000 words; Translator {a} - {b}, reads {a} and writes {b}; Machine translation from {a} to {b}
+{a}-{b} language service; Say it in {b}: from {a}; Any language pair, per word
+Learn {b} if you speak {a}; Flags with {a} and {b} text; Dictionary of {a} and {b}, paperback
+Translation between 100 languages; Translate any text, any language
+convert: formats ~ | (documents)
+Convert {a} to {b}; Turn {a} files into {b}; From {a} to {b}
+{a} to {b} converter; {a} to {b}, up to 20 MB; Convert {a} to {b} online
+{b} export from {a} files; Upload {a}, get {b} back; Your {a} as {b}
+Viewer for {a} files; Course: {a} for beginners; Repair of broken {b} files; {b} template pack; Merge several {a} files; Password for a {a} file
+Convert between 60 file formats; Any file format into any other; File converter, all formats
+exchangerate: currencies ~ | forex
+Exchange rate from {a} to {b}; How many {b} do I get for {a}?; {a} in {b}, today's rate
+{a} to {b}, live rate; Rate of {a} against {b}; {a} to {b} calculator
+What {a} are worth in {b}; Mid-market rate: {a} and {b}
+Old banknotes: {a} for collectors; Trading signals for {a} against {b}; Loan in {b}; Send {a} to a partner account; Hotel prices in {a}
+Exchange rates of 160 currencies; Currency converter for any amount; Central bank rates, daily
+playpastime: pastime ~ | (mini_games) (games)
+Play {x} online; A round of {x} in the break; Play {x} against the computer
+{x} in the browser; {x} against a bot; A new round of {x} every day
+Free table: {x}, two players; Daily {x}; {x} for one player
+{x} set made of wood; Film about {x}; {x} club, yearly fee; History of {x}; World record in {x}
+50 classic games for two; Classic games against the computer; Every parlour game, in the browser
+pastimeset: pastime ~ goods | (toys)
+Buy a set for {x}; Everything for {x} at home
+{x} set for the table; {x}, travel edition; {x} set made of wood
+Box with all you need for {x}
+{x} against a bot; {x} tournament, results; Lessons in {x}; App for {x}
+Board games and card games, 900 titles; Game shop for the whole family
+findbusiness: business ~ | places
+{x} near our office; Find {x} in our town
+{x} in your area, with opening hours; List of {x} by postcode; {x} near a location
+Where are the next {x}? Addresses and phone numbers; Map of {x}; Are the {x} open today?
+Bookkeeping for {x}; Software for {x}; Insurance for {x}; How to open one: guide for {x}; Furniture for {x}; For sale: chain of {x}
+Shops and services near an address; Business directory with opening hours; Any kind of shop near you
+pestremoval: pest ~ | pest_control
+Get rid of {x}; Something against {x}; Help against {x} in the kitchen
+{x} control, one visit; Trap for {x}; Spray against {x}
+We remove {x} from your house; Bait and traps: {x}; {x}? Our team comes today
+Photos of {x}; Facts about {x}; Costume: {x}; Song about {x}; Toy {x} for children
+Pest control for every kind of vermin; Exterminator, one visit; Everything against vermin
+partsforcar: car ~ carrepair | car_parts
+Parts for a {x}; Spare parts for our {x}
+Brake pads for the {x}; {x}: spare parts; Floor mats for the {x}
+Original parts, {x}; Wing mirror, fits the {x}; Battery for a {x}
+Toy car: {x}, 1:43; Poster of a {x}; Manual for the {x}, PDF; Party at the {x} owners' club; Wash and polish, {x}
+Spare parts for all makes; Car parts by model
+carrepair: car ~ partsforcar | car_repair
+Repair of our {x}; Get the {x} serviced
+{x}: inspection and repair; Oil change for the {x}; {x} service, one visit
+Garage for the {x}; We fix your {x}
+Crash test of the {x}; {x} racing game; Repair manual for the {x}; Repair of {x} toy cars
+Garage for all makes; Car repairs, any model
+usedcar: car ~ | (used_cars)
+A used {x} for our team; Second-hand {x}; Find a used {x}
+Used {x} from a dealer; {x}, second-hand, 40,000 km; {x}, pre-owned, with guarantee
+{x}: offers by private sellers; {x}, first registered 2019
+New {x}, leasing; Model of a {x} for collectors; Insurance for a {x}; {x} for rent; Used tyres; Sell your {x} to us
+Used cars of every make; Second-hand cars near you
+cardata: car ~ | (vehicles)
+Technical data of the {x}; Specifications of a {x}
+{x}: engine, weight and fuel use; {x} specifications; Technical data: {x}
+Data sheet of the {x}; Facts and figures, {x}
+Wallpaper with a {x}; {x} for sale; Stolen {x}? Tell the police; Data plan for the car
+Specifications of 90,000 cars; Technical data by make and model
+carrecall: car ~ | (vehicle_recalls)
+Recalls of the {x}; Is there a recall for our {x}?
+{x}: open recalls; Recall check for the {x}
+Safety defects of the {x}, official list; Must the {x} go back to the garage? Check
+{x} advertising film; Resale value of a {x}; Call us back: {x} dealer; {x} navigation update
+Open recalls of all makes; Recall search by car model
+rentcar: car ~ | (car_rental)
+Rent a {x} for a day; A {x} for the weekend, rented
+{x} for rent, one day; Rent a {x}, no deposit
+{x}, 50 EUR a day; Hire car: {x}
+{x} for sale; Loan for a {x}; Toy {x}; Garage to rent for your {x}
+Rental cars of every size; Car hire, any model
+gamekey: game ~ | (games)
+{x} for our PC; Buy {x}; A copy of {x}
+{x}, licence key; {x}, standard edition; {x} for PC, download
+Key for {x}, worldwide; {x} on Steam
+{x} soundtrack on vinyl; {x} film; Guide to {x}; Skins for {x}; Private {x} server
+Keys for 3,000 PC games; Game shop with every title
+gameskins: game ~ | (games) (game_items)
+Skins for {x}; Items for {x}; Something nice for my {x} character
+{x} skin, rare; {x} skins bundle; In-game items for {x}
+Outfit for your {x} character; Items for your {x} character
+Phone cover with {x} on it; {x} poster; {x} skin trouble? Report a bug; {x} tournament, entry fee
+Skins for every game; Items for online games
+gameserver: game ~ | (game_servers)
+A server for {x}; Host our {x} world; Play {x} on our own server
+{x} server, 20 players; {x} hosting, one month; Private {x} server
+{x} with friends on your own machine, rented; Rented {x} world with backups
+Database server for apps; Is {x} down? Status page; Waiters and servers for a {x} party; {x} cheats
+Game servers for 40 titles; Server for any online game
+gameresults: game ~ | (esports)
+Results of {x} tournaments; {x} esports results
+{x}: results of today's matches; {x} tournament bracket; {x} standings
+Who won the {x} final?; Table of the {x} league
+Starting fee, {x} tournament; {x} mouse mat; {x}, licence key; Results of a {x} fan survey
+Esports results, all titles; Live scores of 30 esports
+gameguide: game ~ videos | (games)
+Tips for {x}; A guide to {x}; How do I get better at {x}?
+{x} guide with maps; Tips and tricks for {x}; {x} strategy guide
+How to win at {x}; Walkthrough: {x}
+{x} cake for a birthday; {x} music, piano notes; Tourist guide in a {x} costume; {x} skins bundle
+Guides for 500 games; Walkthroughs for every game
+bandtickets: band ~ | (tickets)
+Tickets for {x}; See {x} live; Concert of {x}
+{x} concert, standing; Ticket: {x} live; {x} on tour, seats in block B
+Two seats for {x}; Front row, {x}
+{x} cover band for your party; {x}, sheet music; Interview with {x}; {x} live album, MP3
+Concert tickets for every artist; Tickets for all tours
+bandmusic: band ~ | (music)
+Songs by {x}; Music by {x}; Listen to {x}
+{x}: greatest hits; Stream {x}; Album by {x}, FLAC
+All studio albums of {x}; {x} live in concert, recording
+Biography of {x}; {x} poster; {x} tickets; Guitar like the one of {x}; {x} karaoke night
+Stream 90 million songs; Any song as MP3
+bandnotes: band ~ books bandlyrics | (music)
+Sheet music of {x}; Play songs by {x} on the piano
+Piano notes: {x}; {x} songbook with guitar chords; Guitar tabs, {x}
+{x} on the guitar: chords and tabs; Scores for a school band: {x}
+{x} ringtone; {x} on vinyl; {x} fan notebook; News about {x}
+Sheet music of 100,000 songs; Chords for any song
+bandlyrics: band ~ | (music)
+Lyrics of {x}; Song texts by {x}
+{x} lyrics with timestamps; Song texts of {x}
+What does {x} sing here? Words to every song; Words of all {x} songs
+{x} album, lossless; Text message with a {x} ringtone; Book about {x}
+Lyrics of any song; Lyrics search, 12 million songs
+watchfilm: film ~ filmcinema | (video_stream)
+Watch {x}; Stream {x} tonight; {x} for our film night
+{x}, HD stream; Rent {x} for 48 hours; {x} on demand
+See {x} at home in 4K; Full film: {x}
+{x} soundtrack; {x} poster; Quiz about {x}; {x}, the book; Apple Watch strap; {x} in five sentences
+Stream 8,000 films; Any classic film on demand
+filminfo: film ~ books | (movies)
+Who played in {x}?; Cast of {x}; Facts about {x}
+{x}: cast and crew; {x}: year, plot and running time; {x}: release date, director and actors
+Who is who in {x}
+Acting lessons; {x}, HD stream; Party in the style of {x}; {x} costume
+Cast and crew of any film; Film database, 600,000 titles
+filmmusic: film ~ | (music)
+Soundtrack of {x}; Music from {x}
+{x}, original soundtrack; Theme from {x}, MP3
+Score of {x}, orchestra; Songs of the film {x}
+{x}, HD stream; Script of {x}; Soundproof room; Poster of {x}
+Soundtracks of 5,000 films; Film music of every kind
+filmposter: film ~ | 
+Poster of {x}; A {x} poster for our office
+{x} poster, 60 x 90 cm; Print: {x}, original artwork
+{x} on your wall, A1; Cinema poster from the first release: {x}
+{x} on DVD; Frame for posters; Poster design for your own film; {x} soundtrack
+Film posters, 10,000 titles; Posters of every film
+filmcinema: film ~ | (tickets) (movies)
+Cinema tickets for {x}; See {x} at the cinema
+{x}, row F, two seats; Cinema ticket: {x}
+{x} on the big screen, Friday; Two seats for {x}
+{x} at home, stream; Popcorn machine; {x} costume; Rent a cinema for your company
+Cinema tickets for all films; Seats in 900 cinemas
+tooldocs: tool ~ news books | (developer_docs)
+Documentation of {x}; Up-to-date docs for {x}
+{x} docs with examples; {x}: reference of all functions; {x} documentation search
+Official manual of {x}; How does it work in {x}? Answers from the docs
+{x} stickers for laptops; {x} jobs; {x} conference ticket; {x} logo, SVG; We write the documentation of your app
+Docs of 9,000 libraries; Documentation search for any tool
+toolfix: tool ~ toolhire experts tooldocs | (coding_help)
+Help with our {x} code; Fix a bug in our {x} project
+{x} debugging, per file; Fix {x} errors; AI that repairs {x} code
+Paste your {x} error, get a fix; {x} code, corrected and explained
+{x} hosting; {x} release news; {x} T-shirt: works on my machine; Discount code for a {x} course
+Help with code in any language; Bug fixing for every stack
+toolhire: tool ~ experts | (web_development) (human_tasks)
+A {x} developer for our project; Hire somebody for {x}
+{x} developer, per hour; {x} freelancer for a week
+{x} expert on call; Senior engineer, ten years of {x}
+{x} exam questions; Jobs for {x} developers; {x} documentation; Hire purchase of a computer
+Freelance developers for every stack; Developers for hire, any language
+tooljobs: tool ~ | (jobs)
+{x} jobs; Find me work with {x}
+Jobs for {x} developers; {x} vacancies, remote
+Open positions: {x}; Companies that hire for {x}
+{x} job scheduler; Interview with the inventor of {x}; {x} developer, per hour; {x} hosting
+Developer jobs, all languages; Tech jobs worldwide
+toolholes: tool ~ news | (vulnerabilities)
+Security holes in {x}; Is our {x} version safe?
+CVEs of {x}; {x}: known vulnerabilities by version
+Security advisories, {x}; Is there an exploit for {x}? Lookup
+Speed test of {x}; {x} backup; Security camera; {x}, version history
+CVE search, all products; Known holes in any software
+toolhosting: tool ~ | (hosting) (databases)
+{x} hosting; Run {x} in the cloud
+Managed {x}, one month; {x} server, ready in a minute; Host {x} apps
+We run {x} for you: backups and updates
+{x} cheat sheet; {x} consultant; Cloud pictures; {x} jobs in the cloud industry
+Hosting for any stack; Cloud servers with one-click apps
+askmodel: aimodel ~ | (llm)
+Answers from {x}; Let {x} write our texts; Use {x}
+{x}, chat completion; Ask {x}, per question; {x} API, per 1,000 tokens
+Prompt in, {x} answer out; {x} behind an OpenAI-compatible address
+{x} newsletter; History of {x}; Fine-tune {x} on your data; Token prices of {x}
+200 AI models behind one address; Chat API with every large model
+modelcost: aimodel ~ | (llm_prices)
+What does {x} cost?; Token prices of {x}
+{x}: price per million tokens; Price history of {x}
+{x} rates, input and output; What providers charge for {x}
+{x}, chat completion; Shares of the company behind {x}; Prompts for {x}; Train ticket prices
+Prices of all AI models; Token prices of 40 providers
+modelprompts: aimodel ~ | (prompt_templates)
+Prompts for {x}; How to ask {x} well
+50 prompts for {x}; Prompt pack for {x}
+Tested templates for {x}; What to write so that {x} understands you
+{x}, chat completion; {x} stickers; Prompt payment discount; {x} outage alerts
+Prompt library for all AI models; Prompts for every chatbot
+modeltune: aimodel ~ | (model_training)
+Train {x} with our data; Fine-tune {x}
+Fine-tuning of {x}, per hour; {x}, trained on your texts
+{x} learns your style: training run; Training run for {x} with your files
+{x} course for managers; Prompts for {x}; Piano tuning; {x}, chat completion
+Fine-tuning for any open model; Train a model on your data
+modeltest: aimodel ~ reviews | 
+How good is {x}? Test results; Benchmarks of {x}
+{x} in 40 benchmarks; Scores of {x} by task
+Leaderboard entry of {x}; How often is {x} right? Measured weekly
+{x}, chat completion; {x} for school tests; Bench for the garden; {x} price per million tokens
+Benchmarks of all AI models; Leaderboard of language models
+usedgoods: product ~ goods rental | (second_hand)
+Used {x}; Second-hand {x}; Refurbished {x}
+Used {x}, tested; Refurbished {x}, one year guarantee; Second-hand {x}
+{x} from private sellers; {x}, grade B, like new
+{x}, brand new; How to sell your old {x}; Recycling of {x}; {x} for rent; How are {x} used? Video
+Second-hand goods of every kind; Used goods near you
+manuals: product technology ~ repair courses |
+Manual for our {x}; Instructions for {x}
+User manual: {x}; Instructions for {x}, PDF; {x}, manual in 20 languages
+{x}: setup guide with pictures; First steps with {x}
+{x}, two-year warranty; {x}, test report; Manual gearbox; We make {x} by hand
+Manuals for two million devices; Find the instructions of any product
+recallof: product food ~ news | product_recalls
+Recalls of {x}; Are our {x} on a recall list?
+{x}: recalls of this year; Recall notices for {x}
+Unsafe {x} taken off the market; Warning list: {x}
+Recycling of {x}; {x}, returned by customers, cheap; Memory training: recall 20 words; {x} advertising
+Recalls of all consumer goods; Recall search by product
+model3d: product animal technology ~ | (models_3d)
+3D models of {x}; {x} as a 3D model
+3D model: {x}, OBJ; {x}, ready to print in 3D; {x} for Blender
+Scan of {x}, textured mesh; {x}, GLB file for your game
+Photo of {x}; 3D glasses; Drawing lessons: {x}; Fashion model with {x}
+100,000 3D models; Search 3D files for anything
+sightings: animal ~ papers | (wildlife)
+Where do {x} live?; Sightings of {x}
+{x}: sightings on a map; Where {x} were seen this month
+Range map: {x}; Counts of {x} by region
+{x} costume for children; Plush toys: {x}; Fence against {x}; Live stream: talk show; Zoo ticket: see {x}
+Sightings of all species; Where does it live? Any animal
+animalsounds: animal ~ videos | (sound_library)
+Sound of {x}; Recordings of {x}; What do {x} sound like?
+{x}, sound effect, WAV; Recording of {x} in the wild
+Noises of {x}, 40 clips; Audio library: {x}
+Soundproof barn door; Record player; Song about {x} for children; {x} photographed at night
+Animal sounds, 2,000 recordings; Sound effects of every kind
+creditof: company ~ reports companyprofile register | (credit_reports)
+Can {x} pay its bills?; Credit report on {x}
+Credit rating of {x}; {x}: credit report with limit
+How likely is {x} to go bankrupt?; Payment behaviour of {x}
+{x} credit card; Pay your {x} bill; {x} gift credit, 25 EUR; Film credits: made with {x}
+Credit reports on any firm; Credit ratings of 40 million companies
+brandmark: company ~ companylogo companypatents | (trademarks)
+Trademarks of {x}; Which names does {x} own?
+Registered marks of {x}; {x}: trademark portfolio
+Word marks held by {x}; Names that {x} has protected
+{x} gift card; Name tags for {x} staff; Mark the date: {x} event; {x} market value
+Trademark search, all offices; Who owns which mark? Any brand
+localtime: city country ~ | (time_zones)
+What time is it in {x}?; Local time in {x}
+{x}: time and UTC offset; Time now in {x}
+Clock for {x}; Time difference to {x}
+Best time to visit {x}; Timetable of buses in {x}; Watches made in {x}; Times of prayer in {x}; Part-time jobs in {x}
+World clock; Time in any place; Local time by coordinates
+departures: city ~ publictransport | (airport_status)
+Departures from {x} airport; Which planes leave {x} today?
+{x} airport: departures board; Live departures, {x} airport
+Planes leaving {x} this hour; Delays and gates at {x} airport
+Hotel at the airport of {x}; Taxi to {x} airport; Parking at {x} airport; Jobs at {x} airport; Lounge pass, {x} airport
+Departures and delays of every airport; Airport boards, worldwide
+tapwater: city country ~ | (water_quality)
+Is the tap water in {x} safe?; Water quality in {x}
+{x}: drinking water, test results; Water quality report for {x}
+Can you drink from the tap in {x}?; Lead and nitrate in the water of {x}
+Water taxi in {x}; Water bill, {x}; Bottled water delivered in {x}; Water park in {x}, day ticket
+Water quality by postcode; Tap water test results, worldwide
+permitsin: city ~ houses | permits
+Building permits in {x}; Where is {x} building?
+{x}: new building permits; Approved construction in {x}
+Planned houses in {x}, with owner and value; Construction projects in {x}
+Parking permits for {x}; Fishing licence, {x}; Building blocks: {x} skyline; Office cleaning in {x}
+Building permits by city; New construction projects, nationwide
+schoolsin: city ~ |
+Schools in {x}; Find a school in {x} for our children
+{x}: all schools with ratings; School finder for {x}
+Primary schools in {x}, by district; Compare schools in {x}
+School trip to {x}; Evening class: cooking like in {x}; School uniforms; Driving school in {x}; Film school diary
+School directory by postcode; Ratings of all schools
+historyof: city country ~ books sights tours | (history_facts) (encyclopedia)
+History of {x}; How did {x} begin?; The past of {x}
+{x}: history in ten pages; {x} through the centuries
+The story of {x}, told with old maps; {x} from the first settlers until today
+Price history of flats in {x}; Weather history of {x}; Flight history to {x}; Your order history: {x} guide
+History of any place; Encyclopedia of cities and countries
+livingcosts: city country ~ flats houses restaurants statistics inflation |
+Cost of living in {x}; How expensive is {x}?
+{x}: cost of living; Prices of rent and food in {x}
+What does a month in {x} cost?; Budget for a family in {x}
+Life insurance in {x}; Live music in {x}; Living room furniture, {x}; Lost luggage in {x}
+Cost of living in 400 cities; Price level by country
+marketstudy: technology food ~ statistics news reports papers prices | (market_research)
+Market study on {x}; How big is the market for {x}?
+{x}: market size and forecast; Industry report on {x}
+Market shares: who sells the most {x}?; Outlook for makers of {x} until 2030
+{x} at a street market; {x}, wholesale; Advertising for {x}; Study room, two hours
+Industry reports, 80 sectors; Market studies of every industry
+sportgear: sport ~ goods clothes uniforms | (sports_gear)
+Equipment for {x}; What we need for {x}
+{x} equipment; {x} set for beginners; Shoes for {x}
+Sports shop: everything for {x}; Clothing and gear for {x}
+{x} results; {x} lesson; {x} video game; {x} federation, yearly fee; Gear box repair
+Sports shop with 300 brands; Gear for every sport
+sportentry: sport ~ events | (competitions)
+Sign us up for a {x} competition; Take part in {x}, not only watch
+{x} competition, entry fee; {x} championship for amateurs, one place
+Starting place: {x}, Saturday; Register your team: {x} cup
+{x} results; {x} tickets, block C; {x} on TV; {x} betting tips
+Registration for any sports event; Entry to amateur competitions of every kind
+sportrules: sport ~ courses training |
+Rules of {x}; How does {x} work?
+{x} rules explained; Official rule book: {x}
+{x} in five minutes: points, fouls and time; When is it a foul in {x}?
+{x} scores; Ruler, 30 cm; {x} bets; House rules for the {x} club
+Rules of 100 sports; Rule books of every sport
+wordsof: language ~ translateinto lessons | (dictionary)
+{x} dictionary; Look up {x} words
+{x} dictionary, 100,000 words; Meaning of {x} words
+What does this {x} word mean?; {x} words with examples and pronunciation
+{x} newspaper; {x} word game, wooden; Password manager; {x} radio
+Dictionaries of 60 languages; Look up a word in any language
+roadtoll: route ~ drive | (tolls)
+Toll from {a} to {b}; What does the motorway from {a} to {b} cost?
+Toll calculator: {a} to {b}; {a} to {b}: toll and vignettes
+Motorway fees between {a} and {b}; Road charges on the way from {a} to {b}
+Toll-free number in {a}; Flight from {a} to {b}; Speed cameras between {a} and {b}; Truck wash in {b}
+Toll calculator for Europe; Road tolls on any route
+trials: disease ~ papers medicine clinics | (clinical_trials)
+Clinical trials for {x}; Take part in a study on {x}
+{x}: trials that look for patients; Open studies on {x}, by city
+Trial finder: {x}; Which hospitals test new drugs against {x}?
+Free trial, 14 days; {x} awareness ribbon; Trial lawyers; Funny study on {x}
+Clinical trial search, all conditions; Register of all studies with patients

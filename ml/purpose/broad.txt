@@ -1,51 +1,80 @@
 # Sentences of owners that cover several topics of `topics.txt`. {place} becomes a city or country.
 flights hotels vacation_rentals travel places trains tickets airport_info visas: Plan my holiday in {place}; Organise our trip to {place}; I am going to {place} and need everything for the journey; Book a week in {place} for the family; Help me travel to {place}; Everything for my vacation; Prepare my honeymoon
 flights hotels trains: Business trips of our sales team; Get me to the conference in {place} and find a bed; Book travel for our employees; Tickets and rooms for the team
-restaurants places tickets travel: What to do in {place} this weekend; An evening out in {place}; Entertain our guests in {place}; Plan a date for two
+flights flight_status airport_info airport_status: Everything about our flights; Help me at the airport
 restaurants food_delivery groceries: Get us something to eat; Dinner for the family; Lunch for the office
 recipes groceries food_info: Cook healthy meals for the week; Plan what we eat; Help me with cooking
 weather air_quality disasters tides: Is it safe to be outdoors today?; Conditions for our hike; Warn us about dangers of nature
-weather agriculture plants commodities: Help our farm plan the harvest; Everything a farmer has to know
-routes_transit trains traffic maps parking: Get me to work on time; Find the best way through {place}; How do I get around in {place}?
-fuel ev_charging parking traffic vehicles: Costs and trips of our company cars; Keep my car on the road
-crypto_prices onchain defi crypto_derivatives crypto_news trading_signals: Everything for our crypto fund; Research coins before we invest; Crypto research for our traders
+car_repair car_parts vehicles vehicle_recalls: Look after our vans; Help me with my old car; Keep my car on the road
+trucking_tools carrier_checks freight_data traffic fuel routing: Run our haulage company; Everything for our truck drivers
+crypto_prices onchain defi crypto_derivatives crypto_news trading_signals coin_buzz market_mood: Everything for our crypto fund; Research coins before we invest; Crypto research for our traders; Feel the pulse of the crypto market
 crypto_prices stocks forex commodities funds: Prices of everything I own; Market prices for our trading screen; Value my portfolio
-stocks company_data finance_news sec_filings funds economics: Research companies before I invest; Investment research; Prepare the report for our shareholders; Facts for our stock analysts
-stocks economics finance_news news forex commodities: What moves the markets today; Morning briefing for the finance team; Economic news and numbers
-company_data leads people_search email_check: Find new customers for us; Research firms that could buy from us; Fill our sales pipeline
+stocks company_data finance_news sec_filings funds economics insider_trades: Research companies before I invest; Investment research; Prepare the report for our shareholders; Facts for our stock analysts
+stocks economics finance_news news forex commodities market_mood: What moves the markets today; Morning briefing for the finance team; Economic news and numbers
 company_data sanctions identity_check legal_records validation: Check new business partners; Know who we do business with; Compliance checks for new customers
+sanctions wallet_sanctions ship_sanctions: Make sure that we break no sanctions; Never deal with anyone who is blacklisted
 news politics finance_news tech_news sports_news entertainment_news: Keep me informed; What happened in the world today?; Newspaper articles for my morning briefing
-news web_search research_papers encyclopedia books scraping: Read articles for my research; Collect sources for my essay; Background facts for my article; Information for my thesis; Find out about a subject
-research_papers patents libraries books: Scientific literature for our laboratory; What has been published on batteries?; Study the state of the art
+research_papers patents libraries books: Scientific literature for our laboratory; Study the state of the art
 web_search scraping screenshots browser_sessions: Open sites and tell me what they say; Get information from websites; Let the agent use the internet
 developer_docs coding_help package_data github_stats code_security: Help our programmers; Everything for software development; Write and check our code
-hosting domains storage compute: Put our app online; Run our website; IT infrastructure for our startup; Servers and disks
-code_security site_security security_threats prompt_safety contract_check: Protect us from hackers; Keep our systems safe; IT security
+monitoring change_alerts certificates site_audit site_security: Keep an eye on our website; Tell us when our site has a problem
+code_security site_security security_threats prompt_safety package_security vulnerabilities: Protect us from hackers; Keep our systems safe; IT security
 llm image_gen audio_gen video_gen embeddings transcription translation: Use artificial intelligence; AI tools for our team; Call language and image models
-images image_gen design logos image_edit: Pictures for our blog; Illustrations for a children's book; Artwork for our brochure; Make our website look good
+llm_prices gpu_prices: What does computing for AI cost?; Costs of running our own model
+images image_gen design logos: Pictures for our blog; Illustrations for a children's book; Artwork for our brochure; Make our website look good
 image_gen video_gen audio_gen video_edit music: Make an advert with film and sound; Produce content for our channel
-marketing seo social_media followers email_send: Make our shop better known; Advertise our product; Grow our audience
 email_send sms letters_fax: Send messages to our customers; Tell our members about the meeting
-movies tv video_stream music podcasts: Entertainment for the evening; Something to watch or listen to; Fun for the family
-sports sports_stats sports_news: Follow my football club; Everything about basketball; Results and reports for sports fans
-sports_stats betting prediction sports: Help me with my bets on football; Odds and form of the teams
+movies tv video_stream music podcasts: Entertainment for the evening; Something to watch or listen to
+kids toys mini_games movies events: Fun for the family; Keep the children busy
+sports sports_stats sports_news: Follow the sport; Results and reports for sports fans; Everything about sport
+sports_stats betting prediction sports: Help me with my sports bets; Odds and form of the teams
 games esports game_items: Gaming; Things for my son who plays on the computer
-education kids quizzes language_learning books: Help my daughter with school; Learn something new; Material for my pupils
-translation language_learning dictionary: Understand foreign languages; Help with a text in French
-documents contracts e_sign ocr summarize: Handle our paperwork; Work through a stack of contracts; Turn paper into files we can search
-medical health_info pharmacy: Questions about my illness; Information on diseases and drugs; Health facts for our patients
-health_info fitness food_info: Live a healthier life; Get in shape
-electronics clothing toys product_shopping gift_cards: Buy presents for my friends; Christmas shopping; Things for the household
-product_shopping ecommerce_data reviews: Find the best price; Compare products before we order; What do people think of this vacuum cleaner?
-real_estate demographics places maps gov_data: Find a flat to buy in {place}; Where should we open our next shop?; Study a neighbourhood
-ships logistics package_tracking tariffs: Get our goods from China to {place}; Import furniture; Run our export business
-satellite maps geo_lookup places: Geography for our app; Look at places from above; Work with coordinates
-energy climate environment: Make our factory greener; Facts for our climate report
-animals pets plants: Look after nature; Things for my dog
+education kids quizzes language_learning books maths: Help my daughter with school; Learn something new; Material for my pupils
+translation language_learning dictionary: Understand foreign languages; Work with texts in other languages
+documents contracts e_sign ocr summarize contract_review: Handle our paperwork; Everything for our documents
+medical health_info: Questions about my illness; Information on diseases and drugs; Health facts for our patients
+doctors health_info pharmacy: I feel ill; Get well again
+electronics clothing toys gift_cards gifts flowers: Buy presents for my friends; Christmas shopping
+home_repair garden cleaning smart_home appliances: Look after our house; Things around the house
+ecommerce_data reviews: Compare products before we order; Study what competitors sell
+ecommerce_data coupons: Find the best price; Save money when we shop
+real_estate flats_to_rent: Find a home for us in {place}; Look for a new flat in {place}
+real_estate demographics places maps gov_data: Where should we open our next shop?; Study a neighbourhood
+satellite maps geo_lookup places: Geography for our app; Work with coordinates
+energy climate environment grid_carbon solar recycling: Make our factory greener; Facts for our climate report
+energy power_grid grid_carbon: Understand our power supply; Data for our energy team
+animals pets: Everything about dogs and cats; Look after our animals
 gov_data legislation politics demographics: Follow what the government does; Public information about our country
-legal_records legislation contracts: Help our lawyers; Legal research
+legal_records legislation contracts legal_advice: Help our lawyers; Legal research
 casino lottery betting: Gambling; Let me try my luck
-onchain wallet_check token_safety contract_check: Check a crypto address before we send money; Is this coin safe to buy?
-jobs people_search: Hire a new engineer; Find staff for our restaurant
-smart_home sensors energy: Run my house; Read the meters in our building
+onchain wallet_check wallet_sanctions: Check a crypto address before we send money; Who is behind this wallet?
+token_safety contract_check: Is this coin safe to buy?; Keep us away from bad tokens
+seller_checks payment_receipts tx_check: Let the agent pay without risk; Make sure that no payment goes wrong
+bookkeeping tax_help payroll vat_check: Help with our finances; Do the numbers for the tax office
+smart_home sensors energy: Run my house; Connect our building
 history_facts art_history encyclopedia: Learn about the past; Facts for our museum guide
+religion prayer_times: Help me practise my faith; Things for our church
+event_services catering photographers flowers: Organise our wedding; Prepare the anniversary of our company
+cosmetics beauty_booking clothing: Look good for the party; Care for my looks
+therapy meditation: I am stressed and need help; Feel better in my mind
+sports_gear outdoor_gear fitness: Get our team ready for the season; Things for an active life
+letters_writing proofreading translation summarize: Work on my texts; Help me with writing
+databases webhooks agents_tools storage: Building blocks for our agent; Services for our automation
+restaurants tickets events: An evening out in {place}; Plan a date for two; Make plans for Saturday night
+restaurants places tickets travel events: Entertain our guests in {place}
+weather agriculture commodities: Help our farm plan the harvest; Everything a farmer has to know
+routes_transit traffic routing train_status: Get me to work on time; Find the best way through {place}; How do I get around in {place}?
+fuel ev_charging parking: Costs of our company cars on the road; Pay for everything that our drivers need on the way
+leads marketing: Find new customers for us; Win more clients
+leads company_data: Research firms that could buy from us; Fill our sales pipeline
+web_search encyclopedia research_papers: Find out about a subject; Background facts for my article; Collect sources for my essay
+news web_search research_papers encyclopedia books: Read articles for my research; Information for my thesis
+hosting domains: Put our app online; Run our website
+hosting storage compute databases: IT infrastructure for our startup; Servers and disks
+marketing followers email_send: Make our shop better known; Advertise our product
+marketing seo social_media followers: Grow our audience
+health_info fitness food_info meditation: Live a healthier life
+fitness food_info: Get in shape
+appliances furniture groceries cleaning: Things for the household; What a new flat needs
+baby childcare: Everything for our newborn; Help for young parents
+logistics tariffs package_tracking freight_data: Get our goods from China to {place}; Run our export business
