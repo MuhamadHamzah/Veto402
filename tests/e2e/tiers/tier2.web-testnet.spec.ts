@@ -538,7 +538,7 @@ test.describe('Tier 2 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     }
 
     const results = [...readme.matchAll(/`(SUCCESS|FAILED)`[^|\n]*\|[^|\n]*\/public\/tx\/(\w+)/g)];
-    expect(results).toHaveLength(4);
+    expect(results).toHaveLength(8);
     for (const [, status, hash] of results) {
       const res = await fetch(`https://horizon.stellar.org/transactions/${hash}`);
       const { successful } = (await res.json()) as { successful: boolean };

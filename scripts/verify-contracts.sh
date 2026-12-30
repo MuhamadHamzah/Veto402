@@ -53,6 +53,8 @@ compare "veto-policy          " "$policy" \
   "$(code_of "$(sdk_on mainnet policyId)" "${on_mainnet[@]}")"
 compare "veto-mldsa-verifier  " "$verifier" \
   "$(code_of "$(sdk_on mainnet guardVerifierId)" "${on_mainnet[@]}")"
+compare "veto-enclave-verifier" $out/veto_enclave_verifier.wasm \
+  "$(code_of "$(sdk_on mainnet enclaveVerifierId)" "${on_mainnet[@]}")"
 
 printf '\nStellar Testnet\n'
 compare "veto-policy          " "$policy" \

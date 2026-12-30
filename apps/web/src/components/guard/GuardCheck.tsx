@@ -245,7 +245,7 @@ export function GuardCheck() {
                   give another identity.
                 </p>
               )}
-              <pre className="max-h-40 overflow-auto rounded border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all text-silver">
+              <pre className="overflow-auto rounded border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] text-silver sm:max-h-40">
                 {program.compose}
               </pre>
             </>

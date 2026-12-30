@@ -145,7 +145,7 @@ export function GuardPage() {
               explains each step, and how to run a guard of your own.
             </p>
           </div>
-          <pre className="veto-panel self-start overflow-x-auto p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all text-silver">
+          <pre className="veto-panel self-start overflow-x-auto p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] text-silver">
             {`git clone https://github.com/${REPO}
 cd Veto402 && pnpm install && pnpm build
 node scripts/check-enclave-guard.mjs

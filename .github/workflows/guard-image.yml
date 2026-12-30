@@ -6,7 +6,6 @@ name: Guard image
 
 on:
   push:
-    branches: [feat/enclave-guard]
     tags: ['v*']
   workflow_dispatch:
 

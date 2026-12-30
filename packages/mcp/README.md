@@ -71,6 +71,8 @@ It prints `VETO402_GUARD_URL` and `VETO402_GUARD_KEY`. Add both to the `env` of 
 
 The guard asks every shop itself what it sells and what it charges, so the agent's machine cannot lie to it about a purchase. When it signs for a shop for the first time, it notes in `guard-shops.json` which site belongs to the shop's payment address, and then refuses other sites that name this address. If a shop moves or has several sites, change the file and restart the guard. It asks only shops on the public internet, over HTTPS. For shops in your own network, add `--private-shops`.
 
+Whoever runs that machine still has the key of the guard. With `veto402-mcp guard --enclave` in an Intel TDX enclave, nobody has it: the guard makes its key there, and a contract on Stellar checks the proof of the chip. `VETO402_GUARD_KEY` is then the identity of the program instead of a key. [How that works](https://docs.veto402.tech/trust/enclave) and [how to run one](https://github.com/MuhamadHamzah/Veto402/tree/main/deploy/enclave).
+
 ## Tools
 
 | Tool | What it does |

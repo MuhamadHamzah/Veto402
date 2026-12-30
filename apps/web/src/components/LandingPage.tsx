@@ -36,6 +36,11 @@ const MAINNET_CONTRACTS: Contract[] = [
     id: 'CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO',
   },
   {
+    name: 'veto-enclave-verifier',
+    role: 'Checks Intel\'s proof that nobody has the key of our AI guard',
+    id: 'CCQKSJQUPWKB2X3I4QAWAQCYZNCBOH6MTTM44TCWS6GRXIBCTWYWAUPY',
+  },
+  {
     name: 'The first wallet',
     role: 'OpenZeppelin\'s smart account, unchanged. It holds the money',
     id: 'CA327RJUUQTUSBYS5ANBXHNLDFHHUO24QYJS4U3LRUGWGIYB2662R2T5',
@@ -58,6 +63,23 @@ const MAINNET_TXS: Proof[] = [
   {
     label: 'Theft of all the money, signed by the agent and the AI guard',
     hash: 'e981ce7f57a0ca8a24d7580e2b2a92a841cdb111ecead18bc22409d16a97e639',
+    refused: true,
+  },
+  {
+    label: 'The contract checks Intel\'s proof that our AI guard made its key in an enclave',
+    hash: 'e677a4b811e1e7f44b85612c732f333e46c44aec6b107a828cacb302d59922dd',
+  },
+  {
+    label: 'The owner lets an agent buy one thing, but only together with that guard',
+    hash: '1a789ac65b8311c8926e4f22e8d7d2e0499f66d6168f1847882ed99aab3e43a6',
+  },
+  {
+    label: 'The agent buys it with real USDC. The enclave has asked the shop itself',
+    hash: '4f4a28b09bbf740f1a459a2ecfaa2adbc70778c284a7246e80f3d48de1aaee04',
+  },
+  {
+    label: 'Somebody with everything from the agent\'s machine tries to pay without the enclave',
+    hash: '17079b77aadf707e23681ffb7f045b9603d0c9af4262efd92411cb9ee0d3def0',
     refused: true,
   },
 ];
@@ -679,7 +701,7 @@ env.crypto().ml_dsa_65_verify(
           </ScrollReveal>
           <Proofs
             title="On Mainnet, with real money"
-            text="Our two contracts hold no money and nobody can change them. They have not been audited yet, so keep the amounts small."
+            text="Our three contracts hold no money and nobody can change them. They have not been audited yet, so keep the amounts small."
             explorer="public"
             contracts={MAINNET_CONTRACTS}
             transactions={MAINNET_TXS}

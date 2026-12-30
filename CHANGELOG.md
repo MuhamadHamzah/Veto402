@@ -5,7 +5,7 @@
 ## [0.3.0] - 2026-12-30
 
 ### Added
-- **A guard whose key nobody has, not even us.** With `veto402-mcp guard --enclave`, the guard runs in an Intel TDX enclave. It makes its key there, and the chip proves which program made it. The new contract `veto-enclave-verifier` checks that proof on the ledger, up to Intel's root key. So the rule in a wallet can name a program instead of a key. The agent sends a new proof by itself when a payment needs one. [Look at ours](https://www.veto402.tech/guard) or [run your own](deploy/enclave).
+- **A guard whose key nobody has, not even us.** With `veto402-mcp guard --enclave`, the guard runs in an Intel TDX enclave. It makes its key there, and the chip proves which program made it. The new contract `veto-enclave-verifier` checks that proof on Mainnet or Testnet, up to Intel's root key. So the rule in a wallet can name a program instead of a key. The agent sends a new proof by itself when a payment needs one. [Look at ours](https://www.veto402.tech/guard) or [run your own](deploy/enclave).
 - `openEnclave`, `readEnclaveGuard`, `checkGuardProof`, `inspectGuard`, `readSettings`, `submitGuardProof` and `readProvenUntil` in the SDK. `guardRule` and `openAgentAccount` take the identity of such a guard where they take a key.
 - GitHub builds the image of the guard and signs which commit it comes from. A second build gives the same image. `scripts/check-enclave-guard.mjs` follows a guard from Intel's root key to that commit.
 

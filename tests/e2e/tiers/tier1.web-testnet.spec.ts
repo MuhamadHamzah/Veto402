@@ -610,7 +610,7 @@ test.describe('Tier 1 — Built-in Web APIs, Control Plane UI, Testnet Proofs & 
     const readmeText = readFileSync(requireArtifact(WORKSPACE_PATHS.README, env.workspaceRoot), 'utf8');
     const links = readmeText.matchAll(/\/explorer\/(testnet|public)\/contract\/(C[A-Z2-7]{55})/g);
     const networks = new Map([...links].map(([, network, cid]) => [cid!, network]));
-    expect([...networks.values()].sort()).toEqual([...Array(3).fill('public'), ...Array(4).fill('testnet')]);
+    expect([...networks.values()].sort()).toEqual([...Array(4).fill('public'), ...Array(5).fill('testnet')]);
 
     for (const [cid, network] of networks) {
       const contractLedgerKey = xdr.LedgerKey.contractData(

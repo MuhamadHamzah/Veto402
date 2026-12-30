@@ -29,7 +29,11 @@ describe('what is on the ledger', () => {
   it('shows the transactions of the launch', () => {
     const { transactions } = JSON.parse(read('docs/mainnet.json'));
     const { offPurpose, sentence, purchase, theft } = transactions;
-    expect(MAINNET_PROOFS.map(({ hash }) => hash)).toEqual([offPurpose, sentence, purchase, theft]);
+    const { enclaveProof, enclaveRule, enclavePurchase, enclaveTheft } = transactions;
+    expect(MAINNET_PROOFS.map(({ hash }) => hash)).toEqual([
+      ...[offPurpose, sentence, purchase, theft],
+      ...[enclaveProof, enclaveRule, enclavePurchase, enclaveTheft],
+    ]);
   });
 
   it('names every transaction once', () => {

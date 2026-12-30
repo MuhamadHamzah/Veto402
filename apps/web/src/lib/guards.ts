@@ -3,7 +3,9 @@ import type { EnclaveGuard, NetworkName } from '@veto402/sdk/smart-account';
 export const REPO = 'MuhamadHamzah/Veto402';
 
 /** Guards in an enclave that run a release of this repository, by their identity. See deploy/enclave. */
-export const KNOWN_GUARDS: Record<string, string> = {};
+export const KNOWN_GUARDS: Record<string, string> = {
+  '37ccf9b903221a91281514d57aaf3723422b6eaef554319fb1a31806e587ac85': '0.3.0',
+};
 
 /** The guard that we run ourselves. scripts/enclave-proof.mjs saves its proof here. */
 export const GUARD_FILE = '/enclave-guard.json';
