@@ -111,6 +111,21 @@ export const ERROR_GROUPS: ErrorGroup[] = [
     ],
   },
   {
+    id: 'a-guard-in-an-enclave',
+    title: 'A guard in an enclave',
+    about: 'Answers of the contract that checks Intel’s proof. A proof with a wrong signature gives Error(Crypto, InvalidInput) instead.',
+    codes: [
+      e(4130, 'MalformedProof', 'This is not a proof of an Intel TDX machine (a quote of version 4), or a part is missing.'),
+      e(4131, 'NotGenuine', 'The proof does not come from software that Intel released for this.'),
+      e(4132, 'DebugMachine', 'The machine runs in debug mode, so its operator could look into it.'),
+      e(4133, 'CertificateExpired', 'A certificate of the chip has expired.'),
+      e(4134, 'WrongLog', 'The machine recorded something else about its program than this log says.'),
+      e(4135, 'KeyNotProven', 'The proof is about another key or another date.', 'Send the key and the date that the guard shows with its proof.'),
+      e(4136, 'InvalidDate', 'The date has passed, or is more than 30 days away.', 'Ask the guard for a new proof.'),
+      e(4137, 'InvalidIdentity', 'The identity of a guard in an enclave has 32 bytes.'),
+    ],
+  },
+  {
     id: 'the-factory-of-the-vaults',
     title: 'The factory of the vaults',
     about: 'The factory that this SDK uses has no admin any more, so nobody can upgrade its vaults.',

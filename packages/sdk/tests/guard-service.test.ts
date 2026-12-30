@@ -341,6 +341,21 @@ describe('Guard on another machine', () => {
     expect(isKnownSite(site, known)).toBe(expected);
   });
 
+  it('keeps what it learned from one wallet to itself if it serves many', async () => {
+    const identity = 'ab'.repeat(32);
+    const enclave = { identity, proof: {} as never, program: '' };
+    const shared = { ...(await start('SAFE', { enclave })), publicKey: identity };
+    const own = await start();
+    const other = openTestnetVault({ seed: 'another owner' }).contractId;
+    const fake = await serve(shopListener, closers);
+    const purchase = at(fake, payment());
+    for (const remote of [shared, own]) await requestCoSignature(remote, request({ purchase }));
+    // Whoever comes first may tell this guard a wrong site, but only for the own wallet.
+    await expect(requestCoSignature(shared, request({ vault: other }))).resolves.toBeTruthy();
+    await expect(requestCoSignature(shared, request())).rejects.toThrow(/belongs to/);
+    await expect(requestCoSignature(own, request({ vault: other }))).rejects.toThrow(/belongs to/);
+  });
+
   it('learns nothing from a purchase that it refused', async () => {
     const shops = new Map<string, readonly string[]>();
     const remote = await start('OFF_PURPOSE', { shops });
@@ -388,6 +403,7 @@ describe('Guard on another machine', () => {
     ['names no price', (_, res) => res.writeHead(402).end(), /does not ask for this payment/],
     ['only redirects', (_, res) => res.writeHead(302, { Location: '/' }).end(), /from one address to the next/],
     ['hangs up', (_, res) => void res.destroy(), /could not ask the shop: \S/],
+    ['switches to another protocol', (_, res) => void res.socket!.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n'), /without an answer/],
   ])('refuses when the shop %s', async (_, listener, message) => {
     const remote = await start();
     const purchase = { url: `http://${await serve(listener, closers)}/` };

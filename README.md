@@ -37,6 +37,7 @@ AI agents can now pay for APIs and data on their own over `x402` and `MPP`. To d
 | **The agent buys the wrong thing** | It should buy weather data and pays for trading signals. The shop is known and the amount is small, so limits let it pass | [You write what it may buy](#one-sentence-is-the-rule), in the contract. The guard signs nothing else |
 | **The agent is tricked** | A malicious `402` response hides instructions that change the amount or recipient | The guard finds the attack and does not sign. If it is fooled, the contract still pays only merchants you approved, within your limits |
 | **The agent's key is stolen** | Whoever holds an ordinary wallet key can move everything. A spending limit still lets them take the limit every day | The key alone pays nothing: the contract also needs the guard's signature |
+| **The guard's key is stolen** | Whoever runs the guard could sign anything, and so could somebody who breaks into it | The guard can run in an Intel enclave. [Nobody has its key](#nobody-has-the-guards-key), and a contract checks that |
 | **Today's signatures are broken** | A future quantum computer could forge Ed25519 and passkey signatures | An ML-DSA key can freeze the vault and sweep its funds |
 
 ## One Sentence Is the Rule
@@ -78,6 +79,23 @@ The money is in the owner's [OpenZeppelin wallet](https://stellar.expert/explore
 | `veto-mldsa-verifier` | [`CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO`](https://stellar.expert/explorer/public/contract/CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO) |
 
 **[Create your wallet on Mainnet](https://www.veto402.tech/wallet?network=mainnet)** with a fingerprint and about 10 XLM. Nobody has audited our contracts yet, so [keep the amounts small](#scope-and-license).
+
+## Nobody Has the Guard's Key
+
+The guard's signature decides whether your agent can pay. So whoever has its key has to be trusted. [Our guard](https://www.veto402.tech/guard) runs in an Intel TDX enclave, a machine that not even its operator can look into. It makes its key there, and the chip signs which program made it.
+
+The contract `veto-enclave-verifier` checks that proof on Stellar, up to Intel's root key. The rule in your wallet then names a program instead of a key. If somebody changes the program, one of its settings or the machine, it has another identity, and the contract refuses its signature.
+
+| On Stellar Testnet | Result | Transaction |
+|---|---|---|
+| The contract checked Intel's proof and noted the key of the guard | `SUCCESS` | [`e42ac5d4ee…`](https://stellar.expert/explorer/testnet/tx/e42ac5d4eefbb3612c10c1f8d4fa19a1cb0381a9e6be5961e831656d765c2094) |
+| The owner let an agent buy only "Access to protected content", and only together with this guard | `SUCCESS` | [`574c21d4f2…`](https://stellar.expert/explorer/testnet/tx/574c21d4f284accdff2b27051078786481dafdb05fcc1a63d46b40c77e02b314) |
+| The agent bought it from [Stellar's x402 demo](https://stellar.org/x402-demo). The enclave had asked the shop itself before it signed | `SUCCESS` | [`a2fb2f4cee…`](https://stellar.expert/explorer/testnet/tx/a2fb2f4ceebb90226a9c30658b28e5cef5e6c4886a3f72c0b81a433d103f3b16) |
+| Somebody with everything from the agent's machine paid without the enclave. The contract refused (`#4109`) | `FAILED` as intended | [`4b46502c46…`](https://stellar.expert/explorer/testnet/tx/4b46502c465084bc65b0ebfb9b94b74a0cb01870bbcbc1d6412f3e2ce54cdae3) |
+
+**[Try to forge the proof](https://www.veto402.tech/guard).** Your browser checks our guard, from Intel's root key to the commit that its program was built from. Then change any byte and see what the contract says. `node scripts/check-enclave-guard.mjs` checks the same on your computer, and [deploy/enclave](deploy/enclave) shows how to run a guard of your own.
+
+An enclave is not magic. Whoever can open this very machine in its data center [can forge its proofs](https://tee.fail) with cheap tools. Even then, the money can only go to the shops that you approved, within your limits. [What else it cannot rule out](https://docs.veto402.tech/trust/enclave#what-it-cannot-rule-out)
 
 ## Who It's For
 
@@ -230,6 +248,8 @@ REFUSED OFF_PURPOSE 0.01 USDC on testnet to GCHEI4PQ… from CAX4RCJ4… for "Ac
 
 The guard asks only shops on the public internet, so that nobody can reach into your network through it. If you also buy from shops in that network, add `--private-shops`.
 
+Whoever runs that other machine still has the guard's key. In an [Intel enclave](#nobody-has-the-guards-key), nobody has it.
+
 Tested with the agent on Windows and the guard on an Ubuntu virtual machine: [`e7e82e6c36…`](https://stellar.expert/explorer/testnet/tx/e7e82e6c3692e8deb5d7e2eae9726c625c9d68fb7183327eaf29c49bbe0f24e8). With only the agent's machine, signing with another guard key or reusing a co-signature for a larger amount was refused.
 
 ## How It Works
@@ -268,6 +288,7 @@ flowchart LR
 
 - **`veto-policy`**: a policy for OpenZeppelin smart accounts of version 0.7 and 0.8, with the owner's sentence, an allowlist, a cap per payment and a cap per 24 hours. The contract cannot read the sentence; it makes sure that the guard has signed. It requires every signer of the rule, so the AI guard cannot be left out, and it emits no event during a payment. One contract serves every wallet, and nobody can change it.
 - **`veto-mldsa-verifier`**: external ML-DSA verifier that stores a 33-byte key commitment (`1B alg_id || 32B sha256(pk)`), which fits OpenZeppelin's 256-byte key limit.
+- **`veto-enclave-verifier`**: the same for a guard in an Intel TDX enclave. It follows the four signatures of a TDX quote from Intel's root key to the machine, replays the log of what the machine started, and notes the guard's key for 30 days at most. The rule names the 32-byte identity of the program, its system and its chip. Anyone can send a proof, and nobody can change the contract.
 - **`veto-vault`** and **`veto-vault-v2`**: the three-tier smart vault, with isolated CAP-84 `W...` sub-budgets.
 - **`veto-fleet-factory`**: CAP-85 `ExternalRef` factory that upgrades every vault in one transaction.
 
@@ -349,10 +370,11 @@ Nobody can change the code that protects your wallet or a vault opened with this
 |---|---|
 | `veto-policy` | [`CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN`](https://stellar.expert/explorer/testnet/contract/CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN) |
 | `veto-mldsa-verifier` | [`CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC`](https://stellar.expert/explorer/testnet/contract/CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC) |
+| `veto-enclave-verifier` | [`CC4VAWV55CKQPVLPWJTSQVNSMLCJO4X4BZJ4T7ELDTRDRSTVGDY376XL`](https://stellar.expert/explorer/testnet/contract/CC4VAWV55CKQPVLPWJTSQVNSMLCJO4X4BZJ4T7ELDTRDRSTVGDY376XL) |
 | `veto-fleet-factory` | [`CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG`](https://stellar.expert/explorer/testnet/contract/CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG) |
 | `veto-vault` | [`CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL`](https://stellar.expert/explorer/testnet/contract/CB3BY3GI2UBHTZDBMJSYK3LUZHX5BU6Q4QVKTCMSDDUHUNGA6PVSBZDL) |
 
-**The code of all four comes from this repository**, and so does the code [on Mainnet](#live-on-stellar-mainnet). `bash scripts/verify-contracts.sh` rebuilds it and compares the hashes with both networks. It needs git, Rust 1.94.0 and `stellar-cli` 30.1.0, the versions that built the originals. [This workflow](https://github.com/MuhamadHamzah/Veto402/actions/workflows/deployed-code.yml) does the same on every push.
+**The code of all five comes from this repository**, and so does the code [on Mainnet](#live-on-stellar-mainnet). `bash scripts/verify-contracts.sh` rebuilds it and compares the hashes with both networks. It needs git, Rust 1.94.0 and `stellar-cli` 30.1.0, the versions that built the originals. [This workflow](https://github.com/MuhamadHamzah/Veto402/actions/workflows/deployed-code.yml) does the same on every push.
 
 ### Proof transactions
 

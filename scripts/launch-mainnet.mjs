@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// Puts the two contracts on Stellar Mainnet that an OpenZeppelin wallet needs for Veto402:
+// Puts the contracts on Stellar Mainnet that an OpenZeppelin wallet needs for Veto402:
 //
 //   verifier  contracts/veto-mldsa-verifier: checks the post-quantum signature of the AI guard
 //   policy    contracts/veto-policy: the owner's sentence, the limits and the approved shops
+//   enclave   contracts/veto-enclave-verifier: the same as the verifier, for a guard in an enclave
 //
 // They hold no money, serve every wallet, and nobody can change them, not even whoever runs this.
 // So it has to run only once.
 //
-//   node scripts/launch-mainnet.mjs            real money: about 28 XLM
+//   node scripts/launch-mainnet.mjs            real money: about 24 XLM for the enclave verifier
 //   node scripts/launch-mainnet.mjs --testnet  rehearsal with free money
+//   node scripts/launch-mainnet.mjs --key <file>   if the key is not in .stellar here
 //
 // Needs `pnpm build` first. The script makes its own key, shows its address and waits for the money.
 // It can be stopped and started again: it looks at the ledger and continues where it stopped.
@@ -18,7 +20,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ledger, root, stellar } from './lib/testnet.mjs';
+import { parseArgs } from 'node:util';
+import { ledger, root, sdk, stellar } from './lib/testnet.mjs';
 
 const { Account, Address, Keypair, Networks, Operation, StrKey, TransactionBuilder, rpc, xdr } =
   stellar;
@@ -29,8 +32,8 @@ const NETWORKS = {
     passphrase: Networks.PUBLIC,
     rpc: ['https://mainnet.sorobanrpc.com', 'https://rpc.lightsail.network'],
     explorer: 'https://stellar.expert/explorer/public',
-    /** Most XLM that this script may spend, whatever a server says that something costs. */
-    budget: 29,
+    /** Most XLM that this script may ever spend, whatever a server says that something costs. */
+    budget: 55,
     publicFile: 'docs/mainnet.json',
   },
   testnet: {
@@ -42,7 +45,10 @@ const NETWORKS = {
     publicFile: '.stellar/testnet-launch.json', // Nobody needs the rehearsal, so it stays out of git.
   },
 };
-const name = process.argv.includes('--testnet') ? 'testnet' : 'mainnet';
+const { values: args } = parseArgs({
+  options: { testnet: { type: 'boolean', default: false }, key: { type: 'string' } },
+});
+const name = args.testnet ? 'testnet' : 'mainnet';
 const net = NETWORKS[name];
 
 /**
@@ -59,6 +65,11 @@ const CONTRACTS = [
     what: 'policy',
     testnetId: ledger.TESTNET_POLICY_ID,
     codeHash: '18edfe1a8d9bad437150a6f1fccc151505fcfd35598e96a6c7cd9b4dedb8736b',
+  },
+  {
+    what: 'enclave',
+    testnetId: sdk.NETWORKS.testnet.enclaveVerifierId,
+    codeHash: '783e92b735aed92d7546194ff119a3c0836848431475445a377c4cc037e51688',
   },
 ];
 
@@ -77,18 +88,21 @@ const txUrl = (hash) => `${net.explorer}/tx/${hash}`;
 // Key and progress
 // ---------------------------------------------------------------------------
 
-const secretFile = resolve(root, `.stellar/${name}-launch-key.json`);
+const publicFile = resolve(root, net.publicFile);
+const launch = existsSync(publicFile)
+  ? JSON.parse(readFileSync(publicFile, 'utf8'))
+  : { network: net.id, contracts: {}, transactions: {}, feesPaid: 0 };
+
+const secretFile = args.key ?? resolve(root, `.stellar/${name}-launch-key.json`);
 if (!existsSync(secretFile)) {
+  if (args.key || launch.contracts.verifier) {
+    throw new Error(`${secretFile} does not exist, but the launch has begun with a key. Use --key`);
+  }
   mkdirSync(resolve(root, '.stellar'), { recursive: true });
   const secret = { payer: Keypair.random().secret() };
   writeFileSync(secretFile, `${JSON.stringify(secret, null, 2)}\n`, { mode: 0o600 });
 }
 const payer = Keypair.fromSecret(JSON.parse(readFileSync(secretFile, 'utf8')).payer);
-
-const publicFile = resolve(root, net.publicFile);
-const launch = existsSync(publicFile)
-  ? JSON.parse(readFileSync(publicFile, 'utf8'))
-  : { network: net.id, contracts: {}, transactions: {}, feesPaid: 0 };
 const save = () => writeFileSync(publicFile, `${JSON.stringify(launch, null, 2)}\n`);
 
 // ---------------------------------------------------------------------------
@@ -215,6 +229,9 @@ const contractId = (what) =>
 // Whatever a server answers, only this exact code may be uploaded.
 for (const contract of CONTRACTS) {
   contract.id = contractId(contract.what);
+  if (contract.id !== (launch.contracts[contract.what] ?? contract.id)) {
+    throw new Error(`Another key launched the ${contract.what}. Nothing was sent`);
+  }
   contract.wasm = await ledger.server('testnet').getContractWasmByContractId(contract.testnetId);
   if (sha256(contract.wasm).toString('hex') !== contract.codeHash) {
     throw new Error(`Testnet returned other code for the ${contract.what}. Nothing was sent`);
@@ -228,13 +245,14 @@ save();
 
 // Whether the money is enough for everything, before any of it is spent.
 let needed = 0;
-for (const { wasm, codeHash } of CONTRACTS) {
+for (const { id, wasm, codeHash } of CONTRACTS) {
+  if (await codeOf(id)) continue;
+  needed ||= RESERVE;
   if (await hasCode(codeHash)) continue;
   const source = new Account(payer.publicKey(), '0'); // It need not exist to ask for the price.
   const upload = await prepare(Operation.uploadContractWasm({ wasm }), source);
   needed += Number(upload.fee);
 }
-if (needed > 0) needed += RESERVE;
 const missing = async () => needed - ((await balance()) ?? 0);
 
 if (name === 'testnet' && (await missing()) > 0) await ledger.fundWithFriendbot(payer.publicKey());
@@ -248,7 +266,7 @@ Send at least ${Math.ceil((left / XLM) * 10) / 10} XLM to this address. It needs
 
   ${payer.publicKey()}
 
-What is left pays for the first purchase, scripts/mainnet-proof.mjs.
+What is left pays for later transactions of this account.
 Waiting for the money. You can also stop with Ctrl+C and start again later.`);
 }
 console.log(`\nPaid by ${payer.publicKey()}, which has ${(await balance()) / XLM} XLM\n`);
@@ -277,6 +295,6 @@ for (const { what, id, wasm, codeHash } of CONTRACTS) {
 }
 
 console.log(`
-Both contracts are live on Stellar ${name}.
+All contracts are live on Stellar ${name}.
 Network fees: ${launch.feesPaid / XLM} XLM. Left: ${(await balance()) / XLM} XLM.
 Addresses and transactions: ${net.publicFile}`);

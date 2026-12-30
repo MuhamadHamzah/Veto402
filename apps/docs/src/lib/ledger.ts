@@ -1,6 +1,6 @@
 /** Where Veto402 is on the ledger. A test compares the addresses with those that the SDK uses. */
 export type NetworkName = 'mainnet' | 'testnet';
-export type ContractName = 'policy' | 'verifier' | 'factory';
+export type ContractName = 'policy' | 'verifier' | 'enclaveVerifier' | 'factory';
 
 interface Network {
   title: string;
@@ -18,6 +18,7 @@ export const NETWORKS: Record<NetworkName, Network> = {
     contracts: {
       policy: 'CAEGMCX54GCVN3ZTKQEELYCA43OJXRS3ZVZW4ULMR2M5NMAFPR6VNMSU',
       verifier: 'CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO',
+      enclaveVerifier: 'CCQKSJQUPWKB2X3I4QAWAQCYZNCBOH6MTTM44TCWS6GRXIBCTWYWAUPY',
     },
   },
   testnet: {
@@ -27,6 +28,7 @@ export const NETWORKS: Record<NetworkName, Network> = {
     contracts: {
       policy: 'CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN',
       verifier: 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC',
+      enclaveVerifier: 'CC4VAWV55CKQPVLPWJTSQVNSMLCJO4X4BZJ4T7ELDTRDRSTVGDY376XL',
       factory: 'CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG',
     },
   },

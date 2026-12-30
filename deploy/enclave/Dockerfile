@@ -10,9 +10,10 @@ RUN pnpm install --frozen-lockfile --filter veto402-mcp... \
   && pnpm --filter veto402-mcp... build \
   && node packages/sdk/scripts/model-files.mjs copy \
   && pnpm --filter veto402-mcp deploy --prod --legacy /guard
-# What the guard does not need, and a file that is different after every build.
-RUN cd /guard/node_modules && rm .modules.yaml \
-  && cd .pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v* \
+# What the guard does not need, so that it may change without making another guard. The file
+# .modules.yaml is even different after every build.
+RUN cd /guard && rm README.md node_modules/@veto402/sdk/README.md node_modules/.modules.yaml \
+  && cd node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v* \
   && rm -r darwin win32 linux/arm64
 
 FROM ${NODE}

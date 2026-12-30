@@ -17,6 +17,7 @@ import { PurposeDemo } from './PurposeDemo';
 import { CopyCommand, ScrollProgressBar, ScrollReveal, SiteHeader } from './LandingMotion';
 import { CountUpTicker, LiveSdkTerminal, SpotlightCard, StandardsTicker } from './LandingInteractive';
 import { HeroProof } from './HeroProof';
+import { GuardTeaser } from './guard/GuardTeaser';
 import { SiteFooter } from './SiteFooter';
 
 type Contract = { name: string; role: string; id: string };
@@ -458,6 +459,33 @@ export function LandingPage() {
             <div id="architecture-walkthrough" className="mt-8 scroll-mt-24">
               <SystemArchitectureExplainer />
             </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      <section id="guard" className="relative scroll-mt-16 border-t border-line">
+        <div className="mx-auto grid max-w-[1240px] gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-28">
+          <ScrollReveal>
+            <h2 className="veto-display text-3xl leading-[1.08] text-white sm:text-[44px]">
+              Nobody has the key of our guard. Not even us.
+            </h2>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted">
+              Whoever has the key of the AI guard could sign without the AI. Ours made its key in an Intel
+              enclave, a machine that not even its operator can look into. A contract on Stellar checks the
+              proof of that, from Intel&apos;s root key down to the program.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm">
+              <Link href="/guard" className="veto-btn px-5 py-3 text-[13px]">
+                Try to forge the proof
+                <ArrowRight size={14} weight="bold" />
+              </Link>
+              <a href={`${DOCS}/trust/enclave`} className="text-[#38bdf8] hover:underline">
+                Run your own
+              </a>
+            </div>
+          </ScrollReveal>
+          <ScrollReveal delay={100}>
+            <GuardTeaser />
           </ScrollReveal>
         </div>
       </section>

@@ -59,6 +59,8 @@ compare "veto-policy          " "$policy" \
   "$(code_of "$(sdk_on testnet policyId)" "${on_testnet[@]}")"
 compare "veto-mldsa-verifier  " "$verifier" \
   "$(code_of "$(sdk_on testnet guardVerifierId)" "${on_testnet[@]}")"
+compare "veto-enclave-verifier" $out/veto_enclave_verifier.wasm \
+  "$(code_of "$(sdk_on testnet enclaveVerifierId)" "${on_testnet[@]}")"
 compare "veto-fleet-factory   " $out/veto_fleet_factory.wasm \
   "$(code_of "$(sdk TESTNET_FACTORY_ID)" "${on_testnet[@]}")"
 compare "veto-vault           " $out/veto_vault.wasm "$(code_of_new_vaults)"

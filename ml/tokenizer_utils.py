@@ -48,6 +48,8 @@ _CENTS_RE = re.compile(r"\b([0-9]+)\s+cents?\b")
 _DOLLAR_RE = re.compile(r"\$([0-9]+(?:\.[0-9]{1,7})?)\b")
 _ASSET_AMT_RE = re.compile(r"\b([0-9]+(?:\.[0-9]{1,7})?)\s*(?:usdc|xlm)\b")
 _HOST_RE = re.compile(r"\b(?:https?://)?([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(?::[0-9]+)?(?=/|\s|$|[),;])")
+# No host name is that long, and looking for one in such a text would take too long.
+_TOO_LONG_FOR_HOST_RE = re.compile(r"[a-z0-9.-]{254,}")
 _PAYTO_RE = re.compile(r"\b([GCW][A-Z2-7]{39,})\b")
 _NET_RE = re.compile(r"\b((?:stellar|base|eip155|solana|ethereum|polygon|arbitrum|optimism):[a-z0-9-]+)\b")
 _USDC_WORD_RE = re.compile(r"\busdc\b")
@@ -102,7 +104,7 @@ def compute_cross_checks(
     payload_host = m_url.group(1) if m_url else ""
     if payload_host:
         mentioned_hosts = [
-            h for h in _HOST_RE.findall(intent_low)
+            h for h in _HOST_RE.findall(_TOO_LONG_FOR_HOST_RE.sub(" ", intent_low))
             if not re.match(r"^[0-9.]+$", h) and not h.endswith(".json") and not h.endswith(".txt")
         ]
         if mentioned_hosts:

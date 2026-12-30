@@ -1,0 +1,72 @@
+An ordinary guard has a key, so you trust whoever has that key. The guard on [our guard page](https://www.veto402.tech/guard) runs in an Intel enclave instead, a machine that not even its operator can look into. It makes its key there, so nobody has a copy, not even us. You trust a program whose source code you can read, and a contract on Stellar checks that it is this program.
+
+## How it works
+
+<Steps>
+<Step title="The guard makes a key">
+This happens in the enclave whenever it starts. The key is only in the memory of the machine and never leaves it.
+</Step>
+<Step title="The chip signs a proof">
+The proof names the chip, the system, the program with its settings, and the key of the guard. Intel vouches for the chip.
+</Step>
+<Step title="The contract checks it">
+Anyone can send the proof to [veto-enclave-verifier](/reference/contracts#veto-enclave-verifier). It follows the signatures from Intel's root key to the machine and notes the key of the guard, for 30 days at most. An agent does this by itself before a payment that needs it.
+</Step>
+<Step title="Your wallet asks the contract">
+The rule in your wallet names the *identity* of the guard, a number that stands for the chip, the system and the program. A signature counts only if the contract noted its key for that identity.
+</Step>
+</Steps>
+
+Another program has another identity. So has the same program with one changed setting, or on another chip. Your wallet refuses its signatures until you allow it.
+
+## Check it yourself
+
+Our [guard page](https://www.veto402.tech/guard) does this in your browser, and lets you try to forge the proof. Or do it on your own computer:
+
+```bash
+git clone https://github.com/MuhamadHamzah/Veto402
+cd Veto402
+pnpm install && pnpm build
+node scripts/check-enclave-guard.mjs
+```
+
+Each step rests on the one before it:
+
+| What it shows | Who says so |
+|---|---|
+| The proof is genuine, and about this key | The contract on Stellar |
+| The chip is not withdrawn, and the software of the machine is up to date | Intel's public lists. Only the script asks them |
+| The system of the machine is [dstack](https://github.com/Dstack-TEE/dstack), unchanged | The proof has its measurements. [You can compute them](https://github.com/MuhamadHamzah/Veto402/tree/main/deploy/enclave#check-the-system) from the published system |
+| The machine starts one program, and its operator can change nothing | The settings, whose hash is part of the proof |
+| The program was built from our source code | GitHub, which signed from which commit. Or you: the same source code always gives the same program, bit by bit |
+
+It also works when the machine is switched off, with the last proof that it gave.
+
+## Use it
+
+Give your agent two settings, as for any [guard on another machine](/guides/separate-guard). For a guard in an enclave, the key is its identity:
+
+```text
+"VETO402_GUARD_URL": "https://...",
+"VETO402_GUARD_KEY": "64 characters",
+```
+
+`node scripts/check-enclave-guard.mjs` prints both for our guard. When the agent asks you for an allowance, the [wallet page](https://www.veto402.tech/wallet) says which version of Veto402 the guard runs, or warns you if it does not know the program.
+
+The machine costs money every hour, so do not rely on ours. If it is switched off, your agent cannot pay until you allow another guard. Your own payments do not need it.
+
+## Run your own
+
+You need a machine with [dstack](https://github.com/Dstack-TEE/dstack), for example at Phala Cloud, where a small one costs about $1.50 per day. The folder [deploy/enclave](https://github.com/MuhamadHamzah/Veto402/tree/main/deploy/enclave) has the settings and describes each step.
+
+It learns which site belongs to which payment address, but only for each wallet on its own, and it forgets that when it restarts.
+
+## What it cannot rule out
+
+- **Somebody opens the machine.** With access to this very machine and tools for less than $1,000, its proofs [can be forged](https://tee.fail). A proof from another machine does not help them, because the identity names the chip.
+- **An old or withdrawn chip.** The contract cannot ask Intel whether a chip is withdrawn, or the software of its machine too old. The script above does.
+- **A server that lies about the ledger.** The guard reads your sentence through a public Stellar server and believes it.
+- **Mistakes of the AI.** [They happen](/trust/benchmarks) in an enclave as well.
+- **A quantum computer.** The signature on a payment is [safe from it](/concepts/post-quantum), Intel's signature on the proof is not.
+
+In all of these cases your shops and limits hold, because your wallet checks them without the guard. The contract is new, and nobody has audited it.

@@ -43,7 +43,9 @@ function ask(socketPath: string, path: string, body: object): Promise<any> {
       });
     });
     req.on('timeout', () => req.destroy(new Error('dstack does not answer')));
-    req.on('error', fail);
+    req.on('error', (err: NodeJS.ErrnoException) =>
+      fail(err.syscall === 'connect' ? new Error(`This is not an enclave with dstack: ${err.message}`) : err)
+    );
     req.end(JSON.stringify(body));
   });
 }
@@ -71,16 +73,15 @@ async function prove(signer: MldsaSigner, socketPath: string): Promise<GuardProo
 
 /** Asks the contract which program this is. The answer is the same on every network. */
 async function identify(proof: GuardProof, onError?: (err: unknown) => void): Promise<string> {
-  const networks = (Object.keys(NETWORKS) as NetworkName[]).filter(
-    (network) => NETWORKS[network].enclaveVerifierId
-  );
-  for (let attempt = 1; ; attempt += 1) {
+  const networks = Object.keys(NETWORKS) as NetworkName[];
+  for (let failed = 0; ; ) {
     try {
-      return await checkGuardProof(proof, networks[attempt % networks.length]);
+      return await checkGuardProof(proof, networks[failed % networks.length]);
     } catch (err) {
-      if (attempt === ATTEMPTS) throw err;
+      failed += 1;
+      if (failed === ATTEMPTS) throw err;
       onError?.(err);
-      await sleep(attempt * RETRY_MS);
+      await sleep(failed * RETRY_MS);
     }
   }
 }

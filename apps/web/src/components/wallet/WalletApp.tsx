@@ -158,7 +158,7 @@ function Wallet({
   }
 
   const { contractId } = wallet;
-  const { xlm, usdc, guardVerifierId, explorerUrl } = sdk.NETWORKS[network];
+  const { xlm, usdc, explorerUrl } = sdk.NETWORKS[network];
   const shopNames: Record<string, string> = isReal ? {} : { [sdk.DEMO_MERCHANT]: 'our demo shop' };
   const symbols: Record<string, string> = { [xlm]: 'XLM', [usdc]: 'USDC' };
   const balances: Record<string, string> = { [xlm]: wallet.xlm, [usdc]: wallet.usdc };
@@ -302,6 +302,7 @@ function Wallet({
             current={requestedRule?.limits}
             allowed={Boolean(alreadyAllowed)}
             unguarded={unguarded}
+            enclave={sdk.isEnclaveIdentity(request.guardPublicKey) ? request.guardPublicKey : undefined}
             agentName={agentName}
             shopNames={shopNames}
             disabled={disabled}
@@ -317,7 +318,7 @@ function Wallet({
         )}
         {agents.map((rule) => {
           const agent = sdk.ruleAgent(rule) ?? '';
-          const guard = rule.signers.find(({ address }) => address === guardVerifierId);
+          const guard = sdk.ruleGuard(rule) ?? '';
           return (
             <AgentCard
               key={rule.id}
@@ -325,9 +326,9 @@ function Wallet({
               asset={symbols[rule.contract ?? ''] ?? 'units'}
               agent={agent}
               guarded={
-                agent !== '' &&
-                sdk.checkAgentAccess(wallet, agent, guard?.key ?? '').guarded.includes(rule)
+                agent !== '' && sdk.checkAgentAccess(wallet, agent, guard).guarded.includes(rule)
               }
+              enclave={sdk.isEnclaveIdentity(guard) ? guard : undefined}
               shopNames={shopNames}
               disabled={disabled}
               onChange={(limits) => setLimits(rule, limits)}

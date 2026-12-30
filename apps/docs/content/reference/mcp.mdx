@@ -85,7 +85,7 @@ They go into `env` of the configuration. All are optional.
 |---|---|
 | `VETO402_ACCOUNT` | The wallet to pay from, `C...`. Without it, the server makes a test vault for itself |
 | `VETO402_NETWORK` | `mainnet` for real money. Otherwise Testnet |
-| `VETO402_GUARD_URL`, `VETO402_GUARD_KEY` | A [guard on another machine](/guides/separate-guard). Both or none |
+| `VETO402_GUARD_URL`, `VETO402_GUARD_KEY` | A [guard on another machine](/guides/separate-guard) or [in an enclave](/trust/enclave). Both or none |
 | `VETO402_OWNER_KEY` | Public key of the owner of a [vault](/guides/vault). Another key opens another vault |
 | `VETO402_HOME` | The folder for the keys. Otherwise `.veto402` in your home directory |
 | `VETO_VAULT_SEED` | The secret seed of the agent, instead of a file. Do not share it |
@@ -115,3 +115,4 @@ npx veto402-mcp guard --host 0.0.0.0 --port 4402
 | `--host` | Where it listens. Without it, only on its own machine |
 | `--port` | Another port than 4402 |
 | `--private-shops` | Also asks shops in your own network, or without HTTPS |
+| `--enclave` | Makes a new key at every start and lets the chip prove it. Only works [in an Intel enclave](/trust/enclave#run-your-own) |

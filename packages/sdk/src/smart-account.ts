@@ -86,6 +86,17 @@ export {
   type SubmittedTx,
 } from './ledger.js';
 export { NETWORKS, networkById, type NetworkName, type StellarNetwork } from './network.js';
+export {
+  checkGuardProof,
+  inspectGuard,
+  readEnclaveGuard,
+  readProvenUntil,
+  readSettings,
+  type EnclaveGuard,
+  type GuardProgram,
+  type GuardProof,
+} from './enclave.js';
+export { isEnclaveIdentity } from './payment.js';
 
 /** An OpenZeppelin account creates this rule for its owner. It allows everything. */
 export const OWNER_RULE = 0;
@@ -557,18 +568,30 @@ export async function prepareAccountPayment(
   return { xdr: tx.toXDR() };
 }
 
+function onlyOperation(transactionXdr: string): xdr.Operation {
+  const envelope = xdr.TransactionEnvelope.fromXDR(transactionXdr, 'base64');
+  if (envelope.type !== 'envelopeTypeTx') throw new LedgerError('This is not a payment');
+  return envelope.v1.tx.operations[0]!;
+}
+
 /**
  * Tries to take money with every key that the agent's machine can use, as if both the agent and the
  * AI guard had been fooled. With `agentKeyOnly` it leaves out the guard's signature, like someone who
  * has copied the agent's key. An account without Veto402 really loses the money. With it, the refusal
- * is sent to the ledger and `errorCode` is the policy's own reason. `source` pays the network fee.
+ * is sent to the ledger and `errorCode` is the policy's own reason. `source` pays the network fee. If
+ * the guard runs on another machine, `allowed` has to be a payment that it signed, as XDR. It is not
+ * sent, but shows the network what the refused one reads.
  */
 export async function submitAccountTheft(
   account: PayingAccount,
   thief: string,
   amount: string,
   source: Keypair = account.agentKeypair,
-  { agentKeyOnly = false, asset = NETWORKS[account.network].xlm } = {}
+  {
+    agentKeyOnly = false,
+    asset = NETWORKS[account.network].xlm,
+    allowed,
+  }: { agentKeyOnly?: boolean; asset?: string; allowed?: string } = {}
 ): Promise<SubmittedTx & { errorCode?: number }> {
   const { network } = account;
   const srv = server(network);
@@ -597,8 +620,8 @@ export async function submitAccountTheft(
     if (!(err instanceof LedgerError) || !err.contractCode) throw err;
     const merchants = rule.limits?.merchants;
     const merchant = (Array.isArray(merchants) && merchants[0]) || DEMO_MERCHANT;
-    const allowed = await transfer(merchant, '1', true);
-    return { ...(await submitRefused(srv, source, theft, allowed)), errorCode: err.contractCode };
+    const similar = allowed ? onlyOperation(allowed) : await transfer(merchant, '1', true);
+    return { ...(await submitRefused(srv, source, theft, similar)), errorCode: err.contractCode };
   }
 }
 

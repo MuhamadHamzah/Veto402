@@ -22,8 +22,8 @@ export interface StellarNetwork {
   policyId: string;
   /** Checks the signature of the AI guard, `contracts/veto-mldsa-verifier`. */
   guardVerifierId: string;
-  /** The same for a guard in an enclave, `contracts/veto-enclave-verifier`. Missing where it does not run. */
-  enclaveVerifierId?: string;
+  /** The same for a guard in an enclave, `contracts/veto-enclave-verifier`. */
+  enclaveVerifierId: string;
   /** OpenZeppelin's own contracts, as deployed by Smart Account Kit. */
   ed25519VerifierId: string;
   webauthnVerifierId: string;
@@ -67,6 +67,7 @@ export const NETWORKS: Record<NetworkName, StellarNetwork> = {
     explorerUrl: 'https://stellar.expert/explorer/public',
     policyId: 'CAEGMCX54GCVN3ZTKQEELYCA43OJXRS3ZVZW4ULMR2M5NMAFPR6VNMSU',
     guardVerifierId: 'CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO',
+    enclaveVerifierId: 'CCQKSJQUPWKB2X3I4QAWAQCYZNCBOH6MTTM44TCWS6GRXIBCTWYWAUPY',
     ed25519VerifierId: 'CBOOZV2BK5OETGL4Q4KGEBESPRLJFN7DOFWDT7OZGLD7EQEZUVOWUEMC',
     webauthnVerifierId: 'CB7HENHJ7NF34I5FFXQK7D5I3WWQRGB5O5XO77D3NXMT7LM7LOKRQ5YR',
     xlm: STELLAR_IDENTIFIERS.XLM_PUBNET_SAC,

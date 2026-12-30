@@ -246,13 +246,11 @@ export function guardSigner(
   guardPublicKey: string,
   network: NetworkName
 ): Pick<PayingAccount, 'verifierId' | 'riskCommitment'> {
-  const { title, guardVerifierId, enclaveVerifierId } = NETWORKS[network];
+  const { guardVerifierId, enclaveVerifierId } = NETWORKS[network];
   const key = guardPublicKey.trim().toLowerCase();
-  if (!isEnclaveIdentity(key)) {
-    return { verifierId: guardVerifierId, riskCommitment: parsePublicKey(key, 'guard', '01') };
-  }
-  if (!enclaveVerifierId) throw new Error(`${title} cannot check a guard in an enclave yet`);
-  return { verifierId: enclaveVerifierId, riskCommitment: fromHex(key) };
+  return isEnclaveIdentity(key)
+    ? { verifierId: enclaveVerifierId, riskCommitment: fromHex(key) }
+    : { verifierId: guardVerifierId, riskCommitment: parsePublicKey(key, 'guard', '01') };
 }
 
 /** The agent key that belongs to `seed`. */
