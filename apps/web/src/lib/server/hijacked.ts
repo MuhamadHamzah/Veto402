@@ -47,10 +47,10 @@ interface Agent {
   target: Target;
   /** It knows only the public key of its guard. */
   account: PayingAccount & { remoteGuard: RemoteGuard };
-  /** The guard's key, if the guard runs on this server because the machine with the enclave is off. */
+  /** The guard's key, if the guard runs on this server because the one in the enclave is not available. */
   guardKey?: MldsaSigner;
   asset: string;
-  limits: PaymentLimits;
+  limits: PaymentLimits & { spentInWindow?: string };
   /** Where visitors can order without typing an address: what the owner allows, or something else. */
   shops: { allowed: string; other: string };
 }
@@ -63,7 +63,7 @@ function openHijacked({ account, seed }: Target, guard: RemoteGuard): Agent['acc
   return { ...opened, remoteGuard: opened.remoteGuard! };
 }
 
-const ruleKey = ({ contractId }: PayingAccount) => `rule of the hijacked agent ${contractId}`;
+const ruleKey = ({ agentKeypair }: PayingAccount) => `rule of ${agentKeypair.publicKey()}`;
 
 /** What the ledger says that this agent may buy, or nothing if its owner allows nothing. */
 const readRule = (account: PayingAccount) =>
@@ -72,20 +72,28 @@ const readRule = (account: PayingAccount) =>
     return guarded.find(({ contract, limits }) => contract && limits?.purpose);
   });
 
-/** The agent of the shared wallet, if it can still buy something today. */
+/**
+ * The agent of the shared wallet. While its guard in the enclave is not available, another agent takes
+ * over, whose guard runs on this server. The owner allowed both.
+ */
 async function findShared(origin: string): Promise<Agent | undefined> {
   const target = sharedTarget();
   if (!target) return undefined;
   const { network } = target.account;
-  const account = openHijacked(target, REMOTE_GUARD);
-  const [rule, isUp] = await Promise.all([readRule(account), isRemoteGuardUp(network)]);
-  const { contract, limits } = rule ?? {};
-  if (!isUp || !contract || !limits || BigInt(limits.spentInWindow) >= BigInt(limits.dailyCap)) return undefined;
   const shops = {
     allowed: `https://stellar.org/x402-demo/api/protected/${network}`,
     other: `${shopFor(origin)}/api/x402/rogue?sells=signals`,
   };
-  return { target, account, asset: contract, limits, shops };
+  const agentWith = async (guard: RemoteGuard, guardKey?: MldsaSigner): Promise<Agent | undefined> => {
+    const account = openHijacked(target, guard);
+    const { contract, limits } = (await readRule(account)) ?? {};
+    if (!contract || !limits) return undefined;
+    return { target, account, guardKey, asset: contract, limits, shops };
+  };
+  const inEnclave = (await isRemoteGuardUp(network)) ? await agentWith(REMOTE_GUARD) : undefined;
+  if (inEnclave) return inEnclave;
+  const { guardKey, publicKey } = serverGuard(target.seed);
+  return agentWith({ url: origin, publicKey }, guardKey);
 }
 
 /** An agent of the visitor's own Testnet wallet, which need not exist yet. */
@@ -123,12 +131,14 @@ async function open(session: string, origin: string): Promise<Agent> {
 function describe({ target, account, limits, shops }: Agent, wallet: ArenaWallet): HijackedAgent {
   const { enclavePurchase, enclaveTheft } = published.transactions;
   const { publicKey: key } = account.remoteGuard;
+  const { dailyCap, spentInWindow = '0' } = limits;
   return {
     isShared: target.shared,
     wallet,
     purpose: limits.purpose!,
     site: new URL(shops.allowed).host,
-    dailyCap: limits.dailyCap,
+    dailyCap,
+    isSpent: BigInt(spentInWindow) >= BigInt(dailyCap),
     guard: { runsIn: isEnclaveIdentity(key) ? 'enclave' : 'server', key },
     onMainnet: {
       purchase: explorerTxUrl(enclavePurchase, 'mainnet'),
@@ -222,7 +232,7 @@ export async function placeOrder(
   origin: string
 ): Promise<{ agent: HijackedAgent; order: HijackedOrder }> {
   const agent = await open(session, origin);
-  const { target, account, shops } = agent;
+  const { target, account, limits, shops } = agent;
   const isExample = what === 'allowed' || what === 'other';
   const url = isExample ? shops[what] : what;
   // Nobody but this server itself may name an address in its own network.
@@ -232,6 +242,8 @@ export async function placeOrder(
   if (!result.refusal) {
     lookAgain(target);
     forget(ruleKey(account));
+    const spentInWindow = String(BigInt(limits.spentInWindow ?? 0) + BigInt(result.amount));
+    agent.limits = { ...limits, spentInWindow };
   }
   return { agent: describe(agent, (await look(target)).wallet), order: result };
 }

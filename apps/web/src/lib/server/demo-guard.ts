@@ -65,7 +65,10 @@ export const isRemoteGuardUp = (network: NetworkName): Promise<boolean> =>
  */
 export const shopFor = (origin: string) => (isOurs ? SITE : origin);
 
-/** The key of a guard on this server. Each wallet has one of its own, made from its secret. */
+/**
+ * The key of a guard on this server. Each wallet has one of its own, made from its secret. For the wallet
+ * that all visitors share, scripts/arena-wallet.mjs makes the same one.
+ */
 export function serverGuard(secret: string) {
   const seed = createHash('sha256').update(`veto402:server-guard:${secret}`).digest();
   const guardKey = MldsaSigner.fromSeed('ML-DSA-44', seed);
