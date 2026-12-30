@@ -159,6 +159,16 @@ export const VETO_ERROR_CODES = {
   InvalidSignerConfig: 4121,
   AssetNotAllowed: 4122,
 
+  // Proofs of a guard in an enclave (4130..=4137)
+  MalformedProof: 4130,
+  NotGenuine: 4131,
+  DebugMachine: 4132,
+  CertificateExpired: 4133,
+  WrongLog: 4134,
+  KeyNotProven: 4135,
+  InvalidDate: 4136,
+  InvalidIdentity: 4137,
+
   // Fleet Factory CAP-85 errors (4201..=4205)
   UnauthorizedFactoryAdmin: 4201,
   UnknownExecutableTag: 4202,

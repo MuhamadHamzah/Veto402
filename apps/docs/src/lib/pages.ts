@@ -136,6 +136,12 @@ export const SECTIONS: Section[] = [
         description: 'Who can do what with which key, and what Veto402 does not protect you from.',
       },
       {
+        slug: 'trust/enclave',
+        title: 'A guard whose key nobody has',
+        short: 'The guard in an enclave',
+        description: 'It runs in an Intel enclave, and a contract checks the proof. How to follow it to the source code.',
+      },
+      {
         slug: 'trust/benchmarks',
         title: 'How often the AI is right',
         description: 'Scores on payments that the models never saw, with their weak spots.',

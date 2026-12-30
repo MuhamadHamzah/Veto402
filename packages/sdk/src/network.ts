@@ -22,6 +22,8 @@ export interface StellarNetwork {
   policyId: string;
   /** Checks the signature of the AI guard, `contracts/veto-mldsa-verifier`. */
   guardVerifierId: string;
+  /** The same for a guard in an enclave, `contracts/veto-enclave-verifier`. */
+  enclaveVerifierId: string;
   /** OpenZeppelin's own contracts, as deployed by Smart Account Kit. */
   ed25519VerifierId: string;
   webauthnVerifierId: string;
@@ -44,6 +46,7 @@ export const NETWORKS: Record<NetworkName, StellarNetwork> = {
     explorerUrl: 'https://stellar.expert/explorer/testnet',
     policyId: 'CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN',
     guardVerifierId: 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC',
+    enclaveVerifierId: 'CC4VAWV55CKQPVLPWJTSQVNSMLCJO4X4BZJ4T7ELDTRDRSTVGDY376XL',
     ed25519VerifierId: 'CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4',
     webauthnVerifierId: 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F',
     xlm: STELLAR_IDENTIFIERS.XLM_TESTNET_SAC,
@@ -64,6 +67,7 @@ export const NETWORKS: Record<NetworkName, StellarNetwork> = {
     explorerUrl: 'https://stellar.expert/explorer/public',
     policyId: 'CAEGMCX54GCVN3ZTKQEELYCA43OJXRS3ZVZW4ULMR2M5NMAFPR6VNMSU',
     guardVerifierId: 'CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO',
+    enclaveVerifierId: 'CCQKSJQUPWKB2X3I4QAWAQCYZNCBOH6MTTM44TCWS6GRXIBCTWYWAUPY',
     ed25519VerifierId: 'CBOOZV2BK5OETGL4Q4KGEBESPRLJFN7DOFWDT7OZGLD7EQEZUVOWUEMC',
     webauthnVerifierId: 'CB7HENHJ7NF34I5FFXQK7D5I3WWQRGB5O5XO77D3NXMT7LM7LOKRQ5YR',
     xlm: STELLAR_IDENTIFIERS.XLM_PUBNET_SAC,

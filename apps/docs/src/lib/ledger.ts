@@ -1,6 +1,6 @@
 /** Where Veto402 is on the ledger. A test compares the addresses with those that the SDK uses. */
 export type NetworkName = 'mainnet' | 'testnet';
-export type ContractName = 'policy' | 'verifier' | 'factory';
+export type ContractName = 'policy' | 'verifier' | 'enclaveVerifier' | 'factory';
 
 interface Network {
   title: string;
@@ -18,6 +18,7 @@ export const NETWORKS: Record<NetworkName, Network> = {
     contracts: {
       policy: 'CAEGMCX54GCVN3ZTKQEELYCA43OJXRS3ZVZW4ULMR2M5NMAFPR6VNMSU',
       verifier: 'CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO',
+      enclaveVerifier: 'CCQKSJQUPWKB2X3I4QAWAQCYZNCBOH6MTTM44TCWS6GRXIBCTWYWAUPY',
     },
   },
   testnet: {
@@ -27,6 +28,7 @@ export const NETWORKS: Record<NetworkName, Network> = {
     contracts: {
       policy: 'CA56RUULOEAPX2YOW34Y5TAFXTIQHT6PVV4BLC7KEZ6HHYQBAOWX6YXN',
       verifier: 'CCV26UVUPAADSCW7XKZHGUMBH4PNOPXDHTXJFFBYPNIHRRVE27KWBEBC',
+      enclaveVerifier: 'CC4VAWV55CKQPVLPWJTSQVNSMLCJO4X4BZJ4T7ELDTRDRSTVGDY376XL',
       factory: 'CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG',
     },
   },
@@ -57,6 +59,24 @@ export const MAINNET_PROOFS: Proof[] = [
     hash: 'e981ce7f57a0ca8a24d7580e2b2a92a841cdb111ecead18bc22409d16a97e639',
     shows:
       'The agent and the guard both signed a theft of all the money. The contract refused, because the thief is not an approved shop.',
+    refused: true,
+  },
+  {
+    hash: 'e677a4b811e1e7f44b85612c732f333e46c44aec6b107a828cacb302d59922dd',
+    shows: 'The contract checked Intel’s proof that a guard made its key in an enclave, and noted the key.',
+  },
+  {
+    hash: '1a789ac65b8311c8926e4f22e8d7d2e0499f66d6168f1847882ed99aab3e43a6',
+    shows: 'The owner let another agent buy only “Access to protected content”, and only together with that guard.',
+  },
+  {
+    hash: '4f4a28b09bbf740f1a459a2ecfaa2adbc70778c284a7246e80f3d48de1aaee04',
+    shows: 'That agent bought it at stellar.org for 0.01 USDC. The enclave had asked the shop itself.',
+  },
+  {
+    hash: '17079b77aadf707e23681ffb7f045b9603d0c9af4262efd92411cb9ee0d3def0',
+    shows:
+      'With everything that is on the agent’s machine, but without the enclave, somebody tried to pay. The contract refused.',
     refused: true,
   },
 ];

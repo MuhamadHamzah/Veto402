@@ -18,6 +18,7 @@ import {
   STELLAR_IDENTIFIERS,
   TESTNET_POLICY_ID,
   TESTNET_VERIFIER_ID,
+  VETO_ERROR_CODES,
   VetoGuardClient,
   VetoX402Client,
   XLM_SAC,
@@ -33,7 +34,9 @@ import {
   readSmartAccount,
   ruleAgent,
   ruleAllows,
+  ruleGuard,
   submitOwnerPayment,
+  submitAccountTheft,
   submitRemoveRule,
   submitSetLimits,
   vaultPaymentDigest,
@@ -41,6 +44,7 @@ import {
   type AccountRule,
 } from '../src/index.js';
 import {
+  LedgerError,
   addr,
   dataKey,
   instanceKey,
@@ -63,6 +67,7 @@ const ED25519 = OPENZEPPELIN_TESTNET.ED25519_VERIFIER_ID;
 const network = vi.hoisted(() => ({
   simulateTx: vi.fn(),
   submitAndConfirm: vi.fn(),
+  submitRefused: vi.fn(),
   extendLifetime: vi.fn(),
   fundWithFriendbot: vi.fn(),
   readTokenBalance: vi.fn(),
@@ -70,6 +75,11 @@ const network = vi.hoisted(() => ({
 vi.mock('../src/ledger.js', async (original) => ({
   ...(await original<typeof import('../src/ledger.js')>()),
   ...network,
+}));
+const enclave = vi.hoisted(() => ({ findMissingProof: vi.fn(), submitGuardProof: vi.fn() }));
+vi.mock('../src/enclave.js', async (original) => ({
+  ...(await original<typeof import('../src/enclave.js')>()),
+  ...enclave,
 }));
 
 function serveLedger(entries: Record<string, string>, code?: Uint8Array) {
@@ -216,6 +226,31 @@ describe('Rules for an agent', () => {
     expect(found).toBe(expected);
   });
 
+  it('can name a program in an enclave instead of a key', () => {
+    const identity = 'ab'.repeat(32);
+    const { agentPublicKey } = recorded;
+    const limits = { merchants: 'any' as const, perTxCap: '1', dailyCap: '2' };
+    const { signers } = guardRule({ agentPublicKey, guardPublicKey: identity, limits });
+    const [address, key] = signers[1]!.values;
+    expect([address, toHex(key)]).toEqual([NETWORKS.testnet.enclaveVerifierId, identity]);
+
+    const program = { address, key: identity };
+    const access = (...signers: AccountRule['signers']) => {
+      const rule = { id: 1, name: 'x', contract: XLM_SAC, signers, policies: veto };
+      const account = { network: 'testnet' as const, contractId: 'C1', version: '0.8' as const };
+      return checkAgentAccess({ ...account, rules: [rule] }, agentPublicKey, identity);
+    };
+    expect(access(agent, program).guarded).toHaveLength(1);
+    expect(access(agent, { ...program, address: TESTNET_VERIFIER_ID }).unguarded).toHaveLength(1);
+    expect(access(agent, { ...program, key: 'cd'.repeat(32) }).unguarded).toHaveLength(1);
+    const named = (signers: AccountRule['signers']) => ruleGuard({ signers } as AccountRule);
+    expect([[agent, program], [agent, guard], [agent]].map(named)).toEqual([
+      identity,
+      recorded.guardPublicKey,
+      undefined,
+    ]);
+  });
+
   const limits = { merchants: ['G1'], perTxCap: '5', dailyCap: '9', spentInWindow: '4' };
   it.each([
     ['within the limits', { limits }, true],
@@ -245,6 +280,7 @@ describe('Rules for an agent', () => {
     expect([...rule.policies.keys()]).toEqual([TESTNET_POLICY_ID]);
     expect(rule.name.length).toBeLessThanOrEqual(20);
     expect(() => guardRule({ agentPublicKey, guardPublicKey: agentHex, limits })).toThrow(/guard/);
+    expect(() => guardRule({ agentPublicKey, guardPublicKey: 'ab', limits })).toThrow(/guard/);
     const named = (name: string) => guardRule({ agentPublicKey, guardPublicKey, limits, name }).name;
     expect(named('é'.repeat(10))).toHaveLength(10);
     expect(() => named('é'.repeat(11))).toThrow(/too long/);
@@ -446,6 +482,42 @@ describe('Payments from a smart account', () => {
     const terms = expect.objectContaining({ contextRuleId: 2, payTo: DEMO_MERCHANT });
     expect(coSign).toHaveBeenCalledWith(expect.anything(), terms, 'Weather data for Jakarta');
     expect(network.simulateTx).not.toHaveBeenCalled();
+  });
+
+  it('come after the proof of a guard in an enclave, if the ledger needs one', async () => {
+    serveLedger(withoutRule3());
+    simulate(28_423, 28_423);
+    const coSign = vi.fn(async () => sigData);
+    await pay(coSign, { feesSponsored: true });
+    expect(enclave.submitGuardProof).not.toHaveBeenCalled();
+    const proof = { key: 'ab' };
+    enclave.findMissingProof.mockResolvedValueOnce(proof);
+    await pay(coSign, { feesSponsored: true });
+    const { submitGuardProof } = enclave;
+    expect(submitGuardProof).toHaveBeenCalledExactlyOnceWith(account.agentKeypair, proof, 'testnet');
+    const [proven] = submitGuardProof.mock.invocationCallOrder;
+    const [first, second] = coSign.mock.invocationCallOrder;
+    expect(first).toBeLessThan(proven!);
+    expect(proven).toBeLessThan(second!);
+  });
+
+  it('with the key of the agent alone are refused, which the ledger can show for any guard', async () => {
+    serveLedger(withoutRule3());
+    simulate(28_423);
+    const allowed = await pay(async () => sigData, { feesSponsored: true });
+    const refused = VETO_ERROR_CODES.MissingRiskCoSignature;
+    network.simulateTx.mockRejectedValueOnce(new LedgerError('refused', refused));
+    network.submitRefused.mockResolvedValueOnce({ txHash: 'ab' });
+    // The key of this guard is elsewhere, so the thief has nothing that could sign for it.
+    const theft = submitAccountTheft({ ...account, riskSigner: undefined }, DEMO_MERCHANT, '100000', undefined, {
+      agentKeyOnly: true,
+      allowed: allowed!.xdr,
+    });
+    expect(await theft).toEqual({ txHash: 'ab', errorCode: refused });
+    const [, , stolen, similar] = network.submitRefused.mock.calls[0]!;
+    const [paid] = TransactionBuilder.fromXDR(allowed!.xdr, Networks.TESTNET).operations;
+    expect(Operation.fromXDRObject(similar)).toEqual(paid);
+    expect(Operation.fromXDRObject(stolen)).not.toEqual(paid);
   });
 
   it('are refused when the shop sells something else than the owner allows', async () => {

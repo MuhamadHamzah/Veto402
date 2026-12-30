@@ -77,6 +77,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/guard" className="transition-colors hover:text-white">
+                  Check our guard
+                </Link>
+              </li>
+              <li>
                 <Link href="/app" className="transition-colors hover:text-white">
                   Control plane
                 </Link>

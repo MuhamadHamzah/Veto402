@@ -100,6 +100,19 @@ An owner is a `PasskeyOwner`, or `keypairOwner(keypair, network)` for an ordinar
 | `createGuardService({ signer, onDecision })` | The guard as a server, for another machine |
 | `askShop({ url }, 'stellar:pubnet')` | Asks a shop what it sells and for how much, without paying. It connects only to public addresses over HTTPS |
 
+### In an enclave
+
+These also run in a browser, from `@veto402/sdk/smart-account`. [What they are about](/trust/enclave)
+
+| | What it does |
+|---|---|
+| `readEnclaveGuard(url)` | Asks a guard for its `identity`, its `proof` and its `program`. They are only claims |
+| `inspectGuard(guard)` | After `checkGuardProof`, says what the machine runs: its `system`, the text of its `compose` file, and `doubts`, a list of everything else on it that could change the program or read its key |
+| `checkGuardProof(proof, network)` | Lets the contract check the proof, and returns the identity that it really proves. Costs nothing |
+| `readSettings(guard)` | What the machine was started with, for example `docker_compose_file`. Throws if the proof says something else |
+| `readProvenUntil(identity, key, network)` | Until when the ledger accepts what the guard signs with this key |
+| `submitGuardProof(payer, proof, network)` | Notes the key of a guard on the ledger. An agent does this by itself when it pays |
+
 ## Vaults
 
 | | What it does |

@@ -1,9 +1,10 @@
-Two contracts protect the wallets of agents. One copy of each serves everybody. They have no admin and no way to upgrade them.
+These contracts protect the wallets of agents. One copy of each serves everybody. They have no admin and no way to upgrade them.
 
 | | Mainnet | Testnet |
 |---|---|---|
 | **veto-policy** keeps the sentence, the shops and the limits, and checks every payment | <Contract name="policy" network="mainnet" /> | <Contract name="policy" /> |
 | **veto-mldsa-verifier** checks the signature of the guard | <Contract name="verifier" network="mainnet" /> | <Contract name="verifier" /> |
+| **veto-enclave-verifier** does the same for a [guard in an enclave](/trust/enclave), and checks the proof of its key | <Contract name="enclaveVerifier" network="mainnet" /> | <Contract name="enclaveVerifier" /> |
 | **veto-fleet-factory** makes [vaults](/guides/vault) | | <Contract name="factory" /> |
 
 The wallet itself is not ours. It is the smart account of OpenZeppelin, unchanged. Versions 0.7 and 0.8 work.
@@ -68,6 +69,17 @@ stellar contract invoke --send no \
 
 It knows nothing about Veto402. Any OpenZeppelin account can use it to have a signer with a post-quantum key.
 
+## veto-enclave-verifier
+
+| Function | What it does |
+|---|---|
+| `check(quote, log)` | Checks the proof of an Intel TDX machine, up to Intel's root key. Returns the `identity` of what runs there and the 64 bytes that the program had the chip sign. Works for any program |
+| `attest(quote, log, key, valid_until)` | The same for the guard. Notes until when its key counts, for 30 days at most, and writes the event `GuardProven`. Anyone can call it |
+| `valid_until(identity, key)` | Until when a key counts, in seconds since 1970 |
+| `verify(hash, key_data, sig_data)` | `key_data` is an identity. `true` if a key that counts for it made this ML-DSA-44 signature, to allow a payment |
+
+`quote` is a TDX quote of version 4. `log` has the events that the machine recorded about its program, in the form in which it hashed them. [How the guard uses this](/trust/enclave#how-it-works)
+
 ## Is this really our code?
 
 You do not have to believe us. This rebuilds the contracts and compares them with the code on both networks, byte for byte:
@@ -82,7 +94,7 @@ GitHub runs the same script [on every change](https://github.com/MuhamadHamzah/V
 
 ## How long they stay
 
-Stellar moves contracts that nobody pays for to an archive. Ours are paid until 27 April 2027 on Mainnet. Everybody can pay for more, with a script that asks for about 26 XLM for four months:
+Stellar moves contracts that nobody pays for to an archive. Ours are paid until 27 April 2027 on Mainnet. Everybody can pay for more, with a script that asks for about 50 XLM for four months:
 
 ```bash
 node scripts/extend-contracts.mjs --mainnet

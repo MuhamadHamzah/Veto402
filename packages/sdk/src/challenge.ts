@@ -165,7 +165,8 @@ export function parseWwwAuthenticatePayment(
   }
   const paramStr = trimmed.replace(/^Payment\s+/i, '');
   const params: Record<string, string> = {};
-  const re = /([a-zA-Z0-9_-]+)="([^"]*)"/g;
+  // The first part keeps a long word from being read again from each of its letters.
+  const re = /(?<![a-zA-Z0-9_-])([a-zA-Z0-9_-]+)="([^"]*)"/g;
   let match: RegExpExecArray | null;
   while ((match = re.exec(paramStr)) !== null) {
     params[match[1]!] = match[2]!;

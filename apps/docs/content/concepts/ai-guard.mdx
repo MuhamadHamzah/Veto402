@@ -24,7 +24,7 @@ All text of the payment request, also in fields that no person looks at, such as
 
 ## Where its key is
 
-By default on the machine of your agent, because that needs no setup. Somebody who takes over that machine could then sign without the checks, but still pay only your approved shops, within your limits. To close this gap, [run the guard somewhere else](/guides/separate-guard).
+By default on the machine of your agent, because that needs no setup. Somebody who takes over that machine could then sign without the checks, but still pay only your approved shops, within your limits. To close this gap, [run the guard somewhere else](/guides/separate-guard), or use one [in an Intel enclave](/trust/enclave), whose key nobody has.
 
 A separate guard never signs a hash that it is given. It reads the amount, the address and the asset from the payment that it checked, and computes the hash itself.
 

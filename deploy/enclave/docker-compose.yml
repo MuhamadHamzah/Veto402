@@ -1,0 +1,11 @@
+# Everything that the enclave runs. The identity of a guard covers this text, so whoever trusts the identity
+# trusts exactly this image. See README.md in this folder.
+services:
+  guard:
+    image: ghcr.io/muhamadhamzah/veto402-guard@sha256:33a45b29325401d060dafce4f811e884b495c7c75d7bd73d5e9fbc020ac60473
+    ports:
+      - "4402:4402"
+    # Through this, the guard asks the chip for proofs.
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock
+    restart: always

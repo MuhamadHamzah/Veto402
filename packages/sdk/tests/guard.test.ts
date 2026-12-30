@@ -180,6 +180,19 @@ describe('VetoGuardClient (Tokenizer Parity, ONNX Runtime, BYOK Fallback & Co-Si
     expect((await guard.checkRisk({ intent, payload: payment('Hourly weather forecast', { error: attack }) })).allowed).toBe(false);
   });
 
+  it('is done at once with a text that was written to keep it busy', () => {
+    const { vocab, tokenizerConfig } = new VetoGuardClient({ artifactsDir: ARTIFACTS_DIR });
+    const payment = (path: string) => ({ resource: { url: `https://a.io/${path}` }, error: path });
+    const hostOf = (intent: string) =>
+      /host:(\w+)/.exec(canonicalizeVetoGuardPair(intent, payment('x')).canonicalPayload)![1];
+    expect(['Pay a.io/x', 'Pay b.io/x', `Pay ${'a.'.repeat(30_000)}a.io/x`].map(hostOf)).toEqual(['match', 'mismatch', 'na']);
+    for (const text of [`a${' '.repeat(60_000)}b`, 'a.'.repeat(30_000), 'a-'.repeat(30_000)]) {
+      const start = performance.now();
+      buildVetoGuardWindows(text, payment(text), vocab, tokenizerConfig);
+      expect(performance.now() - start).toBeLessThan(MAX_LATENCY_MS);
+    }
+  });
+
   it('finds the model with no config, and still rejects partial explicit paths', async () => {
     const guard = new VetoGuardClient();
     const res = await guard.checkRisk({

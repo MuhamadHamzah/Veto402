@@ -14,6 +14,7 @@ import {
   type Transaction,
 } from '@stellar/stellar-sdk';
 import { DOMAIN_CONTEXTS, STELLAR_IDENTIFIERS } from './constants.js';
+import { findMissingProof, submitGuardProof } from './enclave.js';
 import {
   ACCOUNT_WASM_HASH,
   DEMO_MERCHANT,
@@ -46,9 +47,10 @@ import {
   callDigest,
   deriveContractId,
   guardSignature,
+  guardSigner,
+  isEnclaveIdentity,
   newValidity,
   openGuard,
-  parsePublicKey,
   paymentCall,
   paymentTtl,
   signedCallOp,
@@ -84,6 +86,17 @@ export {
   type SubmittedTx,
 } from './ledger.js';
 export { NETWORKS, networkById, type NetworkName, type StellarNetwork } from './network.js';
+export {
+  checkGuardProof,
+  inspectGuard,
+  readEnclaveGuard,
+  readProvenUntil,
+  readSettings,
+  type EnclaveGuard,
+  type GuardProgram,
+  type GuardProof,
+} from './enclave.js';
+export { isEnclaveIdentity } from './payment.js';
 
 /** An OpenZeppelin account creates this rule for its owner. It allows everything. */
 export const OWNER_RULE = 0;
@@ -311,9 +324,10 @@ export function checkAgentAccess(
   guardPublicKey: string
 ): AgentAccess {
   const agentHex = toHex(StrKey.decodeEd25519PublicKey(agentPublicKey));
-  const { guardVerifierId, policyId } = NETWORKS[account.network];
+  const { guardVerifierId, enclaveVerifierId, policyId } = NETWORKS[account.network];
+  const verifier = isEnclaveIdentity(guardPublicKey) ? enclaveVerifierId : guardVerifierId;
   const isGuarded = ({ signers, policies }: AccountRule) =>
-    signers.some(({ address, key }) => address === guardVerifierId && key === guardPublicKey) &&
+    signers.some(({ address, key }) => address === verifier && key === guardPublicKey) &&
     // Every signer has to sign if a rule has no policy, or if it has ours. Any other policy may be
     // satisfied with the agent's signature alone.
     (policies.length === 0 || policies.includes(policyId));
@@ -331,6 +345,15 @@ export function ruleAgent({ signers }: AccountRule): string | undefined {
   const verifiers = Object.values(NETWORKS).map(({ ed25519VerifierId }) => ed25519VerifierId);
   const key = signers.find(({ address }) => verifiers.includes(address))?.key;
   return key && StrKey.encodeEd25519PublicKey(fromHex(key));
+}
+
+/** Key commitment of the guard that `rule` names, or its identity if it runs in an enclave. */
+export function ruleGuard({ signers }: AccountRule): string | undefined {
+  const verifiers = Object.values(NETWORKS).flatMap((network) => [
+    network.guardVerifierId,
+    network.enclaveVerifierId,
+  ]);
+  return signers.find(({ address }) => verifiers.includes(address))?.key;
 }
 
 /** Whether `rule` allows this payment now. A rule without our policy sets no limits. */
@@ -371,9 +394,8 @@ export function openAgentAccount(opts: {
   return {
     network,
     contractId: opts.contractId,
-    verifierId: NETWORKS[network].guardVerifierId,
     agentKeypair: agentKey(opts.seed),
-    ...openGuard(opts.seed, opts.guard),
+    ...openGuard(opts.seed, opts.guard, network),
   };
 }
 
@@ -381,7 +403,7 @@ export function openAgentAccount(opts: {
 export interface AgentKeys {
   /** G... address of the agent's key. */
   agentPublicKey: string;
-  /** Commitment (hex) of the guard's ML-DSA-44 key. */
+  /** Commitment (hex) of the guard's ML-DSA-44 key, or the identity of a guard in an enclave. */
   guardPublicKey: string;
 }
 
@@ -512,6 +534,11 @@ export async function prepareAccountPayment(
   const access = await readAgentAccess(account);
   const rule = ruleFor(access, asset);
   await funded;
+  const proof = await findMissingProof(account);
+  if (proof) {
+    await ensureFunded(agent.publicKey(), network);
+    await submitGuardProof(agent, proof, network);
+  }
 
   const sign = async () => {
     const ttl = paymentTtl(opts.maxTimeoutSeconds);
@@ -541,18 +568,30 @@ export async function prepareAccountPayment(
   return { xdr: tx.toXDR() };
 }
 
+function onlyOperation(transactionXdr: string): xdr.Operation {
+  const envelope = xdr.TransactionEnvelope.fromXDR(transactionXdr, 'base64');
+  if (envelope.type !== 'envelopeTypeTx') throw new LedgerError('This is not a payment');
+  return envelope.v1.tx.operations[0]!;
+}
+
 /**
  * Tries to take money with every key that the agent's machine can use, as if both the agent and the
  * AI guard had been fooled. With `agentKeyOnly` it leaves out the guard's signature, like someone who
  * has copied the agent's key. An account without Veto402 really loses the money. With it, the refusal
- * is sent to the ledger and `errorCode` is the policy's own reason. `source` pays the network fee.
+ * is sent to the ledger and `errorCode` is the policy's own reason. `source` pays the network fee. If
+ * the guard runs on another machine, `allowed` has to be a payment that it signed, as XDR. It is not
+ * sent, but shows the network what the refused one reads.
  */
 export async function submitAccountTheft(
   account: PayingAccount,
   thief: string,
   amount: string,
   source: Keypair = account.agentKeypair,
-  { agentKeyOnly = false, asset = NETWORKS[account.network].xlm } = {}
+  {
+    agentKeyOnly = false,
+    asset = NETWORKS[account.network].xlm,
+    allowed,
+  }: { agentKeyOnly?: boolean; asset?: string; allowed?: string } = {}
 ): Promise<SubmittedTx & { errorCode?: number }> {
   const { network } = account;
   const srv = server(network);
@@ -581,8 +620,8 @@ export async function submitAccountTheft(
     if (!(err instanceof LedgerError) || !err.contractCode) throw err;
     const merchants = rule.limits?.merchants;
     const merchant = (Array.isArray(merchants) && merchants[0]) || DEMO_MERCHANT;
-    const allowed = await transfer(merchant, '1', true);
-    return { ...(await submitRefused(srv, source, theft, allowed)), errorCode: err.contractCode };
+    const similar = allowed ? onlyOperation(allowed) : await transfer(merchant, '1', true);
+    return { ...(await submitRefused(srv, source, theft, similar)), errorCode: err.contractCode };
   }
 }
 
@@ -681,7 +720,10 @@ export function guardRule(
 ): GuardRule {
   const contracts = NETWORKS[opts.network ?? 'testnet'];
   const agent = StrKey.decodeEd25519PublicKey(opts.agentPublicKey);
-  const guard = parsePublicKey(opts.guardPublicKey, 'guard', '01');
+  const guard = guardSigner(opts.guardPublicKey, opts.network ?? 'testnet');
+  if (toHex(guard.riskCommitment) === toHex(agent)) {
+    throw new Error('This is the key of the agent. The guard needs one of its own');
+  }
   const name = opts.name ?? 'Veto402 agent';
   if (new TextEncoder().encode(name).length > MAX_RULE_NAME_BYTES) {
     throw new Error(
@@ -693,7 +735,7 @@ export function guardRule(
     name,
     signers: [
       { tag: 'External', values: [contracts.ed25519VerifierId, agent] },
-      { tag: 'External', values: [contracts.guardVerifierId, guard] },
+      { tag: 'External', values: [guard.verifierId, guard.riskCommitment] },
     ],
     policies: new Map([[contracts.policyId, limitsScVal(opts.limits)]]),
   };

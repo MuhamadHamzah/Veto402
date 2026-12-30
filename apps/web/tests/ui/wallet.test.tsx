@@ -13,6 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WalletApp } from '@/components/wallet/WalletApp';
 import { WalletStar } from '@/components/wallet/WalletStar';
 
+vi.mock('@/lib/guards', () => ({ KNOWN_GUARDS: { ['ab'.repeat(32)]: '0.3.0' } }));
+
 const { DEMO_MERCHANT, USDC_SAC, XLM_SAC } = sdk;
 const { mainnet } = sdk.NETWORKS;
 
@@ -104,7 +106,12 @@ vi.mock('@veto402/sdk/smart-account', async (original) => {
         contract: rule.asset,
         signers: [
           { address: contracts.ed25519VerifierId, key: agent.toString('hex') },
-          { address: contracts.guardVerifierId, key: rule.guardPublicKey },
+          {
+            address: real.isEnclaveIdentity(rule.guardPublicKey)
+              ? contracts.enclaveVerifierId
+              : contracts.guardVerifierId,
+            key: rule.guardPublicKey,
+          },
         ],
         policies: [contracts.policyId],
         limits: { ...rule.limits, spentInWindow: '0' },
@@ -346,6 +353,7 @@ describe('A link from an agent', () => {
     expect(request.getByText('2 USDC')).toBeTruthy();
     expect(request.getByText(/belongs to shop.example/)).toBeTruthy();
     expect(request.getByText(keys.agentPublicKey)).toBeTruthy();
+    expect(request.queryByTestId('wallet-enclave')).toBeNull();
     fireEvent.click(request.getByRole('button', { name: 'Allow with passkey' }));
 
     expect(await request.findByText(/You allow this. Tell your agent to try again/)).toBeTruthy();
@@ -358,6 +366,21 @@ describe('A link from an agent', () => {
     fireEvent.click(request.getByRole('button', { name: 'OK' }));
     expect(screen.queryByTestId('wallet-request')).toBeNull();
     expect(window.location.search).toBe('');
+  });
+
+  it.each([
+    ['a version of Veto402', 'ab'.repeat(32), /Veto402 0\.3\.0 in an Intel enclave/],
+    ['a program that it does not know', 'cd'.repeat(32), /not a version of Veto402 that this page knows/],
+  ])('says that the guard in an enclave is %s', async (_, guard, message) => {
+    openPage({ ...link, guard });
+    await createWallet();
+    const request = within(screen.getByTestId('wallet-request'));
+    expect(request.getByTestId('wallet-enclave').textContent).toMatch(message);
+    fireEvent.click(request.getByRole('button', { name: 'Allow with passkey' }));
+    await request.findByText(/You allow this/);
+    const card = within(screen.getByTestId('wallet-agent'));
+    expect(card.getByText(/guard has to sign every payment too/)).toBeTruthy();
+    expect(card.getByTestId('wallet-enclave').textContent).toMatch(message);
   });
 
   it('offers test USDC when the wallet has too little for the payment', async () => {

@@ -32,6 +32,8 @@ export {
   type VaultPaymentTerms,
 } from './payment.js';
 export * from './guard-service.js';
+export * from './enclave.js';
+export { openEnclave } from './dstack.js';
 export { askShop, type AskShopOptions, type PaidRequest, type ShopAnswer } from './shop.js';
 export * from './smart-account.js';
 export * from './passkey.js';

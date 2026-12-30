@@ -23,7 +23,10 @@ const LEDGER_SECONDS = 5;
 /** A risk guard on another machine. See `createGuardService`. */
 export interface RemoteGuard {
   url: string;
-  /** Commitment (hex) of the guard's ML-DSA-44 key, as the guard prints it. */
+  /**
+   * Commitment (hex) of the guard's ML-DSA-44 key, as the guard prints it. For a guard in an enclave,
+   * the identity that it prints instead, see `enclave.ts`.
+   */
   publicKey: string;
 }
 
@@ -32,9 +35,10 @@ export interface PayingAccount {
   network: NetworkName;
   /** The vault or smart account that holds the money. */
   contractId: string;
+  /** Checks the guard's signature. */
   verifierId: string;
   agentKeypair: Keypair;
-  /** Commitment of the risk guard's ML-DSA-44 key. */
+  /** Commitment of the risk guard's ML-DSA-44 key, or the identity of a guard in an enclave. */
   riskCommitment: Uint8Array;
   /** The guard's key. Missing when the guard runs on another machine. */
   riskSigner?: MldsaSigner;
@@ -232,6 +236,23 @@ export function parsePublicKey(hex: string, whose: string, prefix: string): Uint
   return commitment;
 }
 
+/** A guard in an enclave has an identity instead of a key. It is one byte shorter than a commitment. */
+export function isEnclaveIdentity(guardPublicKey: string): boolean {
+  return /^[0-9a-f]{64}$/.test(guardPublicKey);
+}
+
+/** The signer that a rule lists for a guard: the contract that checks it, and what that needs to know. */
+export function guardSigner(
+  guardPublicKey: string,
+  network: NetworkName
+): Pick<PayingAccount, 'verifierId' | 'riskCommitment'> {
+  const { guardVerifierId, enclaveVerifierId } = NETWORKS[network];
+  const key = guardPublicKey.trim().toLowerCase();
+  return isEnclaveIdentity(key)
+    ? { verifierId: enclaveVerifierId, riskCommitment: fromHex(key) }
+    : { verifierId: guardVerifierId, riskCommitment: parsePublicKey(key, 'guard', '01') };
+}
+
 /** The agent key that belongs to `seed`. */
 export function agentKey(seed: string): Keypair {
   return Keypair.fromRawEd25519Seed(sha256(`${seed}:agent`));
@@ -245,16 +266,17 @@ export function localGuard(seed: string) {
 
 export function openGuard(
   seed: string,
-  remote?: RemoteGuard
-): Pick<PayingAccount, 'riskCommitment' | 'riskSigner' | 'remoteGuard'> {
-  if (!remote) return localGuard(seed);
-  const riskCommitment = parsePublicKey(remote.publicKey, 'guard', '01');
+  remote?: RemoteGuard,
+  network: NetworkName = 'testnet'
+): Pick<PayingAccount, 'verifierId' | 'riskCommitment' | 'riskSigner' | 'remoteGuard'> {
+  if (!remote) return { verifierId: NETWORKS[network].guardVerifierId, ...localGuard(seed) };
+  const signer = guardSigner(remote.publicKey, network);
   const { protocol } = new URL(remote.url);
   if (protocol !== 'http:' && protocol !== 'https:') {
     throw new Error('The guard URL must start with http:// or https://');
   }
   return {
-    riskCommitment,
-    remoteGuard: { url: remote.url, publicKey: toHex(riskCommitment) },
+    ...signer,
+    remoteGuard: { url: remote.url, publicKey: toHex(signer.riskCommitment) },
   };
 }

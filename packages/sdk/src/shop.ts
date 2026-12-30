@@ -127,6 +127,8 @@ function readHeaders(
       }
     );
     sent.on('error', reject);
+    // The only sign that a server switched to another protocol instead of answering.
+    sent.on('close', () => reject(new Error(`${url.host} closed the connection without an answer`)));
     sent.end(body);
   });
 }

@@ -89,10 +89,11 @@ After a new deployment, change the ids in `packages/sdk/src/network.ts`, `README
 These spend real XLM, from an account that the first one makes. It asks for the money and shows where to send it. All but the last also have a rehearsal with free money, `--testnet`.
 
 ```bash
-node scripts/launch-mainnet.mjs              # uploads the two contracts, about 27 XLM. Already done: see docs/mainnet.json
+node scripts/launch-mainnet.mjs              # uploads the three contracts, about 43 XLM. Already done: see docs/mainnet.json
 node scripts/mainnet-proof.mjs               # a wallet, a purchase and two refusals, about 1 XLM
+node scripts/enclave-proof.mjs https://...   # the same for a guard in an enclave, with its address, less than 1 XLM
 node scripts/arena-wallet.mjs                # the wallet that visitors of /attack try to rob, 1 USDC and about 4 XLM
-node scripts/extend-contracts.mjs --mainnet  # keeps the contracts live, about 26 XLM for every four months
+node scripts/extend-contracts.mjs --mainnet  # keeps the contracts live, about 50 XLM for every four months
 ```
 
 Stellar archives a contract when nobody has paid for its storage for some time. Anyone can pay, not only the person who made it.

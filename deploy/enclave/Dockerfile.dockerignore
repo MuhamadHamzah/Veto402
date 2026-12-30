@@ -1,0 +1,10 @@
+.git
+.stellar
+target
+**/node_modules
+**/dist
+**/.next
+**/.env*
+ml/.venv
+ml/checkpoints
+ml/data

@@ -6,6 +6,7 @@ import { formatAmount } from '@/lib/format';
 import { raiseLimits, readPaymentRequest, type PaymentRequest } from '@/lib/payment-request';
 import { inputClass, quietButton } from '../ui';
 import { AllowanceForm } from './AllowanceForm';
+import { EnclaveNote } from './EnclaveNote';
 import type { Sdk } from './useWallet';
 
 /** An agent that asks for permission. The agent itself sends the owner the link with all this. */
@@ -57,6 +58,7 @@ export function ApprovalRequest({
   current,
   allowed,
   unguarded,
+  enclave,
   agentName,
   shopNames,
   disabled,
@@ -76,6 +78,8 @@ export function ApprovalRequest({
   allowed: boolean;
   /** Lets the agent pay without its AI guard. The agent refuses to pay while this rule exists. */
   unguarded: AccountRule | undefined;
+  /** Identity of the guard, if that runs in an enclave. */
+  enclave?: string;
   /** The name that the owner gave this agent, or undefined for a new one. */
   agentName: string | undefined;
   shopNames: Record<string, string>;
@@ -168,6 +172,7 @@ export function ApprovalRequest({
             . Allow it only if you asked your own agent to pay. A tricked agent can ask too, so check
             the address with the shop.
           </p>
+          {enclave && <EnclaveNote identity={enclave} />}
           <div className="mt-4">
             {asset ? (
               <AllowanceForm

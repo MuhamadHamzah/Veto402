@@ -148,6 +148,7 @@ Without `testnetVault` or your own signer, the client completes the HTTP exchang
 | `PasskeyOwner` | Creates and changes such an account with a passkey, in the browser |
 | `openAgentVault`, `VaultOwner` | Agent and owner side of a vault with separate keys |
 | `createGuardService` | Runs the guard on another machine, so that the agent's machine cannot co-sign for itself. It asks the shop itself what it sells. Pass its URL and key as `guard` to `openAgentVault` or `openAgentAccount` |
+| `readEnclaveGuard`, `checkGuardProof`, `submitGuardProof` | For a guard whose key nobody has, because it was made in [an Intel enclave](https://docs.veto402.tech/trust/enclave): read its proof, and let a contract on Stellar check it. `openAgentAccount` does that by itself before a payment |
 | `askShop` | Asks a shop what it sells and what it charges, without paying. Connects only to public addresses over HTTPS |
 | `openTestnetVault`, `readTestnetVault` | Open a vault with all keys from one seed, or read any Veto402 vault from the ledger |
 | `submitEscalation`, `submitSubBudgetConfig`, `submitFleetDeploy`, `submitKillSwitch` and related functions | Human approval, sub-budgets, fleet upgrades and lockdown |

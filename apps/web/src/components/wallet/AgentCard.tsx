@@ -6,6 +6,7 @@ import { formatAmount, shortAddress } from '@/lib/format';
 import type { PaymentAttempt } from '@/lib/types';
 import { TxLink, quietButton } from '../ui';
 import { AllowanceForm } from './AllowanceForm';
+import { EnclaveNote } from './EnclaveNote';
 import type { DemoStep } from './useDemoAgent';
 
 /** What one agent may spend, how much of it is left today, and how to change or end it. */
@@ -14,6 +15,7 @@ export function AgentCard({
   asset,
   agent,
   guarded,
+  enclave,
   shopNames,
   disabled,
   onChange,
@@ -26,6 +28,8 @@ export function AgentCard({
   asset: string;
   agent: string;
   guarded: boolean;
+  /** Identity of its guard, if that runs in an enclave. */
+  enclave?: string;
   shopNames: Record<string, string>;
   disabled: boolean;
   onChange: (limits: PaymentLimits) => Promise<boolean>;
@@ -69,6 +73,7 @@ export function AgentCard({
             , up to <span className="text-silver">{amount(limits.perTxCap)}</span> each time. The AI
             guard has to sign every payment too.
           </p>
+          {enclave && <EnclaveNote identity={enclave} />}
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
             <div className="h-full rounded-full bg-emerald" style={{ width: `${spent}%` }} />
           </div>

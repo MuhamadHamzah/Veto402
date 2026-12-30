@@ -16,8 +16,12 @@ const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8');
 describe('what is on the ledger', () => {
   it('has the contracts that the SDK uses', () => {
     for (const network of ['mainnet', 'testnet'] as const) {
-      const { policyId, guardVerifierId } = SDK_NETWORKS[network];
-      expect(NETWORKS[network].contracts).toMatchObject({ policy: policyId, verifier: guardVerifierId });
+      const { policyId, guardVerifierId, enclaveVerifierId } = SDK_NETWORKS[network];
+      expect(NETWORKS[network].contracts).toMatchObject({
+        policy: policyId,
+        verifier: guardVerifierId,
+        enclaveVerifier: enclaveVerifierId,
+      });
     }
     expect(NETWORKS.testnet.contracts.factory).toBe(TESTNET_FACTORY_ID);
   });
@@ -25,7 +29,11 @@ describe('what is on the ledger', () => {
   it('shows the transactions of the launch', () => {
     const { transactions } = JSON.parse(read('docs/mainnet.json'));
     const { offPurpose, sentence, purchase, theft } = transactions;
-    expect(MAINNET_PROOFS.map(({ hash }) => hash)).toEqual([offPurpose, sentence, purchase, theft]);
+    const { enclaveProof, enclaveRule, enclavePurchase, enclaveTheft } = transactions;
+    expect(MAINNET_PROOFS.map(({ hash }) => hash)).toEqual([
+      ...[offPurpose, sentence, purchase, theft],
+      ...[enclaveProof, enclaveRule, enclavePurchase, enclaveTheft],
+    ]);
   });
 
   it('names every transaction once', () => {
@@ -36,10 +44,11 @@ describe('what is on the ledger', () => {
 });
 
 describe('error codes', () => {
+  const sources = ['veto-types/src/errors.rs', 'veto-enclave-verifier/src/lib.rs'];
   const inContracts = new Map(
-    [...read('contracts/veto-types/src/errors.rs').matchAll(/^\s*(\w+) = (\d{4}),/gm)].map(
-      ([, name, code]) => [Number(code), name!] as const
-    )
+    sources
+      .flatMap((file) => [...read(`contracts/${file}`).matchAll(/^\s*(\w+) = (\d{4}),/gm)])
+      .map(([, name, code]) => [Number(code), name!] as const)
   );
   const listed = ERROR_GROUPS.flatMap(({ codes }) => codes);
 

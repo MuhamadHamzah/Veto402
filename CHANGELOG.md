@@ -2,6 +2,20 @@
 
 `@veto402/sdk` and `veto402-mcp` are always released together, with the same version. Each version has a git tag on the commit it was published from. The website and the contracts have no version of their own; their changes are listed with the release they came with.
 
+## [0.3.0] - 2026-12-30
+
+### Added
+- **A guard whose key nobody has, not even us.** With `veto402-mcp guard --enclave`, the guard runs in an Intel TDX enclave. It makes its key there, and the chip proves which program made it. The new contract `veto-enclave-verifier` checks that proof on Mainnet or Testnet, up to Intel's root key. So the rule in a wallet can name a program instead of a key. The agent sends a new proof by itself when a payment needs one. [Look at ours](https://www.veto402.tech/guard) or [run your own](deploy/enclave).
+- `openEnclave`, `readEnclaveGuard`, `checkGuardProof`, `inspectGuard`, `readSettings`, `submitGuardProof` and `readProvenUntil` in the SDK. `guardRule` and `openAgentAccount` take the identity of such a guard where they take a key.
+- GitHub builds the image of the guard and signs which commit it comes from. A second build gives the same image. `scripts/check-enclave-guard.mjs` follows a guard from Intel's root key to that commit.
+
+### Fixed
+- A request with 200,000 spaces could keep a guard busy for two minutes. No text takes it longer than half a second now.
+- A guard on another machine never answered when a shop switched to another protocol instead of saying its price. Now it refuses.
+
+### Website
+- [/guard](https://www.veto402.tech/guard) checks our guard in the browser and lets visitors try to forge its proof. The wallet page says which version such a guard runs, or warns if it does not know the program.
+
 ## [0.2.2] - 2026-12-30
 
 ### Changed
@@ -125,6 +139,7 @@
 
 First release: the vault contracts, the SDK, the MCP server, the AI guard and the control plane.
 
+[0.3.0]: https://github.com/MuhamadHamzah/Veto402/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/MuhamadHamzah/Veto402/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/MuhamadHamzah/Veto402/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/MuhamadHamzah/Veto402/compare/v0.1.10...v0.2.0

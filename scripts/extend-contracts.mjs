@@ -17,8 +17,9 @@ const network = process.argv.includes('--mainnet') ? 'mainnet' : 'testnet';
 const { atLeast, days } = { testnet: { atLeast: 170, days: 170 }, mainnet: { atLeast: 60, days: 120 } }[network];
 const server = ledger.server(network);
 
-const { policyId, guardVerifierId, ed25519VerifierId, webauthnVerifierId } = sdk.NETWORKS[network];
-const contracts = [policyId, guardVerifierId, ed25519VerifierId, webauthnVerifierId];
+const { policyId, guardVerifierId, enclaveVerifierId, ed25519VerifierId, webauthnVerifierId } =
+  sdk.NETWORKS[network];
+const contracts = [policyId, guardVerifierId, enclaveVerifierId, ed25519VerifierId, webauthnVerifierId];
 const hashes = [ledger.ACCOUNT_WASM_HASH];
 if (network === 'testnet') {
   contracts.push(ledger.TESTNET_FACTORY_ID);

@@ -107,14 +107,19 @@ const TESTNET_TWINS = new Map([
 // Exact Python 3.12 str.strip() and re \s whitespace set (excludes \ufeff and ZWSP)
 const PY_WS_CHARS =
   '\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
-const PY_STRIP_RE = new RegExp(`^[${PY_WS_CHARS}]+|[${PY_WS_CHARS}]+$`, 'gu');
+const PY_WS_RE = new RegExp(`[${PY_WS_CHARS}]`, 'u');
 const PY_PRETOKENIZE_RE = new RegExp(
   `[a-z]+|[0-9]|[^${PY_WS_CHARS}a-z0-9]`,
   'gu'
 );
 
+/** A single pattern for both ends would take minutes for a text with 200,000 spaces in the middle. */
 function pyStrip(val: string): string {
-  return val.replace(PY_STRIP_RE, '');
+  let start = 0;
+  let end = val.length;
+  while (start < end && PY_WS_RE.test(val[start]!)) start += 1;
+  while (start < end && PY_WS_RE.test(val[end - 1]!)) end -= 1;
+  return val.slice(start, end);
 }
 
 function isPlainRecord(val: unknown): val is Record<string, unknown> {
@@ -165,6 +170,8 @@ const DOLLAR_RE = /\$([0-9]+(?:\.[0-9]{1,7})?)\b/g;
 const ASSET_AMT_RE = /\b([0-9]+(?:\.[0-9]{1,7})?)\s*(?:usdc|xlm)\b/g;
 const HOST_RE =
   /\b(?:https?:\/\/)?([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(?::[0-9]+)?(?=\/|\s|$|[),;])/g;
+/** No host name is that long, and looking for one in such a text would take too long. */
+const TOO_LONG_FOR_HOST_RE = /[a-z0-9.-]{254,}/g;
 const PAYTO_RE = /\b([GCW][A-Z2-7]{39,})\b/g;
 const NET_RE =
   /\b((?:stellar|base|eip155|solana|ethereum|polygon|arbitrum|optimism):[a-z0-9-]+)\b/g;
@@ -227,7 +234,7 @@ function computeCrossChecks(
   const payloadHost = mUrl?.[1] ?? '';
   if (payloadHost) {
     const mentionedHosts: string[] = [];
-    for (const m of intentLow.matchAll(HOST_RE)) {
+    for (const m of intentLow.replace(TOO_LONG_FOR_HOST_RE, ' ').matchAll(HOST_RE)) {
       const h = m[1] ?? '';
       if (
         h &&

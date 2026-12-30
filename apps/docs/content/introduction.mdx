@@ -2,7 +2,7 @@ AI agents can pay for data and services on their own. With [x402](https://www.x4
 
 You write down what your agent may buy, in one sentence, such as “Weather data for Jakarta”. From then on, every payment needs two things:
 
-1. **The AI guard signs it.** It reads what the shop offers and compares it with your sentence. It signs nothing else.
+1. **The AI guard signs it.** It reads what the shop offers and compares it with your sentence. It signs nothing else. It can run [in an enclave](/trust/enclave), so that nobody has its key.
 2. **A contract on Stellar lets it through.** The contract wants the signatures of the agent and the guard, a shop that you approved, and an amount within your limits.
 
 The agent cannot leave the guard out, because the contract asks for both signatures. And neither of them can change your sentence or your limits. Only your key can.

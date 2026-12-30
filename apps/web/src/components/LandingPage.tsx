@@ -17,6 +17,7 @@ import { PurposeDemo } from './PurposeDemo';
 import { CopyCommand, ScrollProgressBar, ScrollReveal, SiteHeader } from './LandingMotion';
 import { CountUpTicker, LiveSdkTerminal, SpotlightCard, StandardsTicker } from './LandingInteractive';
 import { HeroProof } from './HeroProof';
+import { GuardTeaser } from './guard/GuardTeaser';
 import { SiteFooter } from './SiteFooter';
 
 type Contract = { name: string; role: string; id: string };
@@ -33,6 +34,11 @@ const MAINNET_CONTRACTS: Contract[] = [
     name: 'veto-mldsa-verifier',
     role: 'Checks the AI guard\'s post-quantum signature',
     id: 'CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO',
+  },
+  {
+    name: 'veto-enclave-verifier',
+    role: 'Checks Intel\'s proof that nobody has the key of our AI guard',
+    id: 'CCQKSJQUPWKB2X3I4QAWAQCYZNCBOH6MTTM44TCWS6GRXIBCTWYWAUPY',
   },
   {
     name: 'The first wallet',
@@ -57,6 +63,23 @@ const MAINNET_TXS: Proof[] = [
   {
     label: 'Theft of all the money, signed by the agent and the AI guard',
     hash: 'e981ce7f57a0ca8a24d7580e2b2a92a841cdb111ecead18bc22409d16a97e639',
+    refused: true,
+  },
+  {
+    label: 'The contract checks Intel\'s proof that our AI guard made its key in an enclave',
+    hash: 'e677a4b811e1e7f44b85612c732f333e46c44aec6b107a828cacb302d59922dd',
+  },
+  {
+    label: 'The owner lets an agent buy one thing, but only together with that guard',
+    hash: '1a789ac65b8311c8926e4f22e8d7d2e0499f66d6168f1847882ed99aab3e43a6',
+  },
+  {
+    label: 'The agent buys it with real USDC. The enclave has asked the shop itself',
+    hash: '4f4a28b09bbf740f1a459a2ecfaa2adbc70778c284a7246e80f3d48de1aaee04',
+  },
+  {
+    label: 'Somebody with everything from the agent\'s machine tries to pay without the enclave',
+    hash: '17079b77aadf707e23681ffb7f045b9603d0c9af4262efd92411cb9ee0d3def0',
     refused: true,
   },
 ];
@@ -462,6 +485,33 @@ export function LandingPage() {
         </div>
       </section>
 
+      <section id="guard" className="relative scroll-mt-16 border-t border-line">
+        <div className="mx-auto grid max-w-[1240px] gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-28">
+          <ScrollReveal>
+            <h2 className="veto-display text-3xl leading-[1.08] text-white sm:text-[44px]">
+              Nobody has the key of our guard. Not even us.
+            </h2>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted">
+              Whoever has the key of the AI guard could sign without the AI. Ours made its key in an Intel
+              enclave, a machine that not even its operator can look into. A contract on Stellar checks the
+              proof of that, from Intel&apos;s root key down to the program.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm">
+              <Link href="/guard" className="veto-btn px-5 py-3 text-[13px]">
+                Try to forge the proof
+                <ArrowRight size={14} weight="bold" />
+              </Link>
+              <a href={`${DOCS}/trust/enclave`} className="text-[#38bdf8] hover:underline">
+                Run your own
+              </a>
+            </div>
+          </ScrollReveal>
+          <ScrollReveal delay={100}>
+            <GuardTeaser />
+          </ScrollReveal>
+        </div>
+      </section>
+
       <section id="wallets" className="relative scroll-mt-16 border-t border-line">
         <div className="mx-auto max-w-[1240px] px-4 py-20 sm:px-6 lg:py-28">
           <ScrollReveal>
@@ -651,7 +701,7 @@ env.crypto().ml_dsa_65_verify(
           </ScrollReveal>
           <Proofs
             title="On Mainnet, with real money"
-            text="Our two contracts hold no money and nobody can change them. They have not been audited yet, so keep the amounts small."
+            text="Our three contracts hold no money and nobody can change them. They have not been audited yet, so keep the amounts small."
             explorer="public"
             contracts={MAINNET_CONTRACTS}
             transactions={MAINNET_TXS}
