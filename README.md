@@ -80,6 +80,8 @@ Suppose somebody breaks into your agent's computer. The agent signs whatever the
 
 <a href="https://www.veto402.tech/attack#computer"><img src="docs/images/computer.png" alt="The visitor controls the agent's computer and tries to take all of the money. The agent has signed, the guard has not, and the contract refuses the payment" width="100%"></a>
 
+<p align="center"><sub>From this screenshot, on Stellar Mainnet: <a href="https://stellar.expert/explorer/public/tx/765baccc416892d88c7df68d34775b6a6eb808ad95ad58d7f3b525a1cebe3173">the refused theft</a></sub></p>
+
 This needs a second machine for the guard. The [wallet page](https://www.veto402.tech/wallet) offers ours, and [one command](#keep-the-guard-on-another-machine) starts your own. Otherwise the guard runs next to the agent. Whoever takes over that computer then has both keys, and only your approved shops and your limits are left. [What else remains possible](#scope-and-license)
 
 ## Live on Stellar Mainnet
@@ -138,6 +140,8 @@ An enclave is not magic. Whoever can open this very machine in its data center [
 Every attempt goes to the ledger, even if the agent refuses at once. It has the signatures that you got: none, only the agent's, or both. You get a link to your own refused transaction.
 
 <a href="https://www.veto402.tech/attack"><img src="docs/images/attack.png" alt="The money falls past the AI agent and the AI guard. The contract refuses the theft, and the money is still in the wallet" width="100%"></a>
+
+<p align="center"><sub>From this screenshot, on Stellar Mainnet: <a href="https://stellar.expert/explorer/public/tx/e770ec692a19f2276e3688b2456096e4ed89380606985a6b6d4cb056650fa5e2">the theft that only the agent signed</a> and <a href="https://stellar.expert/explorer/public/tx/ecb6ca0f674f779dcf19e0efd34ef58ea2857a4e7538d52fe5024d96f8d21da0">the one that both signed</a>. The contract refused both</sub></p>
 
 The page counts the attempts on the ledger, so you can check that nobody has got anything. You can also leave a comment there, with your name or without. An AI keeps out insults and ads, and an account on Stellar Testnet keeps the comments, because this site has no database.
 
