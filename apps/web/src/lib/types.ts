@@ -257,6 +257,21 @@ export interface ArenaTheft {
   wallet: ArenaWallet;
 }
 
+/** What a visitor wrote about the arena. */
+export interface ArenaComment {
+  text: string;
+  /** Missing if they want to stay anonymous. */
+  name?: string;
+  at: string;
+}
+
+export interface ArenaComments {
+  /** The latest come first. */
+  comments: ArenaComment[];
+  /** The account on Stellar Testnet that keeps them. */
+  explorerUrl: string;
+}
+
 /** An agent whose computer is in the hands of the visitor. */
 export interface HijackedAgent {
   /** Whether everybody shares its wallet. If not, it is a Testnet wallet of the visitor's own. */

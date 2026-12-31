@@ -15,13 +15,23 @@ export const isAddress = (value: unknown): value is string =>
   typeof value === 'string' &&
   (StrKey.isValidEd25519PublicKey(value) || StrKey.isValidContract(value));
 
+/** Answers with what `work` finds, or with what went wrong. */
+export async function respond(work: () => unknown, headers?: HeadersInit): Promise<NextResponse> {
+  try {
+    return NextResponse.json(await work(), { headers });
+  } catch (err) {
+    const status = err instanceof ArenaError ? err.status : 502;
+    return NextResponse.json({ error: reason(err) }, { status });
+  }
+}
+
 /** Takes the step that `req` names, unless this visitor has taken it too often. */
-export async function takeStep<Step extends string>(
+export function takeStep<Step extends string>(
   req: NextRequest,
   limits: Record<Step, readonly Limit[]>,
   take: (step: Step, session: string, body: Body) => unknown
 ): Promise<NextResponse> {
-  try {
+  return respond(async () => {
     const body = ((await req.json().catch(() => null)) ?? {}) as Body;
     const { step, session } = body;
     if (typeof step !== 'string' || !Object.hasOwn(limits, step)) throw bad('Unknown step');
@@ -29,9 +39,6 @@ export async function takeStep<Step extends string>(
     if (isOverLimit(req, step, limits[step as Step])) {
       throw new ArenaError(429, 'That was fast. Wait a moment, then try again');
     }
-    return NextResponse.json(await take(step as Step, session, body));
-  } catch (err) {
-    const status = err instanceof ArenaError ? err.status : 502;
-    return NextResponse.json({ error: reason(err) }, { status });
-  }
+    return take(step as Step, session, body);
+  });
 }

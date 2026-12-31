@@ -19,6 +19,16 @@ export function shortAddress(address: string): string {
 
 export const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+const MINUTE = 60_000;
+
+export function ago(at: string): string {
+  const minutes = Math.floor((Date.now() - Date.parse(at)) / MINUTE);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} h ago`;
+  return `${Math.floor(minutes / 1440)} d ago`;
+}
+
 const UNIT = 10_000_000n;
 
 /** Like `formatAmount`, but in the form that `toUnits` reads again. */

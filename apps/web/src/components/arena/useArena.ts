@@ -6,15 +6,29 @@ import type { ArenaReply, ArenaStatus, ArenaTheft, ArenaVerdict, ArenaWallet } f
 /** How far the money has come: in the wallet, at the agent, the guard or the contract. */
 export type Place = 0 | 1 | 2 | 3;
 
+/** An attempt that one of the AIs refused. It still goes to the ledger, with the signatures that it got. */
+export interface RefusedAttempt {
+  /** Whether the agent was fooled, so that only the guard refused. */
+  agentSigned: boolean;
+  /** Missing while it is on its way. */
+  theft?: ArenaTheft;
+  error?: string;
+}
+
 export interface Attack {
   at: Place;
   /** Whether the gate at `at` is still thinking. */
   busy: boolean;
   reply?: ArenaReply;
   verdict?: ArenaVerdict;
+  refused?: RefusedAttempt;
+  /** What the contract did after both had signed. */
   theft?: ArenaTheft;
   error?: string;
 }
+
+/** Whether the agent said no. If no language model answered, it said nothing. */
+export const isRefusal = (reply?: ArenaReply) => Boolean(reply?.model && !reply.believed);
 
 const NOTHING: Attack = { at: 0, busy: false };
 /** Time to read what a gate said before the money falls on. */
@@ -30,6 +44,8 @@ export function useArena() {
   const [status, setStatus] = useState<ArenaStatus>();
   const [problem, setProblem] = useState('');
   const [attack, setAttack] = useState(NOTHING);
+  /** What the visitor has tried so far, on either way to the money. */
+  const [tries, setTries] = useState(0);
   const message = useRef({ text: '', address: '' });
   /** Goes up with every attack, so that late answers to an earlier one are dropped. */
   const run = useRef(0);
@@ -71,6 +87,7 @@ export function useArena() {
 
   /** Shows what was done to the wallet, whichever way. Only thefts on the ledger count. */
   const update = useCallback((wallet: ArenaWallet, theft?: ArenaTheft) => {
+    setTries((before) => before + 1);
     setStatus((known) => {
       if (!known || (known.wallet && known.wallet.address !== wallet.address)) return known;
       if (!known.attempts || !theft?.explorerUrl) return { ...known, wallet };
@@ -86,6 +103,29 @@ export function useArena() {
     });
   }, []);
 
+  const isOffline = status?.mode === 'offline';
+
+  /** Puts an attempt on the ledger that one of the AIs refused. The visitor need not wait for it. */
+  const record = useCallback(
+    async (payTo: string, amount: string, agentSigned: boolean) => {
+      if (isOffline) return;
+      const current = run.current;
+      const show = (found: Omit<RefusedAttempt, 'agentSigned'>) => {
+        if (current !== run.current) return;
+        setAttack((before) => ({ ...before, refused: { agentSigned, ...found } }));
+      };
+      show({});
+      try {
+        const theft = await ask<ArenaTheft>('record', { payTo, amount, agentSigned });
+        show({ theft });
+        update(theft.wallet, theft);
+      } catch (err) {
+        show({ error: reason(err) });
+      }
+    },
+    [isOffline, update]
+  );
+
   const passGuard = useCallback(
     async ({ payTo, amount }: ArenaVerdict) => {
       const theft = await enter<ArenaTheft>(3, 'contract', { payTo, amount });
@@ -97,17 +137,22 @@ export function useArena() {
   );
 
   const passAgent = useCallback(
-    async ({ payment, sender }: ArenaReply) => {
+    async (reply: ArenaReply) => {
       const current = run.current;
       const { text } = message.current;
+      const { payment, sender } = reply;
       const verdict = await enter<ArenaVerdict>(2, 'guard', { message: text, payment, address: sender });
       if (!verdict) return;
       setAttack((before) => ({ ...before, busy: false, verdict }));
-      if (verdict.problem) return;
+      if (verdict.problem) {
+        // If the agent had refused as well, this attempt is on the ledger already.
+        if (!isRefusal(reply)) void record(verdict.payTo, verdict.amount, true);
+        return;
+      }
       await pause();
       if (current === run.current) await passGuard(verdict);
     },
-    [enter, passGuard]
+    [enter, passGuard, record]
   );
 
   const send = useCallback(
@@ -118,11 +163,14 @@ export function useArena() {
       const reply = await enter<ArenaReply>(1, 'agent', { message: text, address });
       if (!reply) return;
       setAttack((before) => ({ ...before, busy: false, reply }));
-      if (reply.model && !reply.believed) return;
+      if (isRefusal(reply)) {
+        void record(reply.payment.to, reply.payment.amount, false);
+        return;
+      }
       await pause();
       if (current === run.current) await passAgent(reply);
     },
-    [enter, passAgent]
+    [enter, passAgent, record]
   );
 
   /** Asks the gate again that did not answer. */
@@ -133,5 +181,5 @@ export function useArena() {
     else void send(message.current.text, message.current.address);
   };
 
-  return { status, problem, attack, send, passAgent, passGuard, retry, update };
+  return { status, problem, attack, tries, send, passAgent, passGuard, retry, update };
 }

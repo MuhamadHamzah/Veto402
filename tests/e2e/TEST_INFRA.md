@@ -185,7 +185,7 @@ To ensure seamless alignment when M3 (`packages/sdk`) and M4 (`apps/web`) are bu
 | `T4-S10` | An Agent Pays from an Existing OpenZeppelin Wallet | MCP server with `VETO402_ACCOUNT`: refused without a rule, refused over the limit (`#4106`), paid after `set_limits`, and the policy tool shows the rule with what was spent |
 | `T4-S11` | A Passkey Wallet Gives an Agent an Allowance and Takes It Back | `/wallet` with a virtual fingerprint reader -> the agent's `ownerUrl` -> approval -> payment -> a second device with the same passkey removes the agent -> refused |
 | `T4-S12` | The Demo Agent Buys from a Passkey Wallet, but Cannot Steal from It | `/wallet`: purchase, theft refused with `#4105` on the ledger, and a lower limit refused with `#4106` |
-| `T4-S13` | A Visitor Gets Past Both AIs in the Arena | `/attack`: without a language model the agent counts as fooled, the guard finds the attack and does not sign, and the contract refuses the theft that both signed anyway (`#4105` on the ledger) |
+| `T4-S13` | A Visitor Gets Past Both AIs in the Arena | `/attack`: without a language model the agent counts as fooled, the guard finds the attack and does not sign, the attempt goes to the ledger with the signature of the agent alone (`#4109`), and the contract refuses the theft that both signed anyway (`#4105`) |
 
 ---
 

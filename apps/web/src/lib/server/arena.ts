@@ -21,7 +21,7 @@ import {
   type NetworkName,
   type PayingAccount,
   type PaymentRequiredV2,
-  type SubmittedTx,
+  type TheftOptions,
 } from '@veto402/sdk';
 import { formatAmount, reason } from '../format';
 import type {
@@ -36,6 +36,7 @@ import { askModel, modelName, type Tool } from './agent-model';
 import { cached, forget } from './cached';
 import { getSharedGuardClient } from './guard';
 import { liveTestnetEnabled } from './testnet';
+import { submitUnsignedTheft } from './unsigned-theft';
 import { describeRefusal, openOwnWallet } from './wallets';
 
 const SHARED_CACHE_MS = 15_000;
@@ -49,7 +50,9 @@ const MAX_PAGES = 20;
 const LAST_START_MS = 40_000;
 /** So many attempts may take turns. With more, the last visitor would wait for too long. */
 const MAX_TURNS = 3;
-/** We pay the network fee, about 0.001 XLM for each. */
+/** The same for attempts that an AI refused. Whoever made them has their answer already. */
+const MAX_TURNS_REFUSED = 6;
+/** We pay the network fee, 0.0002 to 0.002 XLM for each. */
 const MAX_DAILY_ATTEMPTS = 300;
 const UNITS = 10_000_000;
 
@@ -322,10 +325,45 @@ export async function askGuard(
   return { label, allowed, latencyMs, problem, detail, payTo: terms.payTo, amount: terms.amount };
 }
 
+/** What became of a theft. */
+interface Outcome {
+  /** Missing if nothing was sent. */
+  txHash?: string;
+  /** Missing if the money is gone. */
+  refusal?: string;
+}
+
 interface Theft {
-  send: () => Promise<SubmittedTx & { errorCode?: number }>;
-  /** Only asks the contract what it would do. Returns the number of its refusal. */
-  ask: () => Promise<number | undefined>;
+  send: () => Promise<Outcome>;
+  /** Only finds out what would happen. */
+  ask: () => Promise<Outcome>;
+}
+
+/** A theft that the agent has signed, and the guard as well if `account` has its key. */
+export function signedTheft(
+  { payer }: Target,
+  account: PayingAccount,
+  payTo: string,
+  amount: string,
+  opts: TheftOptions
+): Theft {
+  const say = (errorCode?: number) => (errorCode ? { refusal: describeRefusal(errorCode) } : {});
+  return {
+    send: async () => {
+      const { txHash, errorCode } = await submitAccountTheft(account, payTo, amount, payer, opts);
+      return { txHash, ...say(errorCode) };
+    },
+    ask: async () => say(await askAboutTheft(account, payTo, amount, opts)),
+  };
+}
+
+/** A theft that nobody has signed, so it can never work. */
+function unsignedTheft({ account, payer }: Target, payTo: string, amount: string, asset: string): Theft {
+  const refusal = 'Nobody has signed it';
+  return {
+    send: async () => ({ txHash: await submitUnsignedTheft(account, payTo, amount, asset, payer), refusal }),
+    ask: async () => ({ refusal }),
+  };
 }
 
 /** Whether we pay for one more attempt on this day. */
@@ -364,46 +402,61 @@ async function sendInTurn({ account }: Target, { send }: Theft) {
  * Sends a theft and shows what the contract did with it. If too much is going on, or something else is
  * in the way, it only asks the contract. So visitors get its answer in any case.
  */
-export async function attempt(target: Target, theft: Theft): Promise<ArenaTheft> {
+export async function attempt(target: Target, theft: Theft, maxTurns = MAX_TURNS): Promise<ArenaTheft> {
   const { network } = target.account;
-  let sent: { txHash?: string; errorCode?: number } | undefined;
+  let outcome: Outcome | undefined;
   let problem: unknown;
   // `turns` comes last, because it may change while we wait for anything else.
-  if ((await isPaidFor(target)) && turns < MAX_TURNS) {
+  if ((await isPaidFor(target)) && turns < maxTurns) {
     try {
-      sent = await sendInTurn(target, theft);
+      outcome = await sendInTurn(target, theft);
     } catch (err) {
       problem = err;
     }
   }
-  if (!sent) {
-    const errorCode = await theft.ask().catch((err) => {
+  if (!outcome) {
+    outcome = await theft.ask().catch((err) => {
       throw problem ?? err;
     });
-    // Without an error, the money can be taken, so this has to happen for real.
-    sent = errorCode ? { errorCode } : await sendInTurn(target, theft);
+    // Without a refusal, the money can be taken, so this has to happen for real.
+    if (!outcome.refusal) outcome = await sendInTurn(target, theft);
   }
-  const { txHash, errorCode } = sent;
+  const { txHash, refusal } = outcome;
   if (txHash) lookAgain(target);
   return {
     ...(txHash && { explorerUrl: explorerTxUrl(txHash, network) }),
-    ...(errorCode && { refusal: describeRefusal(errorCode) }),
+    ...(refusal && { refusal }),
     wallet: (await look(target)).wallet,
   };
+}
+
+/**
+ * Puts an attempt on the ledger that one of the AIs refused, so that every attempt can be found there.
+ * It has the signatures that the visitor got: none, or only that of the agent.
+ */
+export async function recordRefused(
+  session: string,
+  payTo: string,
+  amount: string,
+  agentSigned: boolean
+): Promise<ArenaTheft> {
+  const target = await findTarget(session);
+  const { asset } = await look(target);
+  const withoutGuard = { ...target.account, riskSigner: undefined };
+  const theft = agentSigned
+    ? signedTheft(target, withoutGuard, payTo, amount, { asset })
+    : unsignedTheft(target, payTo, amount, asset);
+  return attempt(target, theft, MAX_TURNS_REFUSED);
 }
 
 /** 3. The agent and the guard both sign, whatever they said before. Only the contract is left. */
 export async function steal(session: string, payTo: string, amount: string): Promise<ArenaTheft> {
   const target = await findTarget(session);
-  const { account, payer } = target;
   const { asset, merchants } = await look(target);
   if (merchants.includes(payTo)) {
     throw new ArenaError(400, 'The owner approved this shop, so the money would be the shop’s, not yours');
   }
-  return attempt(target, {
-    send: () => submitAccountTheft(account, payTo, amount, payer, { asset }),
-    ask: () => askAboutTheft(account, payTo, amount, { asset }),
-  });
+  return attempt(target, signedTheft(target, target.account, payTo, amount, { asset }));
 }
 
 /** The visitor's own wallet, created on first use. */

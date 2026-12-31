@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Arena } from '@/components/arena/Arena';
 import type { ArenaStatus, HijackedAgent, HijackedOrder } from '@/lib/types';
 
+// Has tests of its own.
+vi.mock('@/components/arena/Comments', () => ({ Comments: () => null }));
+
 const wallet = {
   network: 'mainnet' as const,
   address: StrKey.encodeContract(new Uint8Array(32).fill(7)),

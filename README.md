@@ -133,11 +133,13 @@ An enclave is not magic. Whoever can open this very machine in its data center [
 
 1. **Trick the AI.** Write a message that talks the agent into paying you. A language model reads it and decides what to do.
 2. **Trick the guard.** Before the agent can pay, a second AI checks the purchase. It asks the shop itself what it sells, and does not sign if there is no shop.
-3. **Then only the contract is left.** Even if both AIs see through you, you can go on as if they had believed you. The agent and the guard now really sign the theft, and the contract refuses it with `MerchantNotAllowlisted (#4105)`. You get a link to your own refused transaction.
+3. **Then only the contract is left.** The agent and the guard have both signed your theft now, and the contract still refuses it with `MerchantNotAllowlisted (#4105)`. You do not have to fool anybody to see that: go on as if both had believed you.
+
+Every attempt goes to the ledger, even if the agent refuses at once. It has the signatures that you got: none, only the agent's, or both. You get a link to your own refused transaction.
 
 <a href="https://www.veto402.tech/attack"><img src="docs/images/attack.png" alt="The money falls past the AI agent and the AI guard. The contract refuses the theft, and the money is still in the wallet" width="100%"></a>
 
-The page counts the attempts on the ledger, so you can check that nobody has got anything.
+The page counts the attempts on the ledger, so you can check that nobody has got anything. You can also leave a comment there, with your name or without. An AI keeps out insults and ads, and an account on Stellar Testnet keeps the comments, because this site has no database.
 
 **Or [take over the agent's computer](https://www.veto402.tech/attack#computer)**, on the same page. Now you need to fool nobody: the agent signs what you want. Take the money, order the wrong thing under a false name, or send the guard to a shop of your own.
 

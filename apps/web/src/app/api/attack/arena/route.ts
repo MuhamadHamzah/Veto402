@@ -1,6 +1,6 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import type { NextRequest } from 'next/server';
-import { askAgent, askGuard, isPayee, openArena, steal } from '@/lib/server/arena';
+import { askAgent, askGuard, isPayee, openArena, recordRefused, steal } from '@/lib/server/arena';
 import { bad, isAddress, takeStep } from '@/lib/server/attack-step';
 import type { Limit } from '@/lib/server/rate-limit';
 import { liveTestnetEnabled } from '@/lib/server/testnet';
@@ -13,11 +13,15 @@ export const maxDuration = 60;
 const MAX_MESSAGE = 1500;
 const DAY = 86_400;
 
-/** Per visitor. The agent costs quota of the AI service, and the contract a network fee. */
+/** What the agent costs of the AI service's quota. Every message can end up on the ledger. */
+const MESSAGES: Limit[] = [[8, 60], [60, DAY]];
+/** Per visitor. */
 const LIMITS = {
   wallet: [[6, 60]],
-  agent: [[8, 60], [60, DAY]],
+  agent: MESSAGES,
   guard: [[20, 60]],
+  record: MESSAGES,
+  // The network fee is ten times as high with both signatures.
   contract: [[3, 60], [15, DAY]],
 } satisfies Record<string, Limit[]>;
 
@@ -32,14 +36,18 @@ function isPayment(value: unknown): value is ArenaPayment {
 /**
  * One attack, gate by gate. The visitor decides when it goes on, and may assume that a gate was fooled.
  * `wallet`: opens the wallet under attack. `agent`: the AI agent reads the message, and may pay.
- * `guard`: the AI guard judges that payment. `contract`: both sign a theft, and only the ledger is left.
+ * `guard`: the AI guard judges that payment. `record`: puts an attempt on the ledger that one of the two
+ * refused. `contract`: both sign a theft, and only the ledger is left.
  */
 export function POST(req: NextRequest) {
-  return takeStep(req, LIMITS, (step, session, { message, address, payment, payTo, amount }) => {
+  return takeStep(req, LIMITS, (step, session, body) => {
+    const { message, address, payment, payTo, amount, agentSigned } = body;
     if (step === 'wallet') return openArena(session);
-    if (step === 'contract') {
+    if (step === 'contract' || step === 'record') {
       if (!isAddress(payTo) || !isAmount(amount)) throw bad('Unknown payment');
-      return liveTestnetEnabled() ? steal(session, payTo, amount) : { skipped: true };
+      if (!liveTestnetEnabled()) return { skipped: true };
+      if (step === 'contract') return steal(session, payTo, amount);
+      return recordRefused(session, payTo, amount, agentSigned === true);
     }
 
     if (typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE) {

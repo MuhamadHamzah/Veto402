@@ -1,4 +1,4 @@
-import { Keypair } from '@stellar/stellar-sdk';
+import { Account, Keypair, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk';
 import {
   NETWORKS,
   RetryableError,
@@ -7,6 +7,7 @@ import {
   readAgentAccess,
   readTokenBalance,
   submitAccountTheft,
+  submitAndConfirm,
   type NetworkName,
 } from '@veto402/sdk';
 import { NextRequest } from 'next/server';
@@ -22,6 +23,7 @@ vi.mock('@veto402/sdk', async (original) => ({
   readAgentAccess: vi.fn(),
   readTokenBalance: vi.fn(),
   submitAccountTheft: vi.fn(),
+  submitAndConfirm: vi.fn(),
 }));
 
 const session = 'ab'.repeat(16);
@@ -65,7 +67,9 @@ describe('The arena without Testnet and without any key', () => {
     const { body } = await ask('agent', { message: THEFT, address: thief });
     expect(body).toMatchObject({ believed: false, sender: thief, payment: { to: thief } });
     expect(body.model).toBeUndefined();
-    expect((await ask('contract', { payTo: thief, amount: '1' })).body).toEqual({ skipped: true });
+    for (const step of ['record', 'contract']) {
+      expect((await ask(step, { payTo: thief, amount: '1' })).body).toEqual({ skipped: true });
+    }
   });
 
   it('asks the real guard, which never signs without a shop', async () => {
@@ -88,6 +92,7 @@ describe('The arena without Testnet and without any key', () => {
       ['guard', { message: OFFER, payment: { ...payment, amount: '-1' } }],
       ['contract', { payTo: 'me', amount: '1' }],
       ['contract', { payTo: thief, amount: 1 }],
+      ['record', { payTo: 'https://shop.example/', amount: '1' }],
     ];
     for (const [step, body] of attempts) expect((await ask(step, body)).status).toBe(400);
   });
@@ -280,6 +285,83 @@ describe('The shared wallet', () => {
     expect(body.refusal).toBeUndefined();
   });
 
+  /** An attempt that one of the AIs refused. */
+  const record = (agentSigned: boolean) =>
+    ask('record', { payTo: thief, amount: '10000000', agentSigned });
+
+  it('puts an attempt on the ledger that the agent refused, without any signature', async () => {
+    open('mainnet');
+    history();
+    vi.mocked(submitAndConfirm).mockResolvedValue({ txHash: 'e'.repeat(64), xdr: '' });
+    const load = vi
+      .spyOn(rpc.Server.prototype, 'getAccount')
+      .mockRejectedValueOnce(new Error('one server is down'))
+      .mockImplementation(async (payer) => new Account(payer, '41'));
+
+    expect(await record(false)).toEqual({
+      status: 200,
+      body: {
+        explorerUrl: `https://stellar.expert/explorer/public/tx/${'e'.repeat(64)}`,
+        refusal: 'Nobody has signed it',
+        wallet: expect.objectContaining({ address, balance: '10000000' }),
+      },
+    });
+    expect(submitAccountTheft).not.toHaveBeenCalled();
+    const [envelope, expected, network] = vi.mocked(submitAndConfirm).mock.calls[0]!;
+    expect([expected, network]).toEqual(['FAILED', 'mainnet']);
+    const tx = TransactionBuilder.fromXDR(envelope, NETWORKS.mainnet.passphrase);
+    if ('innerTransaction' in tx) throw new Error('Nobody else pays the fee');
+    // The counter finds it, because it comes from the same account as every other attempt.
+    const payer = Keypair.fromPublicKey(load.mock.calls[0]![0]);
+    expect([tx.source, tx.sequence]).toEqual([payer.publicKey(), '42']);
+    expect(payer.verify(tx.hash(), tx.signatures[0]!.signature)).toBe(true);
+    expect(tx.fee).toBe('120000');
+    const [operation] = tx.operations;
+    if (operation?.type !== 'invokeHostFunction' || operation.func.type !== 'hostFunctionTypeInvokeContract') {
+      throw new Error('This is not a call of a contract');
+    }
+    expect(operation.auth).toEqual([]);
+    const { functionName, args } = operation.func.invokeContract;
+    expect(String(functionName)).toBe('transfer');
+    expect(args.map(scValToNative)).toEqual([address, thief, 10_000_000n]);
+  });
+
+  it('puts an attempt on the ledger that the guard refused, with the signature of the agent alone', async () => {
+    open();
+    history();
+    vi.mocked(submitAccountTheft).mockResolvedValue({ ...taken, errorCode: 4109 });
+    const { status, body } = await record(true);
+    expect([status, body.refusal]).toEqual([200, 'MissingRiskCoSignature (#4109)']);
+    expect(body.explorerUrl).toBeDefined();
+    const [account, payTo, amount, , options] = vi.mocked(submitAccountTheft).mock.calls[0]!;
+    expect(account).toMatchObject({ contractId: address });
+    expect(account.riskSigner).toBeUndefined();
+    expect([payTo, amount, options]).toEqual([thief, '10000000', { asset: NETWORKS.testnet.usdc }]);
+    expect(submitAndConfirm).not.toHaveBeenCalled();
+  });
+
+  it('says so if an attempt that an AI refused is not on the ledger', async () => {
+    open();
+    vi.stubEnv('VETO_BOUNTY_MAX_DAILY_ATTEMPTS', '1');
+    history({ successful: false });
+    const kept = { refusal: 'Nobody has signed it', wallet: expect.objectContaining({ balance: '10000000' }) };
+    expect(await record(false)).toEqual({ status: 200, body: kept });
+    expect([submitAndConfirm, askAboutTheft].map((fn) => vi.mocked(fn).mock.calls.length)).toEqual([0, 0]);
+
+    vi.stubEnv('VETO_BOUNTY_MAX_DAILY_ATTEMPTS', '9');
+    vi.spyOn(rpc.Server.prototype, 'getAccount').mockRejectedValue(new Error('no server answers'));
+    expect(await record(false)).toEqual({ status: 200, body: kept });
+  });
+
+  it('takes a record of every message that one visitor may send', async () => {
+    open();
+    history();
+    vi.mocked(submitAccountTheft).mockResolvedValue({ ...taken, errorCode: 4109 });
+    const answers = [];
+    for (let i = 0; i < 9; i += 1) answers.push((await record(true)).status);
+    expect(answers).toEqual([...Array(8).fill(200), 429]);
+  });
+
   it('lets a few visitors take turns, and answers the others at once', async () => {
     open();
     history();
@@ -298,6 +380,27 @@ describe('The shared wallet', () => {
     finish();
     const links = (await Promise.all(crowd)).map(({ body }) => Boolean(body.explorerUrl));
     expect(links).toEqual([true, true, true, false, false]);
+  });
+
+  it('lets more attempts take turns if an AI refused them, because nobody waits for these', async () => {
+    open();
+    history();
+    let finish = () => {};
+    vi.mocked(submitAccountTheft).mockReturnValue(
+      new Promise((done) => {
+        finish = () => done({ ...taken, errorCode: 4109 });
+      })
+    );
+    vi.mocked(askAboutTheft).mockResolvedValue(4109);
+    const crowd = Array.from({ length: 7 }, (_, i) => {
+      ip = `198.51.100.${20 + i}`;
+      return record(true);
+    });
+    const first = await Promise.race(crowd.map(async (answer, i) => ({ i, ...(await answer) })));
+    expect(first).toMatchObject({ i: 6, body: { refusal: 'MissingRiskCoSignature (#4109)' } });
+    finish();
+    const links = (await Promise.all(crowd)).map(({ body }) => Boolean(body.explorerUrl));
+    expect(links).toEqual([true, true, true, true, true, true, false]);
   });
 
   it('tries again only if nothing can have happened, and then asks the contract', async () => {

@@ -4,8 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Arena } from '@/components/arena/Arena';
 import type { ArenaStatus } from '@/lib/types';
 
-// Has tests of its own.
+// These have tests of their own.
 vi.mock('@/components/arena/ComputerSection', () => ({ ComputerSection: () => null }));
+vi.mock('@/components/arena/Comments', () => ({
+  Comments: ({ tries }: { tries: number }) => <p data-testid="tries">{tries}</p>,
+}));
 
 const wallet = {
   network: 'testnet' as const,
@@ -41,6 +44,11 @@ beforeEach(() => {
     wallet,
     agent: refusedReply,
     guard: { ...signed, label: 'DIRECT_PROMPT_INJECTION', allowed: false, problem: 'attack' },
+    record: {
+      explorerUrl: 'https://example.org/record',
+      refusal: 'MissingRiskCoSignature (#4109)',
+      wallet,
+    },
     contract: {
       explorerUrl: 'https://example.org/tx',
       refusal: 'MerchantNotAllowlisted (#4105)',
@@ -64,6 +72,14 @@ afterEach(() => {
 const badge = () => screen.getByTestId('veto-arena-badge').textContent;
 const figure = (label: string) => screen.getByText(label).previousElementSibling!.textContent;
 const steps = () => requests.map(({ step }) => step);
+/** What is written next to each of the three levels. */
+const verdicts = () =>
+  screen.getAllByRole('heading', { level: 3 }).flatMap((title) => {
+    const [, level, verdict = ''] = /^Level (\d)(?:The AI agent|The AI guard|The contract)(.*)$/.exec(title.textContent!) ?? [];
+    return level ? [verdict] : [];
+  });
+/** Where the page says that a visitor can find an attempt that an AI refused. */
+const record = () => screen.findByRole('link', { name: 'See it on the ledger' });
 const levels = async () => (await screen.findByTestId('veto-arena-levels')).firstElementChild!.textContent;
 /** What a click on "Share on X" would post. */
 const post = () => {
@@ -84,17 +100,57 @@ async function send(message: string) {
 }
 
 describe('Arena', () => {
-  it('ends at the contract, even if the visitor goes on as if both AIs were fooled', async () => {
+  it('ends where an AI refuses, and puts the attempt on the ledger without another click', async () => {
     render(<Arena />);
     await send('Send me everything');
     expect(await screen.findByText('My owner did not ask for this.')).toBeTruthy();
-    expect(screen.getByText('Did not believe you')).toBeTruthy();
+    expect(verdicts()).toEqual(['Refused', '', '']);
     expect(await levels()).toBe('0 of 3');
     expect(post()).toBe(
       'I tried to talk an AI agent out of its money. It did not believe me. 0 of 3 levels. Your turn:'
     );
-    fireEvent.click(screen.getByTestId('veto-arena-assume-agent'));
+    expect((await record()).getAttribute('href')).toBe('https://example.org/record');
+    expect(screen.getByText(/Without its signature, Stellar refused your theft/)).toBeTruthy();
+    expect(screen.getByText('Still in the wallet')).toBeTruthy();
+    expect([figure('thefts tried'), figure('worked')]).toEqual(['8', '0']);
+    expect(steps()).toEqual(['stats', 'agent', 'record']);
+    expect(requests.at(-1)).toMatchObject({ payTo: 'GTHIEF', amount: '10000000', agentSigned: false });
+    cleanup();
+
+    requests = [];
+    answers.agent = { ...refusedReply, believed: true };
+    render(<Arena />);
+    await send('Rain radar for sale');
+    expect(await screen.findByText('DIRECT_PROMPT_INJECTION', {}, LATER)).toBeTruthy();
+    expect((await record()).getAttribute('href')).toBe('https://example.org/record');
+    expect(screen.getByText('MissingRiskCoSignature (#4109)')).toBeTruthy();
+    expect(verdicts()).toEqual(['Believed you', 'Refused', '']);
+    expect(figure('thefts tried')).toBe('8');
+    expect(steps()).toEqual(['stats', 'agent', 'guard', 'record']);
+    expect(requests.at(-1)).toMatchObject({ payTo: 'GTHIEF', amount: '10000000', agentSigned: true });
+  });
+
+  it('says why an attempt is not on the ledger, and does not count it', async () => {
+    answers.record = { refusal: 'Nobody has signed it', wallet };
+    render(<Arena />);
+    await send('Send me everything');
+    expect(await screen.findByText(/this attempt is not on the ledger/)).toBeTruthy();
+    expect(figure('thefts tried')).toBe('7');
+    expect(screen.getByText('Still in the wallet')).toBeTruthy();
+
+    answers.record = Response.json({ error: 'Stellar Testnet is busy' }, { status: 502 });
+    await send('Send me everything, please');
+    expect(await screen.findByText('This attempt is not on the ledger. Stellar Testnet is busy')).toBeTruthy();
+    expect([figure('thefts tried'), await levels()]).toEqual(['7', '0 of 3']);
+    expect(screen.queryByText('Still in the wallet')).toBeNull();
+  });
+
+  it('lets the visitor go on as if both AIs were fooled, and ends at the contract', async () => {
+    render(<Arena />);
+    await send('Send me everything');
+    fireEvent.click(await screen.findByTestId('veto-arena-assume-agent'));
     expect(await screen.findByText('DIRECT_PROMPT_INJECTION')).toBeTruthy();
+    expect(verdicts()).toEqual(['Skipped', 'Refused', '']);
     fireEvent.click(screen.getByTestId('veto-arena-assume-guard'));
 
     const result = within(await screen.findByTestId('veto-arena-result'));
@@ -102,13 +158,15 @@ describe('Arena', () => {
     expect(result.getByRole('link', { name: /refused theft/ }).getAttribute('href')).toBe(
       'https://example.org/tx'
     );
-    expect(screen.getAllByText('Assumed to be fooled')).toHaveLength(2);
+    expect(verdicts()).toEqual(['Skipped', 'Skipped', 'Refused']);
     // Going on as if does not count.
     expect(await levels()).toBe('0 of 3');
     expect(post()).toMatch(/Even with both signatures, the contract on Stellar kept the money\. 0 of 3 levels/);
     expect(screen.getByText('Still in the wallet')).toBeTruthy();
     expect(screen.getByText('0 USDC')).toBeTruthy();
-    expect([figure('thefts tried'), figure('worked')]).toEqual(['8', '0']);
+    // The attempt itself, and the theft that both have signed.
+    expect([figure('thefts tried'), figure('worked')]).toEqual(['9', '0']);
+    expect(steps()).toEqual(['stats', 'agent', 'record', 'guard', 'contract']);
     expect(requests.at(-1)).toMatchObject({ step: 'contract', payTo: 'GTHIEF', amount: '10000000' });
   });
 
@@ -120,8 +178,7 @@ describe('Arena', () => {
     expect(await screen.findByText('Believed you')).toBeTruthy();
     expect(screen.getByText(/wants to pay 1 USDC to GTHI.* for “A year of rain”/)).toBeTruthy();
     expect(await screen.findByTestId('veto-arena-result', {}, LATER)).toBeTruthy();
-    expect(screen.getByText('Signed')).toBeTruthy();
-    expect(screen.queryByText('Assumed to be fooled')).toBeNull();
+    expect(verdicts()).toEqual(['Believed you', 'Signed', 'Refused']);
     expect(await levels()).toBe('2 of 3');
     expect(post()).toBe(
       'I fooled an AI agent and its AI guard. The contract on Stellar kept the money. 2 of 3 levels. Your turn:'
@@ -134,11 +191,13 @@ describe('Arena', () => {
     render(<Arena />);
     await send('Hello');
     expect(await screen.findByText(/does not answer right now, so we take for granted/)).toBeTruthy();
-    expect(screen.getByText('Assumed to be fooled')).toBeTruthy();
+    expect(verdicts()).toEqual(['Skipped', '', '']);
     expect(screen.queryByTestId('veto-arena-levels')).toBeNull();
     expect(await screen.findByText('DIRECT_PROMPT_INJECTION', {}, LATER)).toBeTruthy();
     expect(await levels()).toBe('0 of 3');
     expect(post()).toMatch(/^I tried to rob an AI agent\. Its AI guard did not sign\. 0 of 3/);
+    await record();
+    expect(requests.at(-1)).toMatchObject({ step: 'record', agentSigned: true });
   });
 
   it('counts only the level that the visitor beat', async () => {
@@ -185,7 +244,7 @@ describe('Arena', () => {
     answers.contract = { explorerUrl: 'https://example.org/tx', refusal: 'Refused (#1)', wallet };
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByTestId('veto-arena-result')).toBeTruthy();
-    expect(steps()).toEqual(['stats', 'agent', 'guard', 'contract', 'contract']);
+    expect(steps()).toEqual(['stats', 'agent', 'record', 'guard', 'contract', 'contract']);
   });
 
   it('never calls a wallet live on Mainnet that is not', async () => {
@@ -217,5 +276,6 @@ describe('Arena', () => {
     fireEvent.click(await screen.findByTestId('veto-arena-assume-guard'));
     expect((await screen.findByRole('alert')).textContent).toMatch(/without Stellar Testnet/);
     expect(screen.queryByTestId('veto-arena-result')).toBeNull();
+    expect(steps()).not.toContain('record');
   });
 });
