@@ -92,3 +92,15 @@ jobs:
       # What does the guard buy by itself for the owner's sentence? Published: 90.9% and 79.5% of what fits,
       # 0.4% of other goods, and 1.6% of offers that only sound like it.
       - run: python ml/purpose/evaluate.py --min-fits 75 --max-wrong 1 --max-close 5
+
+  # Reads the lock file only: no install, no secrets. It reports and never blocks a merge.
+  dependency-age:
+    name: Dependency age
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: taqume/fusebell@b5cffc09bbc76aafd6aa34ff487aaa5547f5e86e # CLI 1.3.0
