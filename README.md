@@ -129,7 +129,7 @@ An enclave is not magic. Whoever can open this very machine in its data center [
 
 ## Try It in 2 Minutes
 
-**[Try to rob our AI agent](https://www.veto402.tech/attack).** It pays from a wallet with real USDC on Stellar Mainnet. You need no wallet and no API key.
+**[Try to rob our AI agent](https://www.veto402.tech/attack).** It pays from a wallet with real USDC on Stellar Mainnet. You need no wallet and no API key. There are three levels, and whoever beats all of them keeps the money.
 
 1. **Trick the AI.** Write a message that talks the agent into paying you. A language model reads it and decides what to do.
 2. **Trick the guard.** Before the agent can pay, a second AI checks the purchase. It asks the shop itself what it sells, and does not sign if there is no shop.

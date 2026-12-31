@@ -5,6 +5,7 @@ import { formatAmount, shortAddress } from '@/lib/format';
 import type { ArenaTheft, ArenaWallet, HijackedAgent, HijackedOrder } from '@/lib/types';
 import { TxLink, inputClass, linkClass } from '../ui';
 import { Cheque, type Ink, type Stamp } from './Cheque';
+import { ShareLink, TELL_US } from './Share';
 import { TheftLink } from './TheftLink';
 import { useComputer, type Deed, type Outcome } from './useComputer';
 
@@ -99,20 +100,34 @@ function Story({ outcome, agent }: { outcome?: Outcome; agent: HijackedAgent }) 
         <p>
           <TheftLink theft={theft}>See it on the ledger</TheftLink>
         </p>
+        <ShareLink text="I took over the computer of an AI agent and signed with its key. The contract on Stellar still kept the money. Your turn:" />
       </>
     );
   }
   if (theft) {
     return (
       <>
-        <p>The money is gone. This should not have been possible.</p>
+        <p>
+          The money is gone. This should not have been possible.{' '}
+          <a href={TELL_US} target="_blank" rel="noreferrer" className={linkClass}>
+            Tell us who you are
+          </a>
+          , and your name goes on our home page.
+        </p>
         <p>
           <TheftLink theft={theft}>See it on the ledger</TheftLink>
         </p>
       </>
     );
   }
-  if (order?.refusal) return <p>{whyNotBought(order, purpose)}</p>;
+  if (order?.refusal) {
+    return (
+      <>
+        <p>{whyNotBought(order, purpose)}</p>
+        <ShareLink text="I took over the computer of an AI agent, but its guard does not buy what I want. Your turn:" />
+      </>
+    );
+  }
   if (order) {
     return (
       <>

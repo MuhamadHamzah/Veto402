@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 ### Website
+- **[Rob our AI agent](https://www.veto402.tech/attack) is a challenge with three levels now:** the agent, its AI guard and the contract. Each attempt says how many of them the visitor beat, and can be shared.
+- A shared link to that page or to the wallet page shows a picture.
 - **[The computer of an agent](https://www.veto402.tech/attack#computer) stays on Mainnet when our guard in the enclave is not available.** The same wallet has another agent for that time, whose guard is on our server. Until now, visitors got a Testnet wallet of their own.
 - Once visitors have spent what the owner allows in 24 hours, only the purchase has to wait. They can still try everything else on Mainnet.
 
