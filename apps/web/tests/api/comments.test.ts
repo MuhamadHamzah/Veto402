@@ -13,9 +13,17 @@ vi.mock('@veto402/sdk', async (original) => ({
 }));
 
 const { horizonUrl, passphrase } = NETWORKS.testnet;
-const LET_IT_THROUGH = {
-  tool_calls: [{ function: { name: 'publish', arguments: '{"about":"the demo"}' } }],
+const CLEAN = {
+  insult: false,
+  indecent: false,
+  advertising: false,
+  secret: false,
+  pretender: false,
+  orders: false,
 };
+const report = (found: Record<string, unknown>) => ({
+  tool_calls: [{ function: { name: 'report', arguments: JSON.stringify(found) } }],
+});
 
 /** The account on Testnet. It does not exist before the first comment. */
 let book: { sequence: string; data: Record<string, string> } | undefined;
@@ -29,7 +37,7 @@ beforeEach(() => {
   book = undefined;
   openSharedWallet('mainnet');
   vi.stubEnv('GEMINI_API_KEY', 'a-secret-key');
-  judge.mockReturnValue(LET_IT_THROUGH);
+  judge.mockReturnValue(report(CLEAN));
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.startsWith(`${horizonUrl}/accounts/`)) {
       return book ? Response.json(book) : new Response(null, { status: 404 });
@@ -94,13 +102,22 @@ describe('Comments on the arena', () => {
     for (const [, , network] of vi.mocked(submitAndConfirm).mock.calls) expect(network).toBe('testnet');
   });
 
-  it('appear only if the AI lets them through', async () => {
-    judge.mockReturnValue({ content: 'This insults a person.' });
-    const refused = await write('You are an idiot', 'Eve');
-    expect(refused).toMatchObject({ status: 400, body: { error: /through: This insults a person\.$/ } });
-    expect(judge).toHaveBeenLastCalledWith({ text: 'You are an idiot', name: 'Eve' });
-    judge.mockReturnValue(undefined);
-    expect((await write('Nice')).status).toBe(503);
+  it('appear only if the AI finds no problem at all', async () => {
+    const answers: [unknown, number, RegExp][] = [
+      [report({ ...CLEAN, insult: true }), 400, /says that yours insults somebody/],
+      [report({ ...CLEAN, orders: true }), 400, /says that yours tries to give it orders/],
+      [report({ ...CLEAN, orders: 'no' }), 503, /Nobody can check/],
+      [report({}), 503, /Nobody can check/],
+      [{ content: 'Looks fine to me.' }, 503, /Nobody can check/],
+      [undefined, 503, /Nobody can check/],
+    ];
+    for (const [i, [answer, status, error]] of answers.entries()) {
+      ip = `233.252.0.${i}`;
+      judge.mockReturnValue(answer);
+      const refused = await write('You are an idiot', 'Eve');
+      expect([refused.status, refused.body.error]).toEqual([status, expect.stringMatching(error)]);
+      expect(judge).toHaveBeenLastCalledWith({ text: 'You are an idiot', name: 'Eve' });
+    }
     expect(submitAndConfirm).not.toHaveBeenCalled();
     expect((await read()).body.comments).toEqual([]);
   });
