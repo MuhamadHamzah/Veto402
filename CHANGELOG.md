@@ -6,6 +6,8 @@
 
 ### Website
 - **[Rob our AI agent](https://www.veto402.tech/attack) is a challenge with three levels now:** the agent, its AI guard and the contract. Each attempt says how many of them the visitor beat, and can be shared.
+- **Every attempt is on the ledger now,** even if the agent or the guard refuses at once. Until now, only those that reached the contract were. An attempt has the signatures that the visitor got: none, only the agent's, or both.
+- **Visitors of that page can leave a comment,** with their name or without. A small card asks for one after the first attempt. An AI checks the comment before it appears, and an account on Stellar Testnet keeps it, because the website has no database.
 - A shared link to that page or to the wallet page shows a picture.
 - **[The computer of an agent](https://www.veto402.tech/attack#computer) stays on Mainnet when our guard in the enclave is not available.** The same wallet has another agent for that time, whose guard is on our server. Until now, visitors got a Testnet wallet of their own.
 - Once visitors have spent what the owner allows in 24 hours, only the purchase has to wait. They can still try everything else on Mainnet.

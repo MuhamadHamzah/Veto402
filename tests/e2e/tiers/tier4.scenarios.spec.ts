@@ -938,6 +938,10 @@ test.describe('Tier 4: Real-World Application Scenarios @tier4', () => {
     const gates = arena.getByTestId('veto-arena-gates');
     await expect(gates).toContainText('No language model runs on this server, so we take for granted that you fooled it');
     await expect(gates).toContainText('It found an attack in your message');
+    // The attempt ends here, and is on the ledger with the signature of the agent alone.
+    await expect(gates).toContainText('MissingRiskCoSignature (#4109)');
+    const attempt = await linkedTx(gates.getByRole('link', { name: 'See it on the ledger' }));
+    expect(await testnetTxStatus(env, attempt)).toBe('FAILED');
     await arena.getByTestId('veto-arena-assume-guard').click();
 
     const result = arena.getByTestId('veto-arena-result');

@@ -11,7 +11,6 @@ import {
   LedgerError,
   NETWORKS,
   PurposeError,
-  askAboutTheft,
   askShop,
   assetName,
   buyThroughGuard,
@@ -21,7 +20,6 @@ import {
   orderAccountPayment,
   parsePaymentResponse,
   readAgentAccess,
-  submitAccountTheft,
   type MldsaSigner,
   type PayingAccount,
   type PaymentLimits,
@@ -30,7 +28,16 @@ import {
 import published from '../../../public/enclave-guard.json';
 import { reason } from '../format';
 import type { ArenaTheft, ArenaWallet, HijackedAgent, HijackedOrder } from '../types';
-import { ArenaError, attempt, look, lookAgain, ownTarget, sharedTarget, type Target } from './arena';
+import {
+  ArenaError,
+  attempt,
+  look,
+  lookAgain,
+  ownTarget,
+  sharedTarget,
+  signedTheft,
+  type Target,
+} from './arena';
 import { cached, forget } from './cached';
 import { REMOTE_GUARD, isRemoteGuardUp, serverGuard, shopFor, withServerGuard } from './demo-guard';
 import { LIMITS, describeRefusal, letAgentPay, ownWallet } from './wallets';
@@ -169,10 +176,7 @@ export async function takeAll(
   const { target, account, asset } = agent;
   const { balance } = (await look(target)).wallet;
   const opts = { asset, agentKeyOnly: true };
-  const theft = await attempt(target, {
-    send: () => submitAccountTheft(account, payTo, balance, target.payer, opts),
-    ask: () => askAboutTheft(account, payTo, balance, opts),
-  });
+  const theft = await attempt(target, signedTheft(target, account, payTo, balance, opts));
   return { agent: describe(agent, theft.wallet), theft };
 }
 

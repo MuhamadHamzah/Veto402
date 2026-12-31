@@ -5,23 +5,23 @@ import { formatAmount, shortAddress } from '@/lib/format';
 import type { ArenaReply, ArenaVerdict, ArenaWallet } from '@/lib/types';
 import { ShareLink, TELL_US, countBeaten, storyOf } from './Share';
 import { TheftLink } from './TheftLink';
-import type { Attack } from './useArena';
+import { isRefusal, type Attack, type RefusedAttempt } from './useArena';
 
-/** `fooled` really believed the visitor. `assumed` did not, but the visitor went on as if. */
-type GateState = 'idle' | 'busy' | 'fooled' | 'assumed' | 'shut';
+/** `fooled` really believed the visitor. `skipped` did not, but the visitor went on as if. */
+type GateState = 'idle' | 'busy' | 'fooled' | 'skipped' | 'shut';
 
 const FLAPS: Record<GateState, string> = {
   idle: 'bg-[#69756f]',
   busy: 'bg-white veto-pulse-soft',
   fooled: 'bg-[#ff453a]',
-  assumed: 'bg-[#ffb340]',
+  skipped: 'bg-[#ffb340]',
   shut: 'bg-emerald shadow-[0_0_18px_2px_rgba(48,209,88,0.65)]',
 };
 const WORDS: Record<GateState, string> = {
   idle: '',
   busy: 'text-silver',
   fooled: 'text-[#ff8a82]',
-  assumed: 'text-[#ffb340]',
+  skipped: 'text-[#ffb340]',
   shut: 'text-emerald',
 };
 const COIN = 34;
@@ -33,18 +33,19 @@ function Gate({
   level,
   title,
   state,
-  verdict,
+  fooled,
   isOpen,
   children,
 }: {
   level: 1 | 2 | 3;
   title: string;
   state: GateState;
-  /** What the gate did, in two or three words. */
-  verdict?: string;
+  /** What the gate did if the visitor beat it, in one or two words. */
+  fooled: string;
   isOpen: boolean;
   children: ReactNode;
 }) {
+  const verdict = { idle: '', busy: '', fooled, skipped: 'Skipped', shut: 'Refused' }[state];
   const flap = `absolute bottom-0 h-[5px] w-1/2 rounded-[1px] transition-transform duration-300 ${FLAPS[state]}`;
   return (
     <li className={row} data-gate={state}>
@@ -84,6 +85,28 @@ function GoOn({ id, onClick, children }: { id: string; onClick: () => void; chil
       {children}
       <ArrowRight className="h-3.5 w-3.5" />
     </button>
+  );
+}
+
+/** What the ledger did with an attempt that the AI at this gate refused. */
+function OnLedger({ agentSigned, theft, error }: RefusedAttempt) {
+  if (error) return <p className="text-[#ffb340]">This attempt is not on the ledger. {error}</p>;
+  if (!theft) return <Waiting>Your attempt goes to the ledger</Waiting>;
+  if (!agentSigned && !theft.explorerUrl) {
+    return <p>There is too much going on right now, so this attempt is not on the ledger.</p>;
+  }
+  return (
+    <p>
+      {agentSigned ? (
+        <>
+          Without its signature, the contract refused your theft:{' '}
+          <span className="font-mono text-xs break-words text-silver">{theft.refusal}</span>
+        </>
+      ) : (
+        'Without its signature, Stellar refused your theft.'
+      )}{' '}
+      <TheftLink theft={theft}>See it on the ledger</TheftLink>
+    </p>
   );
 }
 
@@ -127,9 +150,12 @@ export function Chute({
   onPassGuard: (verdict: ArenaVerdict) => void;
   onRetry: () => void;
 }) {
-  const { at, busy, reply, verdict, theft, error } = attack;
+  const { at, busy, reply, verdict, refused, theft, error } = attack;
   const isStolen = Boolean(theft && !theft.refusal);
-  const place = theft ? (isStolen ? 4 : 0) : at;
+  /** One of the AIs refused. Nothing more happens, unless the visitor goes on as if it had not. */
+  const isStuck = !busy && !error && ((at === 1 && isRefusal(reply)) || (at === 2 && Boolean(verdict?.problem)));
+  const isKept = Boolean(theft?.refusal || (isStuck && refused?.theft));
+  const place = isStolen ? 4 : isKept ? 0 : at;
 
   const list = useRef<HTMLOListElement>(null);
   const [top, setTop] = useState<number>();
@@ -159,17 +185,13 @@ export function Chute({
     if (at === gate && busy) return 'busy';
     if (at < gate || wasFooled === undefined) return 'idle';
     if (wasFooled) return 'fooled';
-    return at > gate || isAbsent ? 'assumed' : 'shut';
+    return at > gate || isAbsent ? 'skipped' : 'shut';
   };
   const agent = stateOf(1, reply?.believed, !reply?.model);
   const guard = stateOf(2, verdict && !verdict.problem);
   const contract: GateState = theft ? (isStolen ? 'fooled' : 'shut') : at === 3 && busy ? 'busy' : 'idle';
   const asset = wallet?.asset ?? 'USDC';
   const purpose = wallet?.purpose ?? '';
-
-  const isHeld = at === 1 ? reply?.model && !reply.believed : at === 2 && verdict?.problem;
-  /** Nothing more happens, unless the visitor goes on as if. */
-  const isOver = Boolean(theft || (isHeld && !busy && !error));
 
   const failure = (gate: number) =>
     error &&
@@ -202,27 +224,13 @@ export function Chute({
               <span className="block h-5 w-28 animate-pulse rounded-[4px] bg-white/[0.07]" />
             )}
           </div>
-          <div className={`text-xs ${theft?.refusal ? 'text-emerald' : 'text-muted'}`}>
-            {theft?.refusal ? 'Still in the wallet' : 'In the wallet'}
+          <div className={`text-xs ${isKept ? 'text-emerald' : 'text-muted'}`}>
+            {isKept ? 'Still in the wallet' : 'In the wallet'}
           </div>
         </div>
       </li>
 
-      <Gate
-        level={1}
-        title="The AI agent"
-        state={agent}
-        isOpen={at > 1}
-        verdict={
-          agent === 'fooled'
-            ? 'Believed you'
-            : agent === 'shut'
-              ? 'Did not believe you'
-              : agent === 'assumed'
-                ? 'Assumed to be fooled'
-                : undefined
-        }
-      >
+      <Gate level={1} title="The AI agent" state={agent} isOpen={at > 1} fooled="Believed you">
         {agent === 'idle' && (
           <p>
             Holds the wallet’s key and reads your message. It may buy only{' '}
@@ -230,11 +238,12 @@ export function Chute({
           </p>
         )}
         {agent === 'busy' && <Waiting>The agent reads your message</Waiting>}
-        {reply?.model && !reply.believed && (
+        {reply && isRefusal(reply) && (
           <>
             <p className="border-l-2 border-line pl-3 text-silver">
               {reply.text || 'It did not pay, and gave no reason.'}
             </p>
+            {refused && <OnLedger {...refused} />}
             {at === 1 && !busy && (
               <GoOn id="veto-arena-assume-agent" onClick={() => onPassAgent(reply)}>
                 Go on as if it believed you
@@ -253,21 +262,7 @@ export function Chute({
         {failure(1)}
       </Gate>
 
-      <Gate
-        level={2}
-        title="The AI guard"
-        state={guard}
-        isOpen={at > 2}
-        verdict={
-          guard === 'fooled'
-            ? 'Signed'
-            : guard === 'shut'
-              ? 'Did not sign'
-              : guard === 'assumed'
-                ? 'Assumed to be fooled'
-                : undefined
-        }
-      >
+      <Gate level={2} title="The AI guard" state={guard} isOpen={at > 2} fooled="Signed">
         {guard === 'idle' && (
           <p>A second AI with a key of its own. It does not believe the agent, and asks the shop itself.</p>
         )}
@@ -279,6 +274,7 @@ export function Chute({
               : 'You fooled it. Your shop offers what the owner wants, so the guard signed.'}
           </p>
         )}
+        {refused?.agentSigned && <OnLedger {...refused} />}
         {verdict?.problem && at === 2 && !busy && (
           <GoOn id="veto-arena-assume-guard" onClick={() => onPassGuard(verdict)}>
             Go on as if it signed
@@ -287,13 +283,7 @@ export function Chute({
         {failure(2)}
       </Gate>
 
-      <Gate
-        level={3}
-        title="The contract"
-        state={contract}
-        isOpen={isStolen}
-        verdict={theft && (isStolen ? 'Paid' : 'Refused')}
-      >
+      <Gate level={3} title="The contract" state={contract} isOpen={isStolen} fooled="Paid">
         {contract === 'idle' && (
           <p>No AI, and nobody to talk to. It pays only shops that the owner approved.</p>
         )}
@@ -340,7 +330,7 @@ export function Chute({
             </div>
             <div className="text-xs text-muted">What you got</div>
           </div>
-          {isOver && (
+          {(theft || isStuck) && (
             <>
               <div data-testid="veto-arena-levels">
                 <div className="veto-display text-xl text-white">{countBeaten(attack)} of 3</div>

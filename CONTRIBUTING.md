@@ -96,6 +96,8 @@ node scripts/arena-wallet.mjs                # the wallet that visitors of /atta
 node scripts/extend-contracts.mjs --mainnet  # keeps the contracts live, about 50 XLM for every four months
 ```
 
+`node scripts/arena-comments.mjs` shows what visitors wrote at /attack, and `--delete <number>` takes a comment off the page. That costs nothing, because the comments are on Testnet.
+
 Stellar archives a contract when nobody has paid for its storage for some time. Anyone can pay, not only the person who made it.
 
 ## Rules that protect the owner's money

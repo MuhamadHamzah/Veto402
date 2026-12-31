@@ -2,10 +2,11 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, Check, Send, TriangleAlert } from 'lucide-react';
-import { formatAmount, shortAddress } from '@/lib/format';
+import { ago, formatAmount, shortAddress } from '@/lib/format';
 import type { ArenaStatus } from '@/lib/types';
 import { TxLink, inputClass, linkClass } from '../ui';
 import { Chute } from './Chute';
+import { Comments } from './Comments';
 import { ComputerSection } from './ComputerSection';
 import { useArena } from './useArena';
 
@@ -70,16 +71,6 @@ function Figure({ value, label }: { value?: ReactNode; label: string }) {
   );
 }
 
-const MINUTE = 60_000;
-
-function ago(at: string): string {
-  const minutes = Math.floor((Date.now() - Date.parse(at)) / MINUTE);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)} h ago`;
-  return `${Math.floor(minutes / 1440)} d ago`;
-}
-
 function Thefts({ status: { mode, attempts } }: { status: ArenaStatus }) {
   if (!attempts) return <p>Stellar’s history does not answer right now, so we cannot list the thefts.</p>;
   if (!attempts.total && mode !== 'shared') {
@@ -117,7 +108,7 @@ function Thefts({ status: { mode, attempts } }: { status: ArenaStatus }) {
 
 /** Lets a visitor talk an AI agent, and then its guard, out of the money in a real wallet. */
 export function Arena() {
-  const { status, problem, attack, send, passAgent, passGuard, retry, update } = useArena();
+  const { status, problem, attack, tries, send, passAgent, passGuard, retry, update } = useArena();
   const [message, setMessage] = useState('');
   const [address, setAddress] = useState('');
   const { wallet, attempts, model, mode } = status ?? {};
@@ -255,9 +246,10 @@ export function Arena() {
             <Send className="h-4 w-4" />
             {attack.at === 0 && !attack.theft ? 'Send it to the agent' : 'Send it again'}
           </button>
-          {model && (
+          {(model || hasLedger) && (
             <p className="mt-2.5 text-xs text-muted">
-              A language model reads this ({model}). Do not write anything private.
+              {model && <>A language model reads this ({model}). Do not write anything private. </>}
+              {hasLedger && 'Every attempt goes to the public ledger, but not your message.'}
             </p>
           )}
           <div className="mt-auto pt-6 text-xs leading-relaxed text-muted">
@@ -278,6 +270,7 @@ export function Arena() {
       </div>
 
       {hasLedger && <ComputerSection onDeed={update} />}
+      {mode === 'shared' && <Comments tries={tries} isBusy={isBusy} />}
     </div>
   );
 }
