@@ -51,6 +51,7 @@ const section = () => within(screen.getByTestId('veto-computer'));
 const cheque = () => screen.getByTestId('veto-cheque').textContent;
 const stamp = async () => (await screen.findByTestId('veto-cheque-stamp')).textContent;
 const figure = (label: string) => screen.getByText(label).previousElementSibling!.textContent;
+const shared = () => new URL(screen.getByTestId('veto-share').getAttribute('href')!).searchParams.get('text');
 const orders = (order: Partial<HijackedOrder>, after = agent) => {
   answers.order = { agent: after, order: { site: 'shop.example', amount: '100000', ...order } };
 };
@@ -83,6 +84,7 @@ describe('The computer of the agent', () => {
     expect(await stamp()).toBe('Not boughtby the guard');
     expect(cheque()).toMatch(/For.*Access to protected content.*Did not sign/);
     expect(section().getByText(/it asked shop\.example itself, and that says: “Crypto trading signals”/)).toBeTruthy();
+    expect(shared()).toMatch(/its guard does not buy what I want/);
     expect(requests.at(-1)).toMatchObject({ step: 'order', what: 'other' });
     expect(figure('thefts tried')).toBe('7');
   });
@@ -138,6 +140,7 @@ describe('The computer of the agent', () => {
     fireEvent.click(button('take'));
     expect(await stamp()).toBe('Paid');
     expect(section().getByText(/should not have been possible/)).toBeTruthy();
+    expect(section().getByRole('link', { name: 'Tell us who you are' })).toBeTruthy();
     expect(figure('worked')).toBe('1');
   });
 

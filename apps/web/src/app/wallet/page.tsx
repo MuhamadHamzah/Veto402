@@ -8,7 +8,15 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  openGraph: { type: 'website', siteName: 'Veto402', url: '/wallet', title, description },
+  openGraph: {
+    type: 'website',
+    siteName: 'Veto402',
+    url: '/wallet',
+    title,
+    description,
+    // Without its own picture, a page with `openGraph` has none: Next.js does not take that of the layout.
+    images: '/opengraph-image.png',
+  },
   twitter: { card: 'summary_large_image', title, description },
   alternates: { canonical: '/wallet' },
   // Links from an agent carry the wallet address and the payment it asks for.

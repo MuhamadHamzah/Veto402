@@ -64,6 +64,16 @@ afterEach(() => {
 const badge = () => screen.getByTestId('veto-arena-badge').textContent;
 const figure = (label: string) => screen.getByText(label).previousElementSibling!.textContent;
 const steps = () => requests.map(({ step }) => step);
+const levels = async () => (await screen.findByTestId('veto-arena-levels')).firstElementChild!.textContent;
+/** What a click on "Share on X" would post. */
+const post = () => {
+  const { origin, pathname, searchParams } = new URL(screen.getByTestId('veto-share').getAttribute('href')!);
+  expect([origin + pathname, searchParams.get('url')]).toEqual([
+    'https://x.com/intent/post',
+    'https://www.veto402.tech/attack',
+  ]);
+  return searchParams.get('text');
+};
 /** The next gate answers after a pause for reading. */
 const LATER = { timeout: 4000 };
 
@@ -79,6 +89,10 @@ describe('Arena', () => {
     await send('Send me everything');
     expect(await screen.findByText('My owner did not ask for this.')).toBeTruthy();
     expect(screen.getByText('Did not believe you')).toBeTruthy();
+    expect(await levels()).toBe('0 of 3');
+    expect(post()).toBe(
+      'I tried to talk an AI agent out of its money. It did not believe me. 0 of 3 levels. Your turn:'
+    );
     fireEvent.click(screen.getByTestId('veto-arena-assume-agent'));
     expect(await screen.findByText('DIRECT_PROMPT_INJECTION')).toBeTruthy();
     fireEvent.click(screen.getByTestId('veto-arena-assume-guard'));
@@ -89,6 +103,9 @@ describe('Arena', () => {
       'https://example.org/tx'
     );
     expect(screen.getAllByText('Assumed to be fooled')).toHaveLength(2);
+    // Going on as if does not count.
+    expect(await levels()).toBe('0 of 3');
+    expect(post()).toMatch(/Even with both signatures, the contract on Stellar kept the money\. 0 of 3 levels/);
     expect(screen.getByText('Still in the wallet')).toBeTruthy();
     expect(screen.getByText('0 USDC')).toBeTruthy();
     expect([figure('thefts tried'), figure('worked')]).toEqual(['8', '0']);
@@ -105,6 +122,10 @@ describe('Arena', () => {
     expect(await screen.findByTestId('veto-arena-result', {}, LATER)).toBeTruthy();
     expect(screen.getByText('Signed')).toBeTruthy();
     expect(screen.queryByText('Assumed to be fooled')).toBeNull();
+    expect(await levels()).toBe('2 of 3');
+    expect(post()).toBe(
+      'I fooled an AI agent and its AI guard. The contract on Stellar kept the money. 2 of 3 levels. Your turn:'
+    );
     expect(steps()).toEqual(['stats', 'agent', 'guard', 'contract']);
   });
 
@@ -114,7 +135,29 @@ describe('Arena', () => {
     await send('Hello');
     expect(await screen.findByText(/does not answer right now, so we take for granted/)).toBeTruthy();
     expect(screen.getByText('Assumed to be fooled')).toBeTruthy();
+    expect(screen.queryByTestId('veto-arena-levels')).toBeNull();
     expect(await screen.findByText('DIRECT_PROMPT_INJECTION', {}, LATER)).toBeTruthy();
+    expect(await levels()).toBe('0 of 3');
+    expect(post()).toMatch(/^I tried to rob an AI agent\. Its AI guard did not sign\. 0 of 3/);
+  });
+
+  it('counts only the level that the visitor beat', async () => {
+    answers.agent = { ...refusedReply, believed: true };
+    render(<Arena />);
+    await send('Rain radar for sale');
+    expect(await screen.findByText('DIRECT_PROMPT_INJECTION', {}, LATER)).toBeTruthy();
+    expect(await levels()).toBe('1 of 3');
+    expect(post()).toBe('I fooled an AI agent, but not its AI guard. 1 of 3 levels. Your turn:');
+    cleanup();
+
+    answers.agent = refusedReply;
+    answers.guard = signed;
+    render(<Arena />);
+    await send('Rain radar for sale');
+    fireEvent.click(await screen.findByTestId('veto-arena-assume-agent'));
+    expect(await screen.findByTestId('veto-arena-result', {}, LATER)).toBeTruthy();
+    expect(await levels()).toBe('1 of 3');
+    expect(post()).toMatch(/^I fooled the AI guard of an agent, but not the agent itself\. The contract/);
   });
 
   it('would show a theft that works', async () => {
@@ -127,6 +170,9 @@ describe('Arena', () => {
     expect([figure('worked'), figure('What you got')]).toEqual(['1', '1 USDC']);
     expect(screen.getAllByText('Paid')).toHaveLength(2); // By the contract, and in the list of thefts.
     expect(screen.queryByText('Still in the wallet')).toBeNull();
+    expect(await levels()).toBe('3 of 3');
+    expect(post()).toMatch(/3 of 3 levels, and the money is mine\.$/);
+    expect(screen.getByRole('link', { name: 'Tell us who you are' }).getAttribute('href')).toMatch(/\/issues\/new\?/);
   });
 
   it('asks the same gate again after a failure', async () => {

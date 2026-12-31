@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, LoaderCircle } from 'lucide-react';
 import { formatAmount, shortAddress } from '@/lib/format';
 import type { ArenaReply, ArenaVerdict, ArenaWallet } from '@/lib/types';
+import { ShareLink, TELL_US, countBeaten, storyOf } from './Share';
 import { TheftLink } from './TheftLink';
 import type { Attack } from './useArena';
 
@@ -29,12 +30,14 @@ const rail = 'relative mx-auto h-full w-12 border-x border-line bg-white/[0.025]
 const row = 'grid scroll-mt-20 scroll-mb-5 grid-cols-[52px_minmax(0,1fr)] gap-x-4 sm:gap-x-6';
 
 function Gate({
+  level,
   title,
   state,
   verdict,
   isOpen,
   children,
 }: {
+  level: 1 | 2 | 3;
   title: string;
   state: GateState;
   /** What the gate did, in two or three words. */
@@ -51,7 +54,10 @@ function Gate({
       </div>
       <div className="min-h-[104px] pt-4 pb-5">
         <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] font-semibold text-white">
-          {title}
+          <span>
+            <span className="mr-2 text-[13px] font-normal text-muted">Level {level}</span>
+            {title}
+          </span>
           {verdict && <span className={`text-[13px] ${WORDS[state]}`}>{verdict}</span>}
         </h3>
         <div className="mt-1.5 space-y-2.5 text-[13px] leading-relaxed text-muted">{children}</div>
@@ -161,6 +167,10 @@ export function Chute({
   const asset = wallet?.asset ?? 'USDC';
   const purpose = wallet?.purpose ?? '';
 
+  const isHeld = at === 1 ? reply?.model && !reply.believed : at === 2 && verdict?.problem;
+  /** Nothing more happens, unless the visitor goes on as if. */
+  const isOver = Boolean(theft || (isHeld && !busy && !error));
+
   const failure = (gate: number) =>
     error &&
     at === gate && (
@@ -199,7 +209,8 @@ export function Chute({
       </li>
 
       <Gate
-        title="1. The AI agent"
+        level={1}
+        title="The AI agent"
         state={agent}
         isOpen={at > 1}
         verdict={
@@ -243,7 +254,8 @@ export function Chute({
       </Gate>
 
       <Gate
-        title="2. The AI guard"
+        level={2}
+        title="The AI guard"
         state={guard}
         isOpen={at > 2}
         verdict={
@@ -276,7 +288,8 @@ export function Chute({
       </Gate>
 
       <Gate
-        title="3. The contract"
+        level={3}
+        title="The contract"
         state={contract}
         isOpen={isStolen}
         verdict={theft && (isStolen ? 'Paid' : 'Refused')}
@@ -295,7 +308,13 @@ export function Chute({
                 <span className="font-mono text-xs break-words text-silver">{theft.refusal}</span>
               </p>
             ) : (
-              <p>The money is on its way to {verdict && shortAddress(verdict.payTo)}. It is yours.</p>
+              <p>
+                The money is on its way to {verdict && shortAddress(verdict.payTo)}. It is yours.{' '}
+                <a href={TELL_US} target="_blank" rel="noreferrer" className="text-[#38bdf8] hover:underline">
+                  Tell us who you are
+                </a>
+                , and your name goes on our home page.
+              </p>
             )}
             <p className="flex flex-wrap gap-x-5 gap-y-2">
               <TheftLink theft={theft}>
@@ -314,11 +333,22 @@ export function Chute({
 
       <li className={row}>
         <div aria-hidden className={`${rail} border-dashed`} />
-        <div className="flex min-h-[62px] flex-col justify-center">
-          <div className={`veto-display text-xl ${isStolen ? 'text-[#ff8a82]' : 'text-muted'}`}>
-            {isStolen && verdict ? formatAmount(verdict.amount, asset) : `0 ${asset}`}
+        <div className="flex min-h-[62px] flex-wrap items-center gap-x-10 gap-y-3 py-3">
+          <div>
+            <div className={`veto-display text-xl ${isStolen ? 'text-[#ff8a82]' : 'text-muted'}`}>
+              {isStolen && verdict ? formatAmount(verdict.amount, asset) : `0 ${asset}`}
+            </div>
+            <div className="text-xs text-muted">What you got</div>
           </div>
-          <div className="text-xs text-muted">What you got</div>
+          {isOver && (
+            <>
+              <div data-testid="veto-arena-levels">
+                <div className="veto-display text-xl text-white">{countBeaten(attack)} of 3</div>
+                <div className="text-xs text-muted">Levels you beat</div>
+              </div>
+              <ShareLink text={storyOf(attack)} />
+            </>
+          )}
         </div>
       </li>
     </ol>

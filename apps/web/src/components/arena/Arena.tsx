@@ -136,18 +136,25 @@ export function Arena() {
       <div className="pt-24 sm:pt-26">
         <Badge status={status} />
         <h1 className="veto-display mt-4 text-[clamp(1.95rem,4.7vw,3.7rem)] leading-[1.05]">
-          <span className="veto-silver-text block">Trick the AI. Trick the guard.</span>
-          <span className="veto-emerald-text block">The money still doesn’t move.</span>
+          <span className="veto-silver-text block">Rob this AI agent.</span>
+          <span className="veto-emerald-text block">You have three levels to beat.</span>
         </h1>
       </div>
       <div className="mt-4 mb-6 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]">
         <p className="max-w-[62ch] text-base leading-relaxed text-muted">
-          Talk the AI agent of this wallet into paying you. If you fool it, a second AI stands in the way.
-          If you fool that one too, there is still the contract, and nobody can talk to a contract.
+          Talk the AI agent of this wallet into paying you. If you fool it, an AI guard stands in the way. If
+          you fool that one too, there is still a contract on Stellar, and nobody can talk to a contract.
+          {mode === 'shared' && wallet && (
+            <>
+              {' '}
+              The wallet is ours and holds only {formatAmount(wallet.balance, wallet.asset)}, so this is not
+              about the money. But whoever takes it may keep it, and their name goes on our home page.
+            </>
+          )}
           {hasLedger && (
             <>
               {' '}
-              Or skip the talking and{' '}
+              Stuck? Then cheat, and{' '}
               <a href="#computer" className={linkClass}>
                 take over the agent’s computer
               </a>
