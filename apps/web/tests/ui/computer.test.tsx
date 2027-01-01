@@ -8,6 +8,13 @@ import type { ArenaStatus, HijackedAgent, HijackedOrder } from '@/lib/types';
 // Has tests of its own.
 vi.mock('@/components/arena/Comments', () => ({ Comments: () => null }));
 
+/** Whether our test with the enclave is over */
+const test = vi.hoisted(() => ({ isOver: false }));
+vi.mock('@/lib/guards', async (original) => ({
+  ...(await original<object>()),
+  isTestOver: () => test.isOver,
+}));
+
 const wallet = {
   network: 'mainnet' as const,
   address: StrKey.encodeContract(new Uint8Array(32).fill(7)),
@@ -33,6 +40,7 @@ let answers: Record<string, unknown>;
 let requests: Record<string, unknown>[];
 
 beforeEach(() => {
+  test.isOver = false;
   const status: ArenaStatus = { mode: 'shared', wallet, attempts: { total: 7, stolen: 0, latest: [] } };
   answers = { stats: status, look: agent, take: { agent, theft } };
   requests = [];
@@ -181,6 +189,15 @@ describe('The computer of the agent', () => {
     fireEvent.click(button('take'));
     expect(await stamp()).toMatch(/^Refused/);
     expect([figure('thefts tried'), figure('in the wallet')]).toEqual(['7', '1 USDC']);
+  });
+
+  it('says that the test with the enclave is finished, and which guard works now', async () => {
+    test.isOver = true;
+    answers.look = { ...agent, guard: { runsIn: 'server', key: `01${'cd'.repeat(32)}` } };
+    await open();
+    const note = section().getByText(/is finished, as planned\. One on our server does its work now/).textContent;
+    expect(note).toMatch(/^Our test with a guard in an enclave is finished.*but we could read it/);
+    expect(note).not.toContain('not available');
   });
 
   it('is not there without a ledger', async () => {

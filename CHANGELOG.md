@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Security
+- We audited the three contracts on Mainnet ourselves and [wrote down what we checked](SECURITY.md#our-own-audit). Their code did not change. Two attacks that had no test have one now.
+
 ### Website
 - **[Rob our AI agent](https://www.veto402.tech/attack) is a challenge with three levels now:** the agent, its AI guard and the contract. Each attempt says how many of them the visitor beat, and can be shared.
 - **Every attempt is on the ledger now,** even if the agent or the guard refuses at once. Until now, only those that reached the contract were. An attempt has the signatures that the visitor got: none, only the agent's, or both.
@@ -12,6 +15,7 @@
 - A shared link to that page or to the wallet page shows a picture. A link to a section of that page, such as [the computer of the agent](https://www.veto402.tech/attack#computer), now leads there and no longer to the top.
 - **[The computer of an agent](https://www.veto402.tech/attack#computer) stays on Mainnet when our guard in the enclave is not available.** The same wallet has another agent for that time, whose guard is on our server. Until now, visitors got a Testnet wallet of their own.
 - Once visitors have spent what the owner allows in 24 hours, only the purchase has to wait. They can still try everything else on Mainnet.
+- **[The guard page](https://www.veto402.tech/guard) says that our machine is a test of a few days,** what it did with real money, and whether it runs or is finished. So do the other pages that used it. Its proof can still be checked without it.
 
 ## [0.4.0] - 2026-12-30
 

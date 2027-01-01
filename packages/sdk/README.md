@@ -4,7 +4,7 @@ TypeScript SDK for [Veto402](https://github.com/MuhamadHamzah/Veto402), a paymen
 
 **[Documentation](https://docs.veto402.tech/guides/typescript)** · [Reference](https://docs.veto402.tech/reference/sdk)
 
-> Runs on Stellar Mainnet and Testnet. Nobody has audited the contracts yet, so keep the amounts on Mainnet small.
+> Runs on Stellar Mainnet and Testnet. We [audited the contracts ourselves](https://github.com/MuhamadHamzah/Veto402/blob/main/SECURITY.md#our-own-audit), but nobody outside has yet, so keep the amounts on Mainnet small.
 
 ## Install
 

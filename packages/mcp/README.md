@@ -4,7 +4,7 @@ MCP server that lets an AI agent pay `x402` and `MPP` endpoints on Stellar, from
 
 **[Documentation](https://docs.veto402.tech/guides/connect-agent)** · [Tools and settings](https://docs.veto402.tech/reference/mcp)
 
-> It uses Stellar Testnet unless you [choose Mainnet](#use-real-money). Nobody has audited the contracts yet, so keep the amounts on Mainnet small.
+> It uses Stellar Testnet unless you [choose Mainnet](#use-real-money). We [audited the contracts ourselves](https://github.com/MuhamadHamzah/Veto402/blob/main/SECURITY.md#our-own-audit), but nobody outside has yet, so keep the amounts on Mainnet small.
 
 ## Setup
 

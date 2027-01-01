@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { LoaderCircle, Skull } from 'lucide-react';
 import { formatAmount, shortAddress } from '@/lib/format';
+import { isTestOver } from '@/lib/guards';
 import type { ArenaTheft, ArenaWallet, HijackedAgent, HijackedOrder } from '@/lib/types';
 import { TxLink, inputClass, linkClass } from '../ui';
 import { Cheque, type Ink, type Stamp } from './Cheque';
@@ -156,6 +157,11 @@ function Story({ outcome, agent }: { outcome?: Outcome; agent: HijackedAgent }) 
 
 /** Where the guard of this agent runs, and what the one in the enclave did with real money. */
 function WhereItRuns({ agent: { guard, onMainnet } }: { agent: HijackedAgent }) {
+  const enclave = (
+    <Link href="/guard" className={linkClass}>
+      enclave
+    </Link>
+  );
   return (
     <p className="text-xs leading-relaxed text-muted">
       {guard.runsIn === 'enclave' ? (
@@ -168,12 +174,12 @@ function WhereItRuns({ agent: { guard, onMainnet } }: { agent: HijackedAgent }) 
         </>
       ) : (
         <>
-          Our guard in the{' '}
-          <Link href="/guard" className={linkClass}>
-            enclave
-          </Link>{' '}
-          is not available right now, so one on our server does its work. Nobody gets its key from the agent’s
-          computer either, but we could read it.
+          {isTestOver() ? (
+            <>Our test with a guard in an {enclave} is finished, as planned. One on our server does its work now.</>
+          ) : (
+            <>Our guard in the {enclave} is not available right now, so one on our server does its work.</>
+          )}{' '}
+          Nobody gets its key from the agent’s computer either, but we could read it.
         </>
       )}{' '}
       With real money, the one in the enclave <TxLink href={onMainnet.purchase}>bought something</TxLink>, and

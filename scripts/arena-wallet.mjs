@@ -12,9 +12,9 @@
 //   node scripts/arena-wallet.mjs --keys <folder>  if the secret files are not in .stellar here
 //   node scripts/arena-wallet.mjs --close G...   sends the prize back to an address of yours
 //
-// Needs `pnpm build` and scripts/launch-mainnet.mjs first, whose key owns the wallet. Nobody has
-// audited the contract that protects the prize, so put in only what you can lose. The script can be
-// stopped and started again.
+// Needs `pnpm build` and scripts/launch-mainnet.mjs first, whose key owns the wallet. Nobody
+// outside has audited the contract that protects the prize, so put in only what you can lose. The
+// script can be stopped and started again.
 //
 // .stellar/mainnet-arena.env   the settings. They contain the agent's keys, so never commit or send them
 // docs/mainnet.json            the wallet and its transactions, public

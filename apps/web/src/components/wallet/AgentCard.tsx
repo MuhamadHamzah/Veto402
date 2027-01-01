@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { AccountRule, PaymentLimits } from '@veto402/sdk/smart-account';
 import { formatAmount, shortAddress } from '@/lib/format';
+import { isTestOver } from '@/lib/guards';
 import type { PaymentAttempt } from '@/lib/types';
 import { TxLink, quietButton } from '../ui';
 import { AllowanceForm } from './AllowanceForm';
@@ -99,8 +100,8 @@ export function AgentCard({
           {enclave && <EnclaveNote identity={enclave} />}
           {isOff && (
             <p className="mt-2 text-[#ffb340]">
-              The machine of this guard is off. Your money is safe, but nothing can be bought until another
-              guard signs.{' '}
+              {isTestOver() ? 'Our test with this guard is over, so it is off.' : 'The machine of this guard is off.'}{' '}
+              Your money is safe, but nothing can be bought until another guard signs.{' '}
               {isDemo
                 ? 'Give our demo agent an allowance again below, and a guard on our server does the work.'
                 : 'Remove the two VETO402_GUARD lines from the settings of your agent and let it pay again. It then sends you a link, and you confirm once.'}

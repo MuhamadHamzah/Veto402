@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { NetworkName, PaymentLimits } from '@veto402/sdk/smart-account';
+import { TEST_ENDS, isTestOver } from '@/lib/guards';
 import { DOCS, SITE } from '@/lib/links';
 import { mcpConfig } from '@/lib/mcp-config';
 import type { EnclaveState } from '@/lib/types';
@@ -130,7 +131,7 @@ const PLACES = [
   {
     place: 'enclave',
     name: 'In our enclave',
-    note: 'Even somebody who takes over the computer of your agent can only buy what you allow. This works while our machine runs. If it stops, your money is safe, and you choose another guard.',
+    note: `Even somebody who takes over the computer of your agent can only buy what you allow. Our machine is a test until ${TEST_ENDS}. After that, your money is safe, and you choose another guard.`,
   },
   {
     place: 'computer',
@@ -152,8 +153,11 @@ function GuardPlace({
   if (!isUp) {
     return (
       <>
-        The AI guard will run on the computer of your agent, because our machine with the enclave is off right
-        now. To protect you even if somebody takes over that computer,{' '}
+        The AI guard will run on the computer of your agent, because{' '}
+        {isTestOver()
+          ? `our test with an enclave ended on ${TEST_ENDS}`
+          : 'our machine with the enclave is off right now'}
+        . To protect you even if somebody takes over that computer,{' '}
         <a href={`${DOCS}/guides/separate-guard`} target="_blank" rel="noreferrer" className={linkClass}>
           run the guard on another machine
         </a>

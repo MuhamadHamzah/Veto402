@@ -14,7 +14,8 @@ export function Footer() {
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-[1328px] flex-col gap-8 px-5 py-12 sm:px-6 md:flex-row md:items-start md:justify-between">
         <p className="max-w-[460px] text-[15px] leading-relaxed text-muted">
-          Nobody has audited Veto402 yet. On Mainnet, keep only small amounts in a wallet that an agent uses.
+          We audited the contracts ourselves, but nobody outside has yet. On Mainnet, keep only small amounts in a
+          wallet that an agent uses.
         </p>
         <ul className="grid grid-cols-2 gap-x-10 gap-y-2.5 text-[15px] sm:grid-cols-3">
           {LINKS.map(([title, href]) => (

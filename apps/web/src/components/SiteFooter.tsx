@@ -28,8 +28,8 @@ export function SiteFooter() {
             </HomeLink>
             <p className="mt-4 max-w-md text-[13px] leading-relaxed text-muted">
               Wallets for agents run on Stellar Mainnet and Testnet, vaults only on Testnet, with free
-              money. Nobody has audited our contracts yet, so on Mainnet keep the amounts small. The
-              agent&apos;s payments are protected against quantum computers as SDF&apos;s{' '}
+              money. We audited our contracts ourselves, but nobody outside has yet, so on Mainnet keep the
+              amounts small. The agent&apos;s payments are protected against quantum computers as SDF&apos;s{' '}
               <code className="font-mono text-[rgba(235,235,245,0.82)]">stellar-post-quantum</code>{' '}
               skill advises. Stellar&apos;s own transaction signatures are not yet.
             </p>

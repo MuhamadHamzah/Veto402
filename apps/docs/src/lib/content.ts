@@ -93,7 +93,7 @@ export function llmsIndex(): string {
   const list = [...sections].map(([title, lines]) => `## ${title}\n\n${lines.join('\n')}`).join('\n\n');
   return `# Veto402
 
-> A payment firewall for AI agents on Stellar. The owner writes in one sentence what an agent may buy. An AI guard signs only the x402 payments that fit and asks the owner when it is not sure, and a Soroban contract refuses all others. It runs on Stellar Mainnet and Testnet. Nobody has audited it yet.
+> A payment firewall for AI agents on Stellar. The owner writes in one sentence what an agent may buy. An AI guard signs only the x402 payments that fit and asks the owner when it is not sure, and a Soroban contract refuses all others. It runs on Stellar Mainnet and Testnet. We audited the contracts ourselves, but nobody outside has yet.
 
 All pages in one file: ${SITE}/llms-full.txt
 

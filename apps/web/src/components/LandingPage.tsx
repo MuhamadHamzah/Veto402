@@ -8,6 +8,7 @@ import {
   Stack,
   Terminal,
 } from '@phosphor-icons/react/dist/ssr';
+import { TEST_ENDS } from '@/lib/guards';
 import { DOCS } from '@/lib/links';
 import { SystemArchitectureExplainer } from './SystemArchitectureExplainer';
 import { VetoMachine3D } from './VetoMachine3D';
@@ -505,6 +506,10 @@ export function LandingPage() {
               itself. So whoever takes over the computer of your agent still cannot order what you did not
               allow.
             </p>
+            <p className="mt-4 flex items-center gap-2 text-[13px] text-silver">
+              <Check size={16} weight="bold" className="shrink-0 text-emerald" />
+              Our test with real money: 30 December 2026 to {TEST_ENDS}
+            </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm">
               <Link href="/guard" className="veto-btn px-5 py-3 text-[13px]">
                 Try to forge the proof
@@ -713,7 +718,7 @@ env.crypto().ml_dsa_65_verify(
           </ScrollReveal>
           <Proofs
             title="On Mainnet, with real money"
-            text="Our three contracts hold no money and nobody can change them. They have not been audited yet, so keep the amounts small."
+            text="Our three contracts hold no money and nobody can change them. We audited them ourselves, but nobody outside has yet, so keep the amounts small."
             explorer="public"
             contracts={MAINNET_CONTRACTS}
             transactions={MAINNET_TXS}

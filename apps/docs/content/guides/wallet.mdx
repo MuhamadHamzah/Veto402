@@ -35,7 +35,7 @@ Its configuration has one more setting, `VETO402_NETWORK=mainnet`. Then ask it t
 </Steps>
 
 <Note title="Keep it small">
-Nobody has audited Veto402 yet. Put only as much into this wallet as you can afford to lose.
+We [audited the contracts ourselves](https://github.com/MuhamadHamzah/Veto402/blob/main/SECURITY.md#our-own-audit), but nobody outside has yet. Put only as much into this wallet as you can afford to lose.
 </Note>
 
 ## Where the guard runs
@@ -43,7 +43,7 @@ Nobody has audited Veto402 yet. Put only as much into this wallet as you can aff
 | | In our enclave | On the computer of your agent |
 |---|---|---|
 | **Somebody takes over that computer** | They can order only what you allow | They have both keys. Only your shops and limits hold |
-| **It works** | While our machine runs, which is paid until about 2 January 2027 | As long as your agent does |
+| **It works** | Until about 2 January 2027, because our machine is only a test | As long as your agent does |
 
 Without our machine, the page says so and leaves out the choice. Your money does not depend on it. If your agent uses it and it is switched off, nothing can be bought until you allow another guard. That takes one fingerprint: remove the two `VETO402_GUARD` lines from the settings of your agent, let it pay again, and open the link that it sends. Or [run a guard yourself](/guides/separate-guard).
 
