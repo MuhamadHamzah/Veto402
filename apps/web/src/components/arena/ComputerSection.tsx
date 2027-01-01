@@ -234,7 +234,7 @@ export function ComputerSection({
           </p>
           <div className="space-y-6 p-5 sm:p-6">
             <div>
-              {isShared && (
+              {isShared !== false && (
                 <label className={`${labelClass} mb-3`}>
                   Your Stellar address (optional). If you win, the money is yours
                   <input
@@ -342,7 +342,8 @@ export function ComputerSection({
               </div>
             </>
           ) : (
-            <div className="min-h-[300px] flex-1 animate-pulse rounded-[10px] bg-white/[0.04]" />
+            // As high as the cheque, so that nothing below moves when it comes.
+            <div className="min-h-[542px] flex-1 animate-pulse rounded-[10px] bg-white/[0.04] lg:min-h-[489px]" />
           )}
         </div>
       </div>

@@ -205,8 +205,8 @@ export interface ArenaStatus {
   /** The shared wallet. */
   wallet?: ArenaWallet;
   /**
-   * Counted on the ledger, where everybody can check them. The latest come first. Missing if the
-   * server that counts them does not answer.
+   * Counted on the ledger, where everybody can check them. `latest` has up to 200 of them, the
+   * newest first. Missing if the server that counts them does not answer.
    */
   attempts?: { total: number; stolen: number; latest: ArenaAttempt[] };
 }

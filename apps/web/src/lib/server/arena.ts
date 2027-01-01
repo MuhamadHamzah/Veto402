@@ -46,6 +46,8 @@ const DAY_MS = 86_400_000;
 const HORIZON_TIMEOUT_MS = 8_000;
 /** Horizon returns 200 operations a page. Others can fill these pages too, but it costs them a fee. */
 const MAX_PAGES = 20;
+/** The page counts all attempts, and lists so many of them with their transactions. */
+const MAX_LISTED = 200;
 /** Later than this, an attempt could take longer than a request may. It needs about 10 seconds. */
 const LAST_START_MS = 40_000;
 /** So many attempts may take turns. With more, the last visitor would wait for too long. */
@@ -217,7 +219,7 @@ export async function arenaStatus(): Promise<ArenaStatus> {
     attempts: attempts && {
       total: attempts.length,
       stolen: attempts.filter(({ refused }) => !refused).length,
-      latest: attempts.slice(0, 5).map(({ txHash, at, refused }) => ({
+      latest: attempts.slice(0, MAX_LISTED).map(({ txHash, at, refused }) => ({
         explorerUrl: explorerTxUrl(txHash, wallet.network),
         at,
         refused,

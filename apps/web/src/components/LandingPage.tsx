@@ -16,6 +16,7 @@ import { PipelineStageMachines } from './PipelineStageMachines';
 import { PurposeDemo } from './PurposeDemo';
 import { CopyCommand, ScrollProgressBar, ScrollReveal, SiteHeader } from './LandingMotion';
 import { CountUpTicker, LiveSdkTerminal, SpotlightCard, StandardsTicker } from './LandingInteractive';
+import { AttemptsFigure } from './AttemptsFigure';
 import { HeroProof } from './HeroProof';
 import { GuardTeaser } from './guard/GuardTeaser';
 import { SiteFooter } from './SiteFooter';
@@ -463,17 +464,19 @@ export function LandingPage() {
                 </div>
               </div>
               <div className="bg-panel p-5 sm:p-6">
-                <div className="text-[13px] text-muted">
-                  Proof transactions
-                </div>
-                <div className="veto-display mt-2 text-3xl text-white sm:text-[40px]">
-                  <CountUpTicker target={MAINNET_TXS.length + TESTNET_TXS.length} />
-                </div>
-                <div className="mt-1.5 text-xs leading-relaxed text-muted">
-                  {MAINNET_TXS.length} on Stellar Mainnet, the others on Testnet.{' '}
-                  {[...MAINNET_TXS, ...TESTNET_TXS].filter((tx) => tx.refused).length} are refusals, as
-                  intended
-                </div>
+                <AttemptsFigure>
+                  <div className="text-[13px] text-muted">
+                    Proof transactions
+                  </div>
+                  <div className="veto-display mt-2 text-3xl text-white sm:text-[40px]">
+                    <CountUpTicker target={MAINNET_TXS.length + TESTNET_TXS.length} />
+                  </div>
+                  <div className="mt-1.5 text-xs leading-relaxed text-muted">
+                    {MAINNET_TXS.length} on Stellar Mainnet, the others on Testnet.{' '}
+                    {[...MAINNET_TXS, ...TESTNET_TXS].filter((tx) => tx.refused).length} are refusals, as
+                    intended
+                  </div>
+                </AttemptsFigure>
               </div>
             </div>
           </ScrollReveal>

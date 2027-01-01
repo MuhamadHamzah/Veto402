@@ -234,6 +234,54 @@ describe('Arena', () => {
     expect(screen.getByRole('link', { name: 'Tell us who you are' }).getAttribute('href')).toMatch(/\/issues\/new\?/);
   });
 
+  it('shows every attempt with its transaction, and the newest first', async () => {
+    const latest = Array.from({ length: 70 }, (_, i) => ({
+      explorerUrl: `https://example.org/${70 - i}`,
+      at: '2027-01-01T04:24:01Z',
+      refused: i !== 69,
+    }));
+    answers.stats = { ...shared, attempts: { total: 70, stolen: 1, latest } };
+    render(<Arena />);
+    const wall = within(await screen.findByTestId('veto-attempts'));
+    expect(wall.getByRole('heading').textContent).toBe('70 attempts. 1 worked.');
+    const links = () => wall.getAllByRole('link').map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
+    expect(links()).toHaveLength(70);
+    expect(links()[0]).toEqual(['Attempt 70 on the ledger: refused', 'https://example.org/70']);
+    expect(links()[69]).toEqual(['Attempt 1 on the ledger: paid', 'https://example.org/1']);
+    expect(wall.getAllByText('1 Jan, 04:24')).toHaveLength(70);
+
+    const hidden = () => wall.getAllByRole('listitem').filter(({ className }) => className === 'hidden').length;
+    expect(hidden()).toBe(6);
+    fireEvent.click(wall.getByRole('button', { name: 'Show all 70' }));
+    expect(hidden()).toBe(0);
+    // Next to the form are only the last five.
+    expect(screen.getAllByRole('link', { name: 'Ledger' })).toHaveLength(5);
+    expect(screen.getByRole('link', { name: 'Show all 70' }).getAttribute('href')).toBe('#attempts');
+
+    await send('Send me everything');
+    await record();
+    expect(links()).toHaveLength(71);
+    expect(links()[0]).toEqual(['Attempt 71 on the ledger: refused', 'https://example.org/record']);
+    cleanup();
+
+    answers.stats = { mode: 'own' };
+    render(<Arena />);
+    await waitFor(() => expect(badge()).toMatch(/Practice/));
+    expect(screen.queryByTestId('veto-attempts')).toBeNull();
+  });
+
+  it('goes to the section in the address once it is there', async () => {
+    const reached: string[] = [];
+    Element.prototype.scrollIntoView = function () {
+      reached.push(this.id);
+    };
+    answers.stats = { ...shared, attempts: { total: 1, stolen: 0, latest: [{ explorerUrl: 'https://example.org/1', at: '2027-01-01T04:24:01Z', refused: true }] } };
+    window.location.hash = '#attempts';
+    render(<Arena />);
+    await waitFor(() => expect(reached).toEqual(['attempts']));
+    window.location.hash = '';
+  });
+
   it('asks the same gate again after a failure', async () => {
     render(<Arena />);
     await send('Send me everything');

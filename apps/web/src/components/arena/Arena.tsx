@@ -1,16 +1,19 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, Check, Send, TriangleAlert } from 'lucide-react';
 import { ago, formatAmount, shortAddress } from '@/lib/format';
 import type { ArenaStatus } from '@/lib/types';
 import { TxLink, inputClass, linkClass } from '../ui';
+import { Attempts } from './Attempts';
 import { Chute } from './Chute';
 import { Comments } from './Comments';
 import { ComputerSection } from './ComputerSection';
 import { useArena } from './useArena';
 
 const MAX_MESSAGE = 1500;
+/** So many of the latest thefts show next to the form. */
+const BESIDE_THE_FORM = 5;
 /** The agent and the guard both signed it, and the contract refused. See docs/mainnet.json. */
 const MAINNET_THEFT =
   'https://stellar.expert/explorer/public/tx/e981ce7f57a0ca8a24d7580e2b2a92a841cdb111ecead18bc22409d16a97e639';
@@ -86,7 +89,7 @@ function Thefts({ status: { mode, attempts } }: { status: ArenaStatus }) {
       <h3 className="text-xs text-silver">{mode === 'shared' ? 'Latest thefts' : 'Your thefts'}</h3>
       {attempts.latest.length ? (
         <ul className="mt-2 space-y-1.5">
-          {attempts.latest.map(({ explorerUrl, at, refused }) => (
+          {attempts.latest.slice(0, BESIDE_THE_FORM).map(({ explorerUrl, at, refused }) => (
             <li key={explorerUrl} className="flex items-center gap-2">
               {refused ? (
                 <Check className="h-3.5 w-3.5 shrink-0 text-emerald" />
@@ -102,6 +105,11 @@ function Thefts({ status: { mode, attempts } }: { status: ArenaStatus }) {
       ) : (
         <p className="mt-2">Nobody has tried yet. You would be the first.</p>
       )}
+      {mode === 'shared' && attempts.latest.length > BESIDE_THE_FORM && (
+        <a href="#attempts" className={`mt-2 inline-block ${linkClass}`}>
+          Show all {attempts.total.toLocaleString('en-US')}
+        </a>
+      )}
     </>
   );
 }
@@ -116,6 +124,13 @@ export function Arena() {
   /** The page is ready, but nobody could count the thefts. */
   const unknown = status && '–';
   const isBusy = attack.busy || Boolean(attack.reply?.believed && !attack.verdict && !attack.error);
+
+  // The sections below appear only now. So the browser could not go to the one in the address yet.
+  useEffect(() => {
+    const section = mode && document.getElementById(window.location.hash.slice(1));
+    // At once, because what is above it may still grow, and a slow scroll would then end too early.
+    if (section) section.scrollIntoView({ behavior: 'instant' });
+  }, [mode]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -270,6 +285,7 @@ export function Arena() {
       </div>
 
       {hasLedger && <ComputerSection onDeed={update} />}
+      {mode === 'shared' && attempts && <Attempts attempts={attempts} />}
       {mode === 'shared' && <Comments tries={tries} isBusy={isBusy} />}
     </div>
   );
