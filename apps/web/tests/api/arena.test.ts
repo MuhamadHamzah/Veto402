@@ -213,6 +213,14 @@ describe('The shared wallet', () => {
     expect(asked).toHaveBeenCalledTimes(1); // For all visitors within the next seconds.
   });
 
+  it('counts all attempts, but lists only the newest', async () => {
+    open();
+    history(...Array.from({ length: 230 }, (_, i) => ({ successful: i === 229 })));
+    const { attempts } = (await stats()).body;
+    expect(attempts).toMatchObject({ total: 230, stolen: 1 });
+    expect(attempts.latest).toHaveLength(200);
+  });
+
   it('is shown without a counter if nobody can count', async () => {
     open();
     vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));

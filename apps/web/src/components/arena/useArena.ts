@@ -97,7 +97,7 @@ export function useArena() {
       const attempts = {
         total: total + 1,
         stolen: stolen + (refused ? 0 : 1),
-        latest: [mine, ...latest].slice(0, 5),
+        latest: [mine, ...latest],
       };
       return { ...known, wallet, attempts };
     });

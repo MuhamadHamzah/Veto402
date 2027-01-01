@@ -58,13 +58,14 @@ const NAV_LINKS = [
 
 /**
  * Links to a section lead there like any other link, but the address stays as it was. Within a page
- * that has loaded they scroll smoothly.
+ * that has loaded they scroll smoothly. A section that is not there yet stays in the address, so that
+ * the page can go to it later.
  */
 function useSectionLinks() {
   useEffect(() => {
     const cleanAddress = () => {
       const { hash, pathname, search } = window.location;
-      if (hash) window.history.replaceState(null, '', pathname + search);
+      if (document.getElementById(hash.slice(1))) window.history.replaceState(null, '', pathname + search);
     };
     const onLoad = () => {
       cleanAddress();

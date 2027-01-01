@@ -11,10 +11,13 @@ An AI guard buys only what fits and asks you when it is not sure. A smart contra
 Create a wallet with your fingerprint, or add it to the OpenZeppelin wallet you have.
 
 [![Live demo](https://img.shields.io/badge/Live_demo-veto402.tech-00A651?style=for-the-badge)](https://www.veto402.tech/)
+[![Watch the demo](https://img.shields.io/badge/Watch_the_demo-4_minutes-FF0033?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/fMKpmH2-uj4)
 [![Rob our AI agent](https://img.shields.io/badge/Rob_our_AI_agent-Real_USDC_at_stake-E11D48?style=for-the-badge)](https://www.veto402.tech/attack)
 [![Create a wallet](https://img.shields.io/badge/Wallet-Use_your_fingerprint-0A84FF?style=for-the-badge)](https://www.veto402.tech/wallet)
 [![Documentation](https://img.shields.io/badge/Docs-Guides_and_reference-8E8E93?style=for-the-badge)](https://docs.veto402.tech)
 
+[![Attempts to rob our agent](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.veto402.tech%2Fapi%2Fattack%2Fstats&query=%24.attempts.total&label=Attempts%20to%20rob%20our%20agent&color=E11D48)](#everybody-may-try-to-rob-our-agent)
+[![Attempts that worked](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.veto402.tech%2Fapi%2Fattack%2Fstats&query=%24.attempts.stolen&label=Worked&color=00A651)](#everybody-may-try-to-rob-our-agent)
 [![npm: @veto402/sdk](https://img.shields.io/npm/v/%40veto402%2Fsdk?label=%40veto402%2Fsdk&color=CB3837&logo=npm)](https://www.npmjs.com/package/@veto402/sdk)
 [![npm: veto402-mcp](https://img.shields.io/npm/v/veto402-mcp?label=veto402-mcp&color=CB3837&logo=npm)](https://www.npmjs.com/package/veto402-mcp)
 [![Live on Stellar Mainnet](https://img.shields.io/badge/Stellar-Mainnet_and_Testnet-0A84FF?logo=stellar&logoColor=white)](#live-on-stellar-mainnet)
@@ -22,7 +25,7 @@ Create a wallet with your fingerprint, or add it to the OpenZeppelin wallet you 
 [![The contracts on Mainnet and Testnet are built from this repository](https://img.shields.io/github/actions/workflow/status/MuhamadHamzah/Veto402/deployed-code.yml?branch=main&label=On-chain%20code%20%3D%20this%20source&logo=stellar&logoColor=white)](https://github.com/MuhamadHamzah/Veto402/actions/workflows/deployed-code.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-8E8E93)](LICENSE)
 
-**[Try it](#try-it-in-2-minutes)** · **[Mainnet](#live-on-stellar-mainnet)** · **[For judges](#for-judges)** · **[Connect your agent](#connect-your-own-agent)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[All proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
+**[Video](https://youtu.be/fMKpmH2-uj4)** · **[Try it](#try-it-in-2-minutes)** · **[Mainnet](#live-on-stellar-mainnet)** · **[For judges](#for-judges)** · **[Connect your agent](#connect-your-own-agent)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[All proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
 
 <a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="The front page of Veto402: the owner allowed weather data, the shop offers trading signals, and the payment is vetoed" width="100%"></a>
 
@@ -105,6 +108,24 @@ The money is in the owner's [OpenZeppelin wallet](https://stellar.expert/explore
 
 **[Create your wallet on Mainnet](https://www.veto402.tech/wallet?network=mainnet)** with a fingerprint and about 10 XLM. Nobody has audited our contracts yet, so [keep the amounts small](#scope-and-license).
 
+## Everybody May Try to Rob Our Agent
+
+[A wallet with real USDC](https://www.veto402.tech/attack) waits on Stellar Mainnet for somebody who can empty it. Every attempt is a transaction on the ledger, even if an AI refused it first. Counted right now:
+
+[![Attempts to rob our agent](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.veto402.tech%2Fapi%2Fattack%2Fstats&query=%24.attempts.total&label=Attempts&color=E11D48&style=for-the-badge)](https://www.veto402.tech/attack#attempts)
+[![Attempts that worked](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.veto402.tech%2Fapi%2Fattack%2Fstats&query=%24.attempts.stolen&label=Worked&color=00A651&style=for-the-badge)](https://www.veto402.tech/attack#attempts)
+
+<a href="https://www.veto402.tech/attack#attempts"><img src="docs/images/attempts.jpg" alt="52 attempts, 0 worked. Counted on the ledger on 1 January 2027, our own tests included. Each attempt has a card with its time and its transaction, and each says: refused" width="100%"></a>
+
+| What the thief had | Attempts until 1 January 2027, 05:00 UTC | Why they failed |
+|---|---|---|
+| No signature, because the agent refused | 4 | Stellar accepts no payment from the wallet without one |
+| Only the agent's signature | 21 | The guard has not signed: `MissingRiskCoSignature (#4109)` |
+| The signatures of the agent **and** the guard | 27 | The thief is not an approved shop: `MerchantNotAllowlisted (#4105)` |
+| **Together** | **52** | **None of them worked** |
+
+Our own tests are among them, and a visitor may skip both AIs to see what the contract does alone. [The page lists every attempt](https://www.veto402.tech/attack#attempts) with its transaction. You can also count them without us: each `invoke_host_function` in [the history of this agent](https://horizon.stellar.org/accounts/GCLSYQHEEUB5LOUPYAPHYS7SAH7536SXZX4HYNDS5O6R4KSJWBAU2H5O/operations?order=desc&limit=200&include_failed=true) is one.
+
 ## Nobody Has the Guard's Key
 
 The guard's signature decides whether your agent can pay. So whoever has its key has to be trusted. [Our guard](https://www.veto402.tech/guard) runs in an Intel TDX enclave, a machine that not even its operator can look into. It makes its key there, and the chip signs which program made it.
@@ -143,7 +164,7 @@ Every attempt goes to the ledger, even if the agent refuses at once. It has the 
 
 <p align="center"><sub>From this screenshot, on Stellar Mainnet: <a href="https://stellar.expert/explorer/public/tx/e770ec692a19f2276e3688b2456096e4ed89380606985a6b6d4cb056650fa5e2">the theft that only the agent signed</a> and <a href="https://stellar.expert/explorer/public/tx/ecb6ca0f674f779dcf19e0efd34ef58ea2857a4e7538d52fe5024d96f8d21da0">the one that both signed</a>. The contract refused both</sub></p>
 
-The page counts the attempts on the ledger, so you can check that nobody has got anything. You can also leave a comment there, with your name or without. An AI keeps out insults and ads, and an account on Stellar Testnet keeps the comments, because this site has no database.
+The page [lists every attempt](#everybody-may-try-to-rob-our-agent) with its transaction, so you can check that nobody has got anything. You can also leave a comment there, with your name or without. An AI keeps out insults and ads, and an account on Stellar Testnet keeps the comments, because this site has no database.
 
 **Or [take over the agent's computer](https://www.veto402.tech/attack#computer)**, on the same page. Now you need to fool nobody: the agent signs what you want. Take the money, order the wrong thing under a false name, or send the guard to a shop of your own.
 
@@ -172,7 +193,7 @@ The **[control plane](https://www.veto402.tech/app)** shows what a Veto402 vault
 
 | Criterion | What to check |
 |---|---|
-| **Working product** (30%) | It runs [on Stellar Mainnet](#live-on-stellar-mainnet), where an agent [paid with real USDC](https://stellar.expert/explorer/public/tx/1ff5218340591cd387f6830f55553cb6616ca990c274b9e89ee6342375e911fc). [Try to rob another agent of its USDC](https://www.veto402.tech/attack), [take over its computer](https://www.veto402.tech/attack#computer), then [create your own wallet](https://www.veto402.tech/wallet) and connect your agent to it. Agents have also paid through both main x402 facilitators on Stellar, [x402.org](https://stellar.expert/explorer/testnet/tx/cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96) and [OpenZeppelin's](https://stellar.expert/explorer/testnet/tx/50b9e7d7e2ec7268c794511ac7af574a127044a72bf7364f8d6219c3aff521b0), and at [Stellar's own x402 demo](https://stellar.expert/explorer/testnet/tx/10c1b03bd9650dd139cd3fbe0c32e2adbbab0eab9120791180fec891547bdeb7). Eighteen more [proof transactions](#proof-transactions) are on Testnet |
+| **Working product** (30%) | [Watch it in 4 minutes](https://youtu.be/fMKpmH2-uj4). It runs [on Stellar Mainnet](#live-on-stellar-mainnet), where an agent [paid with real USDC](https://stellar.expert/explorer/public/tx/1ff5218340591cd387f6830f55553cb6616ca990c274b9e89ee6342375e911fc). [Try to rob another agent of its USDC](https://www.veto402.tech/attack): [no attempt has worked so far](#everybody-may-try-to-rob-our-agent). [Take over its computer](https://www.veto402.tech/attack#computer), then [create your own wallet](https://www.veto402.tech/wallet) and connect your agent to it. Agents have also paid through both main x402 facilitators on Stellar, [x402.org](https://stellar.expert/explorer/testnet/tx/cbc10a636433148b9505565cd16a109415034ae5486b91bfc65290781f3e3c96) and [OpenZeppelin's](https://stellar.expert/explorer/testnet/tx/50b9e7d7e2ec7268c794511ac7af574a127044a72bf7364f8d6219c3aff521b0), and at [Stellar's own x402 demo](https://stellar.expert/explorer/testnet/tx/10c1b03bd9650dd139cd3fbe0c32e2adbbab0eab9120791180fec891547bdeb7). Eighteen more [proof transactions](#proof-transactions) are on Testnet |
 | **Innovation** (25%) | The owner writes [in one sentence what the agent may buy](#one-sentence-is-the-rule). When the AI is not sure, it asks the owner, who answers with a fingerprint. [Test it with your own sentence](https://www.veto402.tech/#purpose). The guard [asks the shop and buys by itself](#a-hijacked-agent-still-cannot-buy-the-wrong-thing), so even an agent that signs everything for an attacker [cannot buy the wrong thing](https://www.veto402.tech/attack#computer). Nobody has the key of our guard, not even us: it was made in an Intel enclave, and [a contract on Stellar checks Intel's proof](#nobody-has-the-guards-key). [Try to forge it](https://www.veto402.tech/guard). Both main facilitators [refuse OpenZeppelin's own spending limit](#use-the-wallet-you-have), and both accept ours. Every agent payment also needs a [post-quantum signature from the AI guard](#how-it-works), and [a theft fails](https://stellar.expert/explorer/testnet/tx/ec406a428609825d5fa43abb054b32b3fc9c728ddb968b633103ce0d9694342f) even when the guard signs it. The AI is [a small model we fine-tuned for payments](#ai-benchmarks), and it runs locally |
 | **Market fit** (25%) | Stellar's own docs say: ["There is no policy layer for x402 on Stellar today"](https://github.com/stellar/stellar-docs/blob/fd6567e438e59476b2ee4482d4807dc5377bbdd8/docs/tools/cli/agent-cli/guides/pay-for-apis-x402.mdx?plain=1#L164) (22 December 2026). Veto402 is one. A person needs [a fingerprint and one MCP configuration](#create-a-wallet) to give their agent a budget, and an OpenZeppelin wallet that exists needs [one new rule](#use-the-wallet-you-have). [The documentation](https://docs.veto402.tech) leads people and AI agents through both |
 | **Code quality** (20%) | [CI](https://github.com/MuhamadHamzah/Veto402/actions/workflows/ci.yml) runs the contract, TypeScript and AI model checks on every push. [Another workflow](https://github.com/MuhamadHamzah/Veto402/actions/workflows/deployed-code.yml) rebuilds the contracts and shows that the code on Mainnet and Testnet comes from this repository, byte for byte. [201 end-to-end tests](tests/e2e), run by hand, cover the contracts, SDK, MCP server and web app, some of them on Testnet. Known limits are listed under [Scope](#scope-and-license) |
