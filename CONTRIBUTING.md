@@ -82,7 +82,7 @@ node scripts/extend-contracts.mjs            # keeps the public contracts live
 node scripts/deploy-contract.mjs veto_policy # new copy of a contract
 ```
 
-After a new deployment, change the ids in `packages/sdk/src/network.ts`, `README.md`, `apps/web/src/components/LandingPage.tsx` and `apps/docs/src/lib/ledger.ts`.
+After a new deployment, change the ids in `packages/sdk/src/network.ts`, `README.md`, `AGENTS.md`, `apps/web/src/components/LandingPage.tsx` and `apps/docs/src/lib/ledger.ts`.
 
 ### Mainnet
 

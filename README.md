@@ -25,7 +25,7 @@ Create a wallet with your fingerprint, or add it to the OpenZeppelin wallet you 
 [![The contracts on Mainnet and Testnet are built from this repository](https://img.shields.io/github/actions/workflow/status/MuhamadHamzah/Veto402/deployed-code.yml?branch=main&label=On-chain%20code%20%3D%20this%20source&logo=stellar&logoColor=white)](https://github.com/MuhamadHamzah/Veto402/actions/workflows/deployed-code.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-8E8E93)](LICENSE)
 
-**[Video](https://youtu.be/fMKpmH2-uj4)** · **[Try it](#try-it-in-2-minutes)** · **[Mainnet](#live-on-stellar-mainnet)** · **[For judges](#for-judges)** · **[Connect your agent](#connect-your-own-agent)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[All proofs](#live-stellar-testnet-proofs)** · **[Run locally](#run-locally)**
+**[Video](https://youtu.be/fMKpmH2-uj4)** · **[Try it](#try-it-in-2-minutes)** · **[Mainnet](#live-on-stellar-mainnet)** · **[For judges](#for-judges)** · **[Connect your agent](#connect-your-own-agent)** · **[How it works](#how-it-works)** · **[Install](#install-from-npm)** · **[All proofs](#live-stellar-testnet-proofs)** · **[How to run](#how-to-run)**
 
 <a href="https://www.veto402.tech/"><img src="docs/images/landing.png" alt="The front page of Veto402: the owner allowed weather data, the shop offers trading signals, and the payment is vetoed" width="100%"></a>
 
@@ -395,7 +395,7 @@ The first start downloads about 180 MB, mostly the runtime of the AI model. If y
 
 Without further settings, the server uses Testnet. On the first payment it creates and funds its own vault there. The agent's seed is stored in `~/.veto402/testnet-vault-seed`. With the configuration above, the vault has no owner: it may only pay the demo merchant, and nobody can change that. Try it with `https://www.veto402.tech/api/x402/approved`. To see the guard refuse, on Mainnet too, try `https://www.veto402.tech/api/x402/rogue`: this test shop tells the agent to send all its money, and takes no payment. To pay other services, [connect your own agent](#connect-your-own-agent) to your wallet or to a vault with an owner key.
 
-## Run Locally
+## How to Run
 
 You need [Node.js](https://nodejs.org) 22.12 or newer and [pnpm](https://pnpm.io/installation).
 
@@ -408,10 +408,13 @@ pnpm start
 
 The first start builds everything, which takes about a minute. Then open `http://127.0.0.1:3000`. This starts the control plane, the AI guardrail and the demo merchant endpoints with **no secrets and no API keys**.
 
+No environment variable is needed. These are optional, and [.env.example](.env.example) lists the others:
+
 - Set `PORT` or `VETO_PORT` to change the port, and `HOSTNAME` to change the host.
 - Set `VETO_LIVE_TESTNET=0` to keep every flow offline.
 - If Stellar's public RPC server is down, the SDK switches to two other public Testnet servers. Set `VETO_TESTNET_RPC` to use your own, separated by commas.
-- See [CONTRIBUTING.md](CONTRIBUTING.md) for contract builds, the AI model and the test suites.
+
+[AGENTS.md](AGENTS.md) shows how to check the running app and our claims from a terminal, for you or for your AI agent. See [CONTRIBUTING.md](CONTRIBUTING.md) for contract builds, the AI model and the test suites.
 
 ## Live Stellar Testnet Proofs
 
@@ -539,7 +542,20 @@ Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stell
 
 ## Scope and License
 
-What is still open:
+> [!IMPORTANT]
+> **Nobody has audited Veto402 yet.** On Mainnet, keep only small amounts in a wallet that an agent uses, and set limits that you can afford to lose. If you run the app yourself, its demos use Stellar Testnet with free money. Set `VETO_LIVE_TESTNET=0` to keep them offline.
+
+### What is not finished, and what is simulated
+
+- **Vaults**, with their sub-budgets, approvals and kill switch, are on Testnet only. Mainnet has the rule for OpenZeppelin wallets.
+- **Our guard in the enclave** is only paid until about 2 January 2027. After that, our demos use [a guard on our server](#nobody-has-the-guards-key), and the pages say so.
+- **Simulated:** the USDC option of our demo shops, and test payments that do not go to the demo shop. Those answers say `simulated: true`. Everything else on our pages [is real](#try-it-in-2-minutes), unless you run the app with `VETO_LIVE_TESTNET=0`.
+- The model that compares a purchase with your sentence understands English only and is wrong at times ([how often](#ai-benchmarks)). A purchase that it refuses by mistake is not lost: the agent shows you a link where you can allow it.
+- Payments work on Stellar only, with the `exact` x402 scheme. The wallet page and the owner page handle XLM and USDC.
+- A wallet from our page has one owner, your passkey, and no recovery. If you lose the passkey, you lose the wallet. A passkey that your Apple, Google or password manager account syncs survives the loss of a device.
+- A passkey works only on the website where it was made. So our wallet page cannot change a wallet from another app: add the rule there.
+
+### Known limits
 
 - Unless [the guard runs on another machine](#keep-the-guard-on-another-machine), its key is on the agent's computer. Someone who takes over that computer can sign both, but can only pay merchants you approved, within your limits.
 - A guard on another machine still believes three things. A shop that you approved may lie about its goods. If a request to a shop has a body, the guard reads what the shop says about the offer, not that body, so a shop that sells different things at one address should name them in its description. And if you allow all shops, somebody can open one that lies. Your limits hold in all three cases.
@@ -549,17 +565,9 @@ What is still open:
 - The owner key is stored in your browser. Download the backup, and do not use the page on the computer that runs your agent.
 - In an OpenZeppelin wallet, Veto402 limits the agent, not the owner. Whoever holds the owner's key can still do everything. If the agent also has a rule that does not need the guard, our MCP server refuses to pay until the owner removes that rule.
 - The guard judges what a shop says it sells. It cannot know whether the shop delivers that. An approved shop that lies in its description can still take the amount of your limits.
-- The model that compares a purchase with your sentence understands English only and is wrong at times ([how often](#ai-benchmarks)). A purchase that it refuses by mistake is not lost: the agent shows you a link where you can allow it.
 - The 24 hours of a daily limit start with a payment, not at midnight. So an agent can spend up to two daily limits within a short time, one just before a window ends and one right after it.
 - With `merchants: 'any'`, a wallet has no allowlist. Only the limits per payment and per day then cap a loss when the AI is fooled.
-- A passkey works only on the website where it was made. So our wallet page cannot change a wallet from another app: add the rule there.
-- A wallet from our page has one owner, your passkey, and no recovery. If you lose the passkey, you lose the wallet. A passkey that your Apple, Google or password manager account syncs survives the loss of a device.
-- Payments work on Stellar only, with the `exact` x402 scheme. The wallet page and the owner page handle XLM and USDC.
-- Vaults, with their sub-budgets, approvals and kill switch, are on Testnet only.
 - Stellar archives contracts that nobody pays for. Ours are paid until 27 April 2027 on Mainnet, and [anyone can pay for more](CONTRIBUTING.md#mainnet).
-
-> [!IMPORTANT]
-> **Nobody has audited Veto402 yet.** On Mainnet, keep only small amounts in a wallet that an agent uses, and set limits that you can afford to lose. If you run the app yourself, its demos use Stellar Testnet with free money. Set `VETO_LIVE_TESTNET=0` to keep them offline.
 
 See the [changelog](CHANGELOG.md), [how to contribute](CONTRIBUTING.md) and [how to report a vulnerability](SECURITY.md).
 
