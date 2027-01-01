@@ -106,7 +106,7 @@ The money is in the owner's [OpenZeppelin wallet](https://stellar.expert/explore
 | `veto-mldsa-verifier` | [`CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO`](https://stellar.expert/explorer/public/contract/CBYOPHOZ3JF4TZT3VCOEU4VHQMG52COXUM34JXPFDGHWQ5ZHMQ5C43CO) |
 | `veto-enclave-verifier` | [`CCQKSJQUPWKB2X3I4QAWAQCYZNCBOH6MTTM44TCWS6GRXIBCTWYWAUPY`](https://stellar.expert/explorer/public/contract/CCQKSJQUPWKB2X3I4QAWAQCYZNCBOH6MTTM44TCWS6GRXIBCTWYWAUPY) |
 
-**[Create your wallet on Mainnet](https://www.veto402.tech/wallet?network=mainnet)** with a fingerprint and about 10 XLM. Nobody has audited our contracts yet, so [keep the amounts small](#scope-and-license).
+**[Create your wallet on Mainnet](https://www.veto402.tech/wallet?network=mainnet)** with a fingerprint and about 10 XLM. We [audited our contracts ourselves](SECURITY.md#our-own-audit), but nobody outside has yet, so [keep the amounts small](#scope-and-license).
 
 ## Everybody May Try to Rob Our Agent
 
@@ -545,7 +545,7 @@ Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stell
 ## Scope and License
 
 > [!IMPORTANT]
-> **Nobody has audited Veto402 yet.** On Mainnet, keep only small amounts in a wallet that an agent uses, and set limits that you can afford to lose. If you run the app yourself, its demos use Stellar Testnet with free money. Set `VETO_LIVE_TESTNET=0` to keep them offline.
+> **We audited the contracts ourselves, but nobody outside has yet.** [What we checked](SECURITY.md#our-own-audit). On Mainnet, keep only small amounts in a wallet that an agent uses, and set limits that you can afford to lose. If you run the app yourself, its demos use Stellar Testnet with free money. Set `VETO_LIVE_TESTNET=0` to keep them offline.
 
 ### What is not finished, and what is simulated
 

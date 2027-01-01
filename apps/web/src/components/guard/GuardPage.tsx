@@ -109,7 +109,9 @@ export function GuardPage() {
               The guard asks the shop what it sells, and believes that. A shop that you approved can lie about
               its goods.
             </li>
-            <li>Nobody has audited the contracts yet, so keep the amounts small.</li>
+            <li>
+              We audited the contracts ourselves, but nobody outside has yet, so keep the amounts small.
+            </li>
           </ul>
         </section>
 

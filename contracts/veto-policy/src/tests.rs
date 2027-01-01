@@ -58,6 +58,8 @@ enum Key {
     Owner,
     Agent,
     Guard,
+    /// Belongs to nobody that the owner knows.
+    Thief,
 }
 
 struct Wallet {
@@ -161,7 +163,7 @@ impl Wallet {
                 let commitment = encode_committed_key(&self.env, ALG_ML_DSA_44, &pk).unwrap();
                 Signer::External(self.mldsa_verifier.clone(), commitment)
             }
-            Key::Owner | Key::Agent => {
+            Key::Owner | Key::Agent | Key::Thief => {
                 let pk = SigningKey::from_bytes(&secret).verifying_key().to_bytes();
                 Signer::External(
                     self.ed25519_verifier.clone(),
@@ -187,7 +189,7 @@ impl Wallet {
                 )
                 .unwrap()
             }
-            Key::Owner | Key::Agent => {
+            Key::Owner | Key::Agent | Key::Thief => {
                 let signature = SigningKey::from_bytes(&secret).sign(digest);
                 Bytes::from_array(&self.env, &signature.to_bytes())
             }
@@ -289,20 +291,23 @@ impl Wallet {
             .window_spent
     }
 
-    /// The policy's own reason for refusing a call. The account hides it from the caller.
-    fn refusal(
+    fn agent_rule(&self) -> ContextRule {
+        self.env.invoke_contract(
+            &self.account,
+            &Symbol::new(&self.env, "get_context_rule"),
+            vec![&self.env, AGENT_RULE.into_val(&self.env)],
+        )
+    }
+
+    /// Asks the policy without the account. Anybody can, and can claim any signers.
+    fn enforce(
         &self,
         contract: &Address,
         function: &str,
         args: Vec<Val>,
         keys: &[Key],
-    ) -> VetoError {
+    ) -> Result<(), Error> {
         let env = &self.env;
-        let rule: ContextRule = env.invoke_contract(
-            &self.account,
-            &Symbol::new(env, "get_context_rule"),
-            vec![env, AGENT_RULE.into_val(env)],
-        );
         let mut signers = Vec::new(env);
         for key in keys {
             signers.push_back(self.signer(*key));
@@ -312,12 +317,24 @@ impl Wallet {
             fn_name: Symbol::new(env, function),
             args,
         });
-        env.mock_all_auths();
-        let result = self
-            .policy()
-            .try_enforce(&context, &signers, &rule, &self.account);
-        env.set_auths(&[]);
-        VetoError::try_from(result.unwrap_err().unwrap()).unwrap()
+        self.policy()
+            .try_enforce(&context, &signers, &self.agent_rule(), &self.account)
+            .map(|done| done.unwrap())
+            .map_err(|refused| refused.unwrap())
+    }
+
+    /// The policy's own reason for refusing a call. The account hides it from the caller.
+    fn refusal(
+        &self,
+        contract: &Address,
+        function: &str,
+        args: Vec<Val>,
+        keys: &[Key],
+    ) -> VetoError {
+        self.env.mock_all_auths();
+        let refused = self.enforce(contract, function, args, keys).unwrap_err();
+        self.env.set_auths(&[]);
+        VetoError::try_from(refused).unwrap()
     }
 }
 
@@ -364,6 +381,17 @@ fn the_guard_cannot_be_left_out() {
             wallet.refusal(&wallet.token, "transfer", args, &[Key::Agent]),
             VetoError::MissingRiskCoSignature
         );
+    }
+}
+
+#[test]
+fn nobody_else_can_sign_in_place_of_the_guard() {
+    for wallet in Wallet::of_each_version() {
+        // Both signatures are right, but the rule does not name the second signer.
+        for stranger in [Key::Thief, Key::Owner] {
+            assert!(!wallet.pay(&wallet.merchant, 100, &[Key::Agent, stranger]));
+        }
+        assert_eq!(wallet.balance(&wallet.merchant), 0);
     }
 }
 
@@ -481,6 +509,17 @@ fn a_stranger_cannot_use_up_or_change_another_accounts_limits() {
         assert!(policy
             .try_set_limits(&wallet.account, &AGENT_RULE, &limits)
             .is_err());
+        assert!(policy
+            .try_uninstall(&wallet.agent_rule(), &wallet.account)
+            .is_err());
+
+        let args = wallet.transfer_args(&wallet.merchant, 1_000);
+        let use_up = || wallet.enforce(&wallet.token, "transfer", args.clone(), BOTH);
+        assert!(use_up().is_err());
         assert_eq!(wallet.window_spent(), 0);
+        // Only the permission of the account was missing.
+        wallet.env.mock_all_auths();
+        assert_eq!(use_up(), Ok(()));
+        assert_eq!(wallet.window_spent(), 1_000);
     }
 }

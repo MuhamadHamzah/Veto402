@@ -1,5 +1,5 @@
-<Note title="Nobody has audited Veto402 yet">
-On Mainnet, keep only small amounts in a wallet that an agent uses, and set limits that you can afford to lose.
+<Note title="Keep the amounts small">
+We [audited the contracts ourselves](https://github.com/MuhamadHamzah/Veto402/blob/main/SECURITY.md#our-own-audit), but nobody outside has yet. On Mainnet, keep only small amounts in a wallet that an agent uses, and set limits that you can afford to lose.
 </Note>
 
 ## If a key is stolen
@@ -35,7 +35,7 @@ The account that pays your network fees has no right on your wallet.
 - **A page that lies to you.** When you confirm with your passkey, your device shows the name of the website, not the payment. So use the wallet page only at `www.veto402.tech`. Whoever took over this website could ask you to sign something else.
 - **The loss of your passkey.** There is no recovery.
 - **The end of this website.** A passkey works only on the website where it was made. If ours were gone, you could not use the wallet any more.
-- **Mistakes in our contracts.** We test them, also against unmodified contracts of OpenZeppelin, but nobody from outside has checked them.
+- **Mistakes in our contracts.** We test them, also against unmodified contracts of OpenZeppelin, and [audited them ourselves](https://github.com/MuhamadHamzah/Veto402/blob/main/SECURITY.md#our-own-audit). But nobody from outside has checked them.
 - **A quantum computer, for the owner key of a wallet.** The guard is [safe from it](/concepts/post-quantum), your passkey is not.
 
 ## What we test

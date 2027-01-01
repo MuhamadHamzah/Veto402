@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Security
+- We audited the three contracts on Mainnet ourselves and [wrote down what we checked](SECURITY.md#our-own-audit). Their code did not change. Two attacks that had no test have one now.
+
 ### Website
 - **[Rob our AI agent](https://www.veto402.tech/attack) is a challenge with three levels now:** the agent, its AI guard and the contract. Each attempt says how many of them the visitor beat, and can be shared.
 - **Every attempt is on the ledger now,** even if the agent or the guard refuses at once. Until now, only those that reached the contract were. An attempt has the signatures that the visitor got: none, only the agent's, or both.

@@ -177,7 +177,7 @@ Add a test that fails without your change, and write commit messages like the ex
 
 ## What is not finished, and what is simulated
 
-- **No audit.** Nobody has audited the contracts yet, so keep only small amounts in a wallet on Mainnet.
+- **No audit from outside.** We [audited the contracts ourselves](SECURITY.md#our-own-audit), but nobody else has yet, so keep only small amounts in a wallet on Mainnet.
 - **Vaults** are on Testnet only. Mainnet has the rule for OpenZeppelin wallets.
 - **Our guard in the enclave** is a test of a few days, until about 2 January 2027. After that, our demos use a guard on our server, and the pages say so. Its proof can still be checked, because the repository has a copy.
 - **`"simulated": true`** in an answer means that no payment was settled. This is so for the USDC option of the demo shops, for a payment at `/api/mpp/charge` that does not go to the demo shop, and for everything with `VETO_LIVE_TESTNET=0`.

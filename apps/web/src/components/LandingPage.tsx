@@ -718,7 +718,7 @@ env.crypto().ml_dsa_65_verify(
           </ScrollReveal>
           <Proofs
             title="On Mainnet, with real money"
-            text="Our three contracts hold no money and nobody can change them. They have not been audited yet, so keep the amounts small."
+            text="Our three contracts hold no money and nobody can change them. We audited them ourselves, but nobody outside has yet, so keep the amounts small."
             explorer="public"
             contracts={MAINNET_CONTRACTS}
             transactions={MAINNET_TXS}
