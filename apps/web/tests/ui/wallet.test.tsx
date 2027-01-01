@@ -13,7 +13,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WalletApp } from '@/components/wallet/WalletApp';
 import { WalletStar } from '@/components/wallet/WalletStar';
 
-vi.mock('@/lib/guards', () => ({ KNOWN_GUARDS: { ['ab'.repeat(32)]: '0.3.0' } }));
+vi.mock('@/lib/guards', async (original) => ({
+  ...(await original<object>()),
+  KNOWN_GUARDS: { ['ab'.repeat(32)]: '0.3.0' },
+  isTestOver: () => world.isTestOver,
+}));
 
 const { DEMO_MERCHANT, USDC_SAC, XLM_SAC } = sdk;
 const { mainnet } = sdk.NETWORKS;
@@ -31,6 +35,8 @@ const world = vi.hoisted(() => ({
   ledger: vi.fn(),
   /** Real XLM at the account that pays the network fees. */
   arrived: null as string | null,
+  /** Whether our test with the enclave is over */
+  isTestOver: false,
   exchange: vi.fn(),
   transfer: vi.fn(),
   at: (wallet: string, network = 'testnet') => (network === 'mainnet' ? `${wallet}@mainnet` : wallet),
@@ -177,6 +183,7 @@ beforeEach(() => {
   world.rules.clear();
   world.usdc = '0';
   world.arrived = null;
+  world.isTestOver = false;
   world.friendbot.mockResolvedValue(undefined);
   world.ledger.mockResolvedValue(undefined);
   answers = { keys: [{ ...demoKeys, site: 'localhost' }], prepare: { ready: true }, enclave: enclaveIs(false) };
@@ -369,8 +376,13 @@ describe('The demo agent', () => {
     answers.enclave = enclaveIs(false);
     openPage();
     const stopped = within(await screen.findByTestId('wallet-agent'));
-    expect(await stopped.findByText(/The machine of this guard is off. Your money is safe/)).toBeTruthy();
+    expect(await stopped.findByText(/The machine of this guard is off\. Your money is safe/)).toBeTruthy();
     expect(stopped.queryByRole('button', { name: /buy weather data/ })).toBeNull();
+    cleanup();
+
+    world.isTestOver = true;
+    openPage();
+    expect(await screen.findByText(/Our test with this guard is over, so it is off\. Your money is safe/)).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Allow with passkey' }));
     expect(await screen.findByRole('button', { name: /buy weather data/ })).toBeTruthy();
     expect(world.rules.get(WALLET)).toHaveLength(3);
@@ -409,6 +421,13 @@ describe('The demo agent', () => {
     expect(screen.getByText(/our machine with the enclave is off right now/)).toBeTruthy();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(config()).not.toContain('VETO402_GUARD');
+    cleanup();
+
+    world.isTestOver = true;
+    openPage();
+    await screen.findByText('10,000 XLM');
+    fireEvent.click(button('Connect your own'));
+    expect(screen.getByText(/our test with an enclave ended on 2 January 2027/)).toBeTruthy();
   });
 });
 

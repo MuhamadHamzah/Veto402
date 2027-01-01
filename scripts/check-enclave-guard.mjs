@@ -83,12 +83,22 @@ shown(
   'Or build it yourself:  bash deploy/enclave/build.sh, which has to print the same digest'
 );
 
+const isOn = await fetch(url, { signal: AbortSignal.timeout(10_000) }).then((res) => res.ok, () => false);
 const until = await sdk.readProvenUntil(identity, proof.key, network);
 if (until > Date.now() / 1000) shown(`${title} accepts payments that this key signs, until ${date(until)}`);
-else open(`${title} accepts no payments that this key signs, because the proof is not recorded there now`);
-console.log(`
+else if (isOn) open(`${title} accepts no payments that this key signs, because the proof is not recorded there now`);
+else shown('Nobody can sign with this key any more, because it was only in the memory of the machine');
+
+console.log(
+  isOn
+    ? `
 Settings for an agent that shall use this guard:
 
   VETO402_GUARD_URL=${url}
   VETO402_GUARD_KEY=${identity}
-`);
+`
+    : `
+The machine is off. It was a test with real money until about 2 January 2027, and the proof above does not
+need it. To run a guard of your own, see deploy/enclave/README.md.
+`
+);

@@ -4,22 +4,12 @@ import { DOCS } from '@/lib/links';
 import { REPO, type PublishedGuard } from '@/lib/guards';
 import { SiteHeader } from '../LandingMotion';
 import { SiteFooter } from '../SiteFooter';
-import { TxLink } from '../ui';
 import { GuardCheck } from './GuardCheck';
+import { TestRun } from './TestRun';
 
 const { network, transactions, program } = published as PublishedGuard;
 /** What the machine runs, as it recorded it. */
 const [, image] = /image: (\S+)/.exec(JSON.parse(program).docker_compose_file)!;
-
-const LEDGER = [
-  { step: 'enclaveProof', text: 'The contract checked the proof and noted the key of the guard' },
-  { step: 'enclaveRule', text: 'A wallet let an agent buy one thing, but only through this guard' },
-  { step: 'enclavePurchase', text: 'The agent ordered it, and the guard bought it from stellar.org for 0.01 USDC' },
-  {
-    step: 'enclaveTheft',
-    text: 'With everything that is on the agent’s machine, but without the enclave, the contract refused',
-  },
-];
 
 const HOLDERS = [
   { place: 'On the machine of the agent', holder: 'Whoever breaks into that machine' },
@@ -33,21 +23,24 @@ const link = 'text-[#38bdf8] hover:underline';
 const split = 'mt-24 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-14';
 
 export function GuardPage() {
-  const { title, explorerUrl } = NETWORKS[network];
+  const { explorerUrl } = NETWORKS[network];
   return (
     <div className="min-h-screen overflow-x-clip bg-canvas text-silver">
       <SiteHeader />
       <main className="mx-auto max-w-[1240px] px-4 pb-28 sm:px-6">
-        <div className="pt-28 pb-8 sm:pt-32">
-          <h1 className="veto-display text-[clamp(2rem,4.4vw,3.6rem)] leading-[1.04]">
-            <span className="veto-silver-text">Nobody has the key of our guard.</span>{' '}
-            <span className="veto-emerald-text">Not even us.</span>
-          </h1>
-          <p className="mt-4 max-w-[66ch] text-base leading-relaxed text-muted">
-            An AI guard buys what an agent orders, if the owner allows it. This one runs in an Intel enclave,
-            a machine that not even its operator can look into. It made its key in there, and signs for
-            nobody else. You do not have to believe us: your browser is checking it right now.
-          </p>
+        <div className="grid grid-cols-1 gap-8 pt-28 pb-8 sm:pt-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-10">
+          <div>
+            <h1 className="veto-display text-[clamp(2rem,4.4vw,3.6rem)] leading-[1.04]">
+              <span className="veto-silver-text">Nobody has the key of our guard.</span>{' '}
+              <span className="veto-emerald-text">Not even us.</span>
+            </h1>
+            <p className="mt-4 max-w-[66ch] text-base leading-relaxed text-muted">
+              An AI guard buys what an agent orders, if the owner allows it. We put one into an Intel enclave,
+              a machine that not even its operator can look into. It made its key in there, and nobody can
+              copy it. You do not have to believe us: your browser is checking the proof right now.
+            </p>
+          </div>
+          <TestRun explorerUrl={explorerUrl} transactions={transactions} />
         </div>
 
         <GuardCheck />
@@ -81,26 +74,6 @@ export function GuardPage() {
               </tbody>
             </table>
           </div>
-        </section>
-
-        <section className={split}>
-          <div>
-            <h2 className={heading}>What it has done so far</h2>
-            <p className={`mt-4 ${text}`}>
-              Everything here is a transaction on {title}, so you can look it up without us.
-            </p>
-          </div>
-          <ol className="veto-panel divide-y divide-line self-start">
-            {LEDGER.map(({ step, text: what }) => (
-              <li
-                key={step}
-                className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3 text-[13px]"
-              >
-                <span className="min-w-0 flex-1 basis-64 text-silver">{what}</span>
-                <TxLink href={`${explorerUrl}/tx/${transactions[step]}`}>Transaction</TxLink>
-              </li>
-            ))}
-          </ol>
         </section>
 
         <section className={split}>

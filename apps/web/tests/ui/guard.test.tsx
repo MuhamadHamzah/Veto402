@@ -6,12 +6,16 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type * as Sdk from '@veto402/sdk/smart-account';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GuardCheck } from '@/components/guard/GuardCheck';
+import { TestRun } from '@/components/guard/TestRun';
 import type { PublishedGuard } from '@/lib/guards';
 
 /** The proof of our real machine */
 const real: PublishedGuard = JSON.parse(
   readFileSync(resolve(__dirname, '../../public/enclave-guard.json'), 'utf8')
 );
+/** While our machine is rented, and after that */
+const DURING_TEST = Date.UTC(2027, 0, 1, 12);
+const AFTER_TEST = Date.UTC(2027, 0, 15, 8);
 const DIGEST = `sha256:${'5e'.repeat(32)}`;
 const COMMIT = 'fcad546d734cbd217998bb13867ee4221fa9fe4c';
 
@@ -47,11 +51,15 @@ vi.mock('@veto402/sdk/smart-account', async (original) => ({
   ...chain,
 }));
 
+/** Whether our server reaches the machine */
+let isUp: boolean;
 /** What GitHub answers about the image. */
 function gitHubSays(answer: object, status = 200) {
-  const fetched = vi.fn(async (url: string) =>
-    url === '/enclave-guard.json' ? Response.json(published) : Response.json(answer, { status })
-  );
+  const fetched = vi.fn(async (url: string) => {
+    if (url === '/enclave-guard.json') return Response.json(published);
+    if (url.startsWith('/api/guard/enclave')) return Response.json({ isUp });
+    return Response.json(answer, { status });
+  });
   vi.stubGlobal('fetch', fetched);
   return fetched;
 }
@@ -80,7 +88,9 @@ beforeEach(() => {
     return published.identity;
   });
   chain.readEnclaveGuard.mockReset().mockResolvedValue(published);
-  chain.readProvenUntil.mockReset().mockResolvedValue(Date.now() / 1000 + 86_400);
+  vi.spyOn(Date, 'now').mockReturnValue(DURING_TEST);
+  isUp = false;
+  chain.readProvenUntil.mockReset().mockResolvedValue(DURING_TEST / 1000 + 86_400);
   gitHubSays({ attestations: [signed] });
 });
 
@@ -114,17 +124,37 @@ describe('The check of the guard', () => {
     chain.readEnclaveGuard.mockImplementation(answer);
     render(<GuardCheck />);
     await settle('holds', 'holds', 'holds', 'holds');
-    expect(screen.getByText(/took the proof that it left with us/)).toBeTruthy();
-    expect(screen.getByText(/accepts what it signs until/).textContent).not.toContain('again');
+    expect(screen.getByText(/took the last proof that the guard left with us/)).toBeTruthy();
+    expect(screen.getByText(/accepts what it signs until \d January 2027\.$/)).toBeTruthy();
   });
 
-  it('still shows a machine that was switched off long ago', async () => {
+  it('holds without the machine after our test, because the key is gone with it', async () => {
     chain.readEnclaveGuard.mockRejectedValue(new Error('down'));
-    chain.readProvenUntil.mockResolvedValue(Date.UTC(2027, 0, 6, 12) / 1000);
-    vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+    chain.readProvenUntil.mockRejectedValue(new Error('down'));
+    vi.spyOn(Date, 'now').mockReturnValue(AFTER_TEST);
+    render(<GuardCheck />);
+    await settle('holds', 'holds', 'holds', 'holds');
+    expect(screen.getByText('The machine ran this program and no other')).toBeTruthy();
+    expect(screen.getByText(/nobody can ever sign with it again/)).toBeTruthy();
+  });
+
+  it('does not say that the machine is off if only the visitor cannot reach it', async () => {
+    chain.readEnclaveGuard.mockRejectedValue(new Error('blocked'));
+    chain.readProvenUntil.mockResolvedValue(AFTER_TEST / 1000 + 86_400);
+    vi.spyOn(Date, 'now').mockReturnValue(AFTER_TEST);
+    isUp = true;
+    render(<GuardCheck />);
+    await settle('holds', 'holds', 'holds', 'holds');
+    expect(await screen.findByText(/accepts what it signs until/)).toBeTruthy();
+    expect(screen.getByText('The machine runs this program and no other')).toBeTruthy();
+    expect(screen.queryByText(/switched that off/)).toBeNull();
+  });
+
+  it('leaves open what a running guard signs once its proof has run out', async () => {
+    chain.readProvenUntil.mockResolvedValue(DURING_TEST / 1000 - 1);
     render(<GuardCheck />);
     await settle('holds', 'holds', 'holds', 'unknown');
-    expect(screen.getByText(/The ledger accepted what it signed until 6 January 2027\./)).toBeTruthy();
+    expect(screen.getByText(/Its proof is not on the ledger now/)).toBeTruthy();
   });
 
   it('shows how the contract refuses a proof with one changed bit', async () => {
@@ -175,5 +205,44 @@ describe('The check of the guard', () => {
     vi.stubGlobal('fetch', async () => Promise.reject(new Error('offline')));
     render(<GuardCheck />);
     expect((await screen.findByRole('alert')).textContent).toContain('offline');
+  });
+});
+
+describe('The card about our test', () => {
+  const transactions = { enclaveProof: 'aa', enclavePurchase: 'bb', enclaveTheft: 'cc' };
+  const show = () => render(<TestRun explorerUrl="https://example.org" transactions={transactions} />);
+  const card = () => screen.getByTestId('guard-test');
+  const end = () => card().querySelector('li:last-child')!.textContent;
+
+  it.each([
+    ['runs', DURING_TEST, { isUp: true }, 'running', /^This test is running now/, /switch the machine off/],
+    ['does not answer', DURING_TEST, { isUp: false }, 'silent', /does not answer right now/, /switch the machine off/],
+    ['is finished', AFTER_TEST, { isUp: false }, 'over', /^This test is finished, as planned/, /We switched the machine off/],
+  ])('says that it %s', async (_, now, enclave, state, title, last) => {
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    vi.stubGlobal('fetch', async () => Response.json(enclave));
+    show();
+    await waitFor(() => expect(card().getAttribute('data-state')).toBe(state));
+    expect(screen.getByRole('heading').textContent).toMatch(title);
+    expect(end()).toMatch(last);
+    expect(end()).toContain('2 January 2027');
+  });
+
+  it('calls the test finished after its last day, even if our server does not answer', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(AFTER_TEST);
+    vi.stubGlobal('fetch', async () => Promise.reject(new Error('offline')));
+    show();
+    await waitFor(() => expect(card().getAttribute('data-state')).toBe('over'));
+  });
+
+  it('lists what the guard did, also while nobody knows whether it runs', () => {
+    vi.stubGlobal('fetch', () => new Promise(() => undefined));
+    show();
+    expect(card().getAttribute('data-state')).toBe('asking');
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      'https://example.org/tx/aa',
+      'https://example.org/tx/bb',
+      'https://example.org/tx/cc',
+    ]);
   });
 });

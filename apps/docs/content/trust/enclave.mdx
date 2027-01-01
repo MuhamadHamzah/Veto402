@@ -1,4 +1,8 @@
-An ordinary guard has a key, so you trust whoever has that key. The guard on [our guard page](https://www.veto402.tech/guard) runs in an Intel enclave instead, a machine that not even its operator can look into. It makes its key there, so nobody has a copy, not even us. Like every [guard on another machine](/guides/separate-guard), it buys by itself and gives its signature to nobody. You trust a program whose source code you can read, and a contract on Stellar checks that it is this program.
+An ordinary guard has a key, so you trust whoever has that key. We put the guard on [our guard page](https://www.veto402.tech/guard) into an Intel enclave instead, a machine that not even its operator can look into. It made its key there, so nobody has a copy, not even us. Like every [guard on another machine](/guides/separate-guard), it buys by itself and gives its signature to nobody. You trust a program whose source code you can read, and a contract on Stellar checks that it is this program.
+
+<Note title="Our machine is a test of a few days">
+We rent it from 30 December 2026 to about 2 January 2027, to prove [with real money](/trust/proofs) that this works. After that, the guard page checks its last proof, and our demos use a guard on our server. If you want an enclave that stays, [run your own](#run-your-own).
+</Note>
 
 ## How it works
 
@@ -48,7 +52,7 @@ It also works when the machine is switched off, with the last proof that it gave
 
 ## Use it
 
-When you connect an agent on the [wallet page](https://www.veto402.tech/wallet), choose **In our enclave**. The configuration then has two more settings. For a guard in an enclave, the key is its identity:
+While our machine is on, the [wallet page](https://www.veto402.tech/wallet) offers **In our enclave** when you connect an agent. The configuration then has two more settings. For a guard in an enclave, the key is its identity:
 
 ```text
 "VETO402_GUARD_URL": "https://...",
@@ -58,7 +62,7 @@ When you connect an agent on the [wallet page](https://www.veto402.tech/wallet),
 `node scripts/check-enclave-guard.mjs` prints both for our guard. When the agent asks you for an allowance, the wallet page says which version of Veto402 the guard runs, or warns you if it does not know the program.
 
 <Note title="Do not rely on our machine">
-It is paid until about 2 January 2027. When it is off, your money is as safe as before, because the contract still refuses everything that no guard has signed. But your agent can buy nothing until you [allow another guard](/guides/wallet#where-the-guard-runs), with one fingerprint. Your own payments do not need it.
+It is only a test. When it is off, your money is as safe as before, because the contract still refuses everything that no guard has signed. But your agent can buy nothing until you [allow another guard](/guides/wallet#where-the-guard-runs), with one fingerprint. Your own payments do not need it.
 </Note>
 
 ## Run your own

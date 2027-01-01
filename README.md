@@ -128,7 +128,7 @@ Our own tests are among them, and a visitor may skip both AIs to see what the co
 
 ## Nobody Has the Guard's Key
 
-The guard's signature decides whether your agent can pay. So whoever has its key has to be trusted. [Our guard](https://www.veto402.tech/guard) runs in an Intel TDX enclave, a machine that not even its operator can look into. It makes its key there, and the chip signs which program made it.
+The guard's signature decides whether your agent can pay, and whoever has its key has to be trusted. So we put [our guard](https://www.veto402.tech/guard) into an Intel TDX enclave, a machine that not even its operator can look into. It made its key there, and the chip signed which program made it.
 
 The contract `veto-enclave-verifier` checks that proof on Stellar, up to Intel's root key. The rule in your wallet then names a program instead of a key. If somebody changes the program, one of its settings or the machine, it has another identity, and the contract refuses its signature.
 
@@ -139,7 +139,9 @@ The contract `veto-enclave-verifier` checks that proof on Stellar, up to Intel's
 | The agent ordered it. The guard asked [Stellar's x402 demo](https://stellar.org/x402-demo) itself, and bought it for 0.01 USDC | `SUCCESS` | [`a4eff88616…`](https://stellar.expert/explorer/public/tx/a4eff88616784d2a505bee17f576f8d22171376a113bae2dc66a302b1defdde3) |
 | Somebody with everything from the agent's machine tried to pay without the enclave. The contract refused (`#4109`) | `FAILED` as intended | [`67c6dd74e5…`](https://stellar.expert/explorer/public/tx/67c6dd74e5af739c2326205423402cfef8eecbb703bd4e8a3e6906fdbef7385a) |
 
-**[Try to forge the proof](https://www.veto402.tech/guard).** Your browser checks our guard, from Intel's root key to the commit that its program was built from. Then change any byte and see what the contract says. `node scripts/check-enclave-guard.mjs` checks the same on your computer, and [deploy/enclave](deploy/enclave) shows how to run a guard of your own. Ours is only paid until about 2 January 2027. When it is off, the page shows its last proof, our demos use a guard on our server, and the contract still refuses every theft. Only purchases through that machine stop, until the owner allows another guard.
+**[Try to forge the proof](https://www.veto402.tech/guard).** Your browser checks our guard, from Intel's root key to the commit that its program was built from. Then change any byte and see what the contract says. `node scripts/check-enclave-guard.mjs` checks the same on your computer, and [deploy/enclave](deploy/enclave) shows how to run a guard of your own.
+
+> **This machine is a test, not a service.** We rent it from 30 December 2026 to about 2 January 2027, to prove with real money that this works. After that, the page checks its last proof, our demos use a guard on our server, and the contract still refuses every theft. Only purchases through that machine stop, until the owner allows another guard.
 
 An enclave is not magic. Whoever can open this very machine in its data center [can forge its proofs](https://tee.fail) with cheap tools. Even then, the money can only go to the shops that you approved, within your limits. [What else it cannot rule out](https://docs.veto402.tech/trust/enclave#what-it-cannot-rule-out)
 
@@ -217,7 +219,7 @@ Your agent can pay any `x402` service on Stellar, not only our demo merchant. It
 ### Create a wallet
 
 1. Open the **[wallet page](https://www.veto402.tech/wallet)** and create a wallet with your fingerprint, your face or the PIN of your device. It is OpenZeppelin's smart account, unchanged, and your passkey is its only owner.
-2. Choose **Connect your own**, then where its guard runs: in our enclave, or on the computer of your agent. Copy the MCP configuration into your agent, and ask it to pay `https://stellar.org/x402-demo/api/protected/testnet`.
+2. Choose **Connect your own**, and where its guard runs if the page asks. Copy the MCP configuration into your agent, and ask it to pay `https://stellar.org/x402-demo/api/protected/testnet`.
 3. The wallet refuses, because you have not allowed that. The agent gives you a link that opens its request on the wallet page.
 4. Check the address, set the limits and confirm with your passkey. The page also gives you test USDC, which this shop asks for. The agent can now pay, and you can take the permission back at any time.
 
@@ -548,7 +550,7 @@ Veto402 follows SDF's official [`stellar-post-quantum`](https://github.com/stell
 ### What is not finished, and what is simulated
 
 - **Vaults**, with their sub-budgets, approvals and kill switch, are on Testnet only. Mainnet has the rule for OpenZeppelin wallets.
-- **Our guard in the enclave** is only paid until about 2 January 2027. After that, our demos use [a guard on our server](#nobody-has-the-guards-key), and the pages say so.
+- **Our guard in the enclave** is a test of a few days, until about 2 January 2027. It proved with real money that this works. After that, our demos use [a guard on our server](#nobody-has-the-guards-key), and the pages say so.
 - **Simulated:** the USDC option of our demo shops, and test payments that do not go to the demo shop. Those answers say `simulated: true`. Everything else on our pages [is real](#try-it-in-2-minutes), unless you run the app with `VETO_LIVE_TESTNET=0`.
 - The model that compares a purchase with your sentence understands English only and is wrong at times ([how often](#ai-benchmarks)). A purchase that it refuses by mistake is not lost: the agent shows you a link where you can allow it.
 - Payments work on Stellar only, with the `exact` x402 scheme. The wallet page and the owner page handle XLM and USDC.

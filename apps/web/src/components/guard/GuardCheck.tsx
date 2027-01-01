@@ -5,8 +5,9 @@ import { Check, LoaderCircle, X } from 'lucide-react';
 import type * as Sdk from '@veto402/sdk/smart-account';
 import type { EnclaveGuard } from '@veto402/sdk/smart-account';
 import { reason } from '@/lib/format';
-import { GUARD_FILE, REPO, type PublishedGuard } from '@/lib/guards';
+import { GUARD_FILE, REPO, isTestOver, type PublishedGuard } from '@/lib/guards';
 import { TxLink, quietButton } from '../ui';
+import { useEnclave } from '../wallet/useEnclave';
 import { ProofLayer, type Verdict } from './ProofLayer';
 import { fromHex, partsOf } from './parts';
 
@@ -72,13 +73,9 @@ async function findBuild(digest: string): Promise<Build> {
   };
 }
 
-/** What the date on the ledger means. The key of a machine that was switched off is gone for good. */
+/** What the date on the ledger means. */
 function sayUntil(until: number, isLive: boolean): string {
-  const counts = until > Date.now() / 1000;
-  if (counts) {
-    const rest = isLive ? ', and the guard proves itself again before that' : '';
-    return `The ledger accepts what it signs until ${date(until)}${rest}.`;
-  }
+  if (until > Date.now() / 1000) return `The ledger accepts what it signs until ${date(until)}.`;
   if (isLive) return 'Its proof is not on the ledger now. The next agent that pays puts it there first.';
   return until ? `The ledger accepted what it signed until ${date(until)}.` : 'Its proof is not on the ledger.';
 }
@@ -142,6 +139,7 @@ export function GuardCheck() {
   const [isProven, setIsProven] = useState(false);
   const [build, setBuild] = useState<Partial<Build> & { problem?: string }>();
   const [until, setUntil] = useState<number>();
+  const enclave = useEnclave('mainnet');
 
   useEffect(() => {
     find().then(setFound, (err) => setError(reason(err)));
@@ -199,6 +197,8 @@ export function GuardCheck() {
   const after = (state: StepState): StepState => (answer?.isGenuine ? state : 'waiting');
   const part = parts.find(({ from, to }) => changed !== undefined && changed >= from && changed < to);
   const isOnLedger = until !== undefined && until > Date.now() / 1000;
+  /** The key went with the machine. Some networks block the machine, so our server must not reach it either. */
+  const isKeyGone = Boolean(found && !found.isLive && !enclave?.isUp && isTestOver());
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
@@ -213,7 +213,7 @@ export function GuardCheck() {
               <p>
                 {found!.isLive
                   ? 'The guard showed it to your browser just now.'
-                  : 'The guard does not answer now, so your browser took the proof that it left with us.'}{' '}
+                  : 'Your browser took the last proof that the guard left with us.'}{' '}
                 A{' '}
                 <TxLink href={`${network!.explorerUrl}/contract/${network!.enclaveVerifierId}`}>
                   contract on {network!.title}
@@ -231,7 +231,7 @@ export function GuardCheck() {
           )}
         </Step>
         <Step
-          title="The machine runs this program and no other"
+          title={`The machine ${isKeyGone ? 'ran' : 'runs'} this program and no other`}
           state={after(program?.digest && !program.problem ? 'holds' : 'broken')}
         >
           {isProven && program?.problem && <p>{program.problem}</p>}
@@ -273,11 +273,14 @@ export function GuardCheck() {
         </Step>
         <Step
           title="No payment without its signature"
-          state={after(until === undefined ? 'busy' : isOnLedger ? 'holds' : 'unknown')}
+          state={after(isKeyGone ? 'holds' : until === undefined ? 'busy' : isOnLedger ? 'holds' : 'unknown')}
         >
-          {isProven && until !== undefined && (
+          {isProven && (isKeyGone || until !== undefined) && (
             <p>
-              The guard made its key in the enclave, so nobody has a copy. {sayUntil(until, found!.isLive)}
+              The guard made its key in the enclave, so nobody has a copy.{' '}
+              {isKeyGone
+                ? 'It went with the machine when we switched that off, so nobody can ever sign with it again.'
+                : sayUntil(until!, found!.isLive)}
             </p>
           )}
         </Step>

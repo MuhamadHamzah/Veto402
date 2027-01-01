@@ -3,7 +3,7 @@ import { GuardPage } from '@/components/guard/GuardPage';
 
 const title = 'Nobody has the key of our guard · Veto402';
 const description =
-  'Our AI guard runs in an Intel enclave. A contract on Stellar checks Intel’s proof, and your browser follows it back to the source code.';
+  'Our AI guard made its key in an Intel enclave. A contract on Stellar checks Intel’s proof, and your browser follows it back to the source code.';
 
 export const metadata: Metadata = {
   title,

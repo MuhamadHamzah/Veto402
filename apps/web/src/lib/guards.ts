@@ -11,6 +11,11 @@ export const KNOWN_GUARDS: Record<string, string> = {
 /** The guard that we run ourselves. scripts/enclave-proof.mjs saves its proof here. */
 export const GUARD_FILE = '/enclave-guard.json';
 
+/** We rent its machine for a few days only, to prove with real money that such a guard works. */
+export const TEST_ENDS = '2 January 2027';
+/** Whether a machine that does not answer was switched off as planned. */
+export const isTestOver = () => Date.now() >= Date.UTC(2027, 0, 2);
+
 export interface PublishedGuard extends EnclaveGuard {
   network: NetworkName;
   url: string;

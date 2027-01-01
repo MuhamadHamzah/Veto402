@@ -20,7 +20,8 @@ node scripts/check-enclave-guard.mjs
 ```
 
 It follows the guard from Intel's root key to the commit that its image was built from, and stops at the
-first thing that is not true.
+first thing that is not true. Our machine is a test until about 2 January 2027. Both checks also work after
+that, with the last proof that it gave.
 
 ### Check the system
 
